@@ -1,0 +1,2295 @@
+--[[
+  Ryan Blox Fruits Hub
+  Keyless, self-contained Blox Fruits automation menu.
+  - Auto Farm Level  : teleport + quest accept + remote M1 (or click fallback)
+  - Auto Stats / Haki / Set Spawn / Chests / Fruit grab / Anti AFK
+  Runs in any Luau executor with standard Roblox APIs (Instance, task, getgenv optional).
+
+  Unload: button in the window header, or getgenv().RyanBF.stop()
+]]
+
+local env = (type(getgenv) == "function" and getgenv()) or _G
+if env.RyanBF and type(env.RyanBF.stop) == "function" then pcall(env.RyanBF.stop) end
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local VirtualUser = game:GetService("VirtualUser")
+local LocalPlayer = Players.LocalPlayer
+local Workspace = workspace
+
+local SEA_PLACES = {
+    [2753915549] = 1, [85211729168715] = 1, -- First Sea (old + new place ids)
+    [4442272183] = 2, [79091703265657] = 2, -- Second Sea
+    [7449423635] = 3, [100117331123089] = 3, -- Third Sea
+}
+
+local STAT_LIST = { "Melee", "Defense", "Sword", "Gun", "Demon Fruit" }
+
+local S = {
+    running = true,
+    sea = SEA_PLACES[game.PlaceId] or 1,
+    level = 0,
+    status = "Starting...",
+    -- feature toggles
+    autoFarm = false,
+    remoteQuest = true,
+    remoteM1 = true,
+    autoHaki = false,
+    autoStats = false,
+    autoChest = false,
+    autoFruit = false,
+    autoSpawn = false,
+    antiAfk = true,
+    spawnDone = false,
+    -- tuning
+    statIndex = 1,
+    statPoints = 1,
+    speed = 320,
+    attackRate = 10,
+    -- runtime flags
+    quiet = false,      -- no root writes while a CommF_ invoke is in flight
+    invokeBusy = false,
+    lastQuestResult = "-",
+    warnAt = {},
+    spotPick = {},
+    chestHandled = {},
+    fruitBlock = {},
+    fighting = false,
+}
+-- Quest data reconciled against the live game (Matcha live decompile, Oct 2026;
+-- Submerged area from the Dec 2026 client). Do not edit by hand: gen_data.py builds it.
+local Pos = {
+    Submerged1Spot = Vector3.new(11106, -2058, 9154),
+    Submerged2Spot = Vector3.new(10655, -2018, 9254),
+    Submerged3Spot = Vector3.new(10699, -1988, 9995),
+    Submerged4Spot = Vector3.new(11110, -1950, 10128),
+    Submerged5Spot = Vector3.new(9577, -1928, 9936),
+    cakeLand1 = Vector3.new(-2021.32, 37.86, -12029.23),
+    cakeLand1Wait1 = Vector3.new(-2299.21, 112.6, -12210.75),
+    cakeLand1Wait2 = Vector3.new(-1649.28, 195.72, -12314.08),
+    cakeLand2 = Vector3.new(-1927.75, 37.86, -12842.92),
+    cakeLand2Wait1 = Vector3.new(-1738.96, 143.87, -12935.42),
+    cakeLand2Wait2 = Vector3.new(-2248.69, 53.57, -12849.23),
+    chocolate1 = Vector3.new(237.92, 24.8, -12201.14),
+    chocolate1Wait1 = Vector3.new(80.22, 73.51, -12310.81),
+    chocolate1Wait2 = Vector3.new(684.82, 45.34, -12421.76),
+    chocolate2 = Vector3.new(147.05, 24.86, -12778.49),
+    chocolate2Wait1 = Vector3.new(48.8, 75.13, -12763.81),
+    coldSide = Vector3.new(-6229.27, 82.05, -4851.89),
+    coldSideWait1 = Vector3.new(-5867.03, 88.63, -4385.88),
+    coldSideWait2 = Vector3.new(-6310.69, 35.63, -5882.5),
+    colosseum = Vector3.new(-1578.9, 7.5, -2984.3),
+    colosseumWait1 = Vector3.new(-1940.03, 49.12, -2894.37),
+    colosseumWait2 = Vector3.new(-1300.48, 7.51, -3243.32),
+    desert = Vector3.new(896.93, 6.5, 4388.77),
+    desertWait1 = Vector3.new(1054.99, 52.5, 4490.5),
+    desertWait2 = Vector3.new(1528.99, 14.51, 4395.69),
+    factory = Vector3.new(634.46, 73.29, 919.02),
+    factoryWait1 = Vector3.new(828.24, 140.36, 1182.37),
+    factoryWait2 = Vector3.new(628.62, 73.18, -5.86),
+    factoryWait3 = Vector3.new(-45.62, 149.66, -301.97),
+    fountain = Vector3.new(5254.86, 38.56, 4049.82),
+    fountainWait1 = Vector3.new(5633.07, 103.08, 4059.29),
+    fountainWait2 = Vector3.new(5685.56, 66.35, 4825),
+    graveyard = Vector3.new(-5493.04, 48.7, -794.38),
+    graveyardWait1 = Vector3.new(-5722.79, 126.26, -752.72),
+    graveyardWait2 = Vector3.new(-6038.78, 6.63, -1297.6),
+    greatTree = Vector3.new(2479.55, 74.3, -6786.71),
+    greatTreeWait1 = Vector3.new(2613.79, 131.61, -7825.64),
+    greatTreeWait2 = Vector3.new(3550.92, 155.81, -7354.19),
+    greenZone = Vector3.new(-2442.94, 73.24, -3219.45),
+    greenZoneWait1 = Vector3.new(-2947.85, 111.16, -2979.32),
+    greenZoneWait2 = Vector3.new(-1846.47, 90.45, -3207.15),
+    hauntedCastle1 = Vector3.new(-9484.23, 142.17, 5563.99),
+    hauntedCastle2 = Vector3.new(-9513.78, 172.17, 6077.79),
+    hauntedCastleWait1 = Vector3.new(-8891, 223.03, 6137.75),
+    hauntedCastleWait2 = Vector3.new(-10079.95, 237.5, 5913.72),
+    hauntedCastleWait3 = Vector3.new(-9502.4, 172.17, 6049.03),
+    hauntedCastleWait4 = Vector3.new(-9545.33, 60.32, 6341.16),
+    hauntedShip1 = Vector3.new(1037.82, 125.28, 32909.95),
+    hauntedShip1Wait1 = Vector3.new(1257.26, 125.67, 33093.13),
+    hauntedShip1Wait2 = Vector3.new(612.15, 125.28, 33049.17),
+    hauntedShip1Wait3 = Vector3.new(943.62, 40.67, 32827.61),
+    hauntedShip2 = Vector3.new(971.4, 125.28, 33248.01),
+    hauntedShip2Wait1 = Vector3.new(1212.3, 125.8, 33078.4),
+    hauntedShip2Wait2 = Vector3.new(1201.9, 181.2, 33296.9),
+    hauntedShip2Wait3 = Vector3.new(671.5, 181.2, 33291),
+    hotSide = Vector3.new(-5400.93, 29.39, -5376.38),
+    hotSideWait1 = Vector3.new(-5700.74, 135.59, -5696.33),
+    hotSideWait2 = Vector3.new(-5227.32, 79.8, -4910.44),
+    hydra1 = Vector3.new(6737.77, 127.56, -715.37),
+    hydra1Wait = Vector3.new(6744.37, 115.45, -792.37),
+    hydra2 = Vector3.new(6651.94, 546.71, 260.22),
+    hydra2Wait = Vector3.new(6762.3, 565.2, 271.6),
+    hydra3 = Vector3.new(5211.85, 1004.13, 757.35),
+    hydra3Wait = Vector3.new(4563.77, 1002.4, 824.84),
+    iceCream = Vector3.new(-821.24, 65.88, -10963.49),
+    iceCreamWait = Vector3.new(-875.19, 184.15, -11124.79),
+    jungle = Vector3.new(-1602.35, 36.91, 150.99),
+    jungleWait1 = Vector3.new(-1448.19, 50.91, 64.35),
+    jungleWait2 = Vector3.new(-1192.02, 7.83, -448.82),
+    magma = Vector3.new(-5316.38, 11.38, 8510.77),
+    magmaWait1 = Vector3.new(-5401.39, 23.07, 8506.53),
+    magmaWait2 = Vector3.new(-5775.68, 118.91, 8802.16),
+    mansion = Vector3.new(-13231.25, 332.44, -7626.68),
+    mansionWait1 = Vector3.new(-13448.1, 416.3, -7780.96),
+    mansionWait2 = Vector3.new(-13878.98, 569.46, -7089.08),
+    marineFortress = Vector3.new(-5036.22, 28.71, 4325.45),
+    marineFortressWait1 = Vector3.new(-4819.73, 20.71, 4359.87),
+    marineFortressWait2 = Vector3.new(-4950.39, 71.41, 4166.69),
+    northPole = Vector3.new(-1159.84, 61, -14495.45),
+    northPoleWait1 = Vector3.new(-1357.6, 83.3, -14704.45),
+    northPoleWait2 = Vector3.new(-822.36, 80.32, -14390.73),
+    peanut = Vector3.new(-2104.58, 38.17, -10191.75),
+    peanutWait = Vector3.new(-2049.21, 165.51, -10335.04),
+    pirateVillage = Vector3.new(-1140.03, 4.81, 3828.47),
+    pirateVillageWait1 = Vector3.new(-1233.49, 115.64, 3985.23),
+    pirateVillageWait2 = Vector3.new(-1142.35, 84.96, 4297.03),
+    port = Vector3.new(-449.36, 108.63, 5946.07),
+    portWait1a = Vector3.new(-128.02, 57.04, 5759.62),
+    portWait1b = Vector3.new(-646.17, 57.04, 5583.4),
+    portWait2a = Vector3.new(-778.57, 143.02, 6048.03),
+    portWait2b = Vector3.new(-232.7, 152.3, 6283.1),
+    prison = Vector3.new(5305.62, 1.72, 474.79),
+    prisonWait1 = Vector3.new(5200.82, 88.71, 481.99),
+    prisonWait2 = Vector3.new(5426.98, 88.71, 988.44),
+    roseKingdom = Vector3.new(-424.07, 73.14, 1835.97),
+    roseKingdomWait1 = Vector3.new(-713.92, 39.31, 2375.86),
+    roseKingdomWait2 = Vector3.new(351.33, 39.31, 2327.74),
+    roseKingdomWait3 = Vector3.new(-959.84, 80.5, 1691.61),
+    roseKingdomWait4 = Vector3.new(-1096.17, 80.65, 1155.03),
+    sea1First = Vector3.new(-2711.6, 24.55, 2105.27),
+    sea1FirstWait = Vector3.new(-2834.22, 41.8, 2152.38),
+    sky1 = Vector3.new(-4841.94, 717.73, -2623.45),
+    sky1Wait1 = Vector3.new(-4959.59, 365.07, -2911.46),
+    sky1Wait2 = Vector3.new(-5223.22, 449.34, -2397.63),
+    sky3 = Vector3.new(-4725.1, 845.34, -1956.55),
+    sky3Wait = Vector3.new(-4240.59, 1112.88, -403.66),
+    sky4 = Vector3.new(-7861.91, 5545.56, -376.38),
+    sky4Wait = Vector3.new(-7688.82, 5600.79, -441.55),
+    sky5 = Vector3.new(-7899.52, 5636.03, -1409.42),
+    sky5Wait1 = Vector3.new(-7638.64, 5637.14, -1421.99),
+    sky5Wait2 = Vector3.new(-7838.8, 5680.52, -1793.07),
+    snow = Vector3.new(605.73, 401.65, -5371.18),
+    snowWait1 = Vector3.new(536.02, 433.39, -5482.01),
+    snowWait2 = Vector3.new(1269.49, 454.57, -5143.11),
+    tiki1 = Vector3.new(-16543.93, 55.75, -173.82),
+    tiki1Wait = Vector3.new(-16228.02, 145.37, -231.54),
+    tiki1Wait2 = Vector3.new(-16753.2, 126.94, -278.5),
+    tiki2 = Vector3.new(-16538.69, 55.75, 1051.88),
+    tiki2Wait = Vector3.new(-16498.12, 131.81, 1051.74),
+    tiki3 = Vector3.new(-16665.98, 105.31, 1576.49),
+    tiki3Wait1 = Vector3.new(-16537.67, 158.94, 1311.88),
+    tiki3Wait2 = Vector3.new(-16847.48, 122.17, 1727.21),
+    turtleCenter = Vector3.new(-12683.65, 390.92, -9900.57),
+    turtleCenterWait1 = Vector3.new(-12055.72, 428.33, -10385.56),
+    turtleCenterWait2 = Vector3.new(-13294.97, 520.51, -9900.41),
+    turtleEntrance = Vector3.new(-10583.8, 331.83, -8757.94),
+    turtleEntranceWait = Vector3.new(-10568.57, 477.29, -8832.32),
+    underwater = Vector3.new(61402.79, 24.94, 1636.15),
+    underwaterWait1 = Vector3.new(60792.92, 48.74, 1361.48),
+    underwaterWait2 = Vector3.new(61928.16, 48.74, 1331.06),
+    wano = Vector3.new(-3053.98, 239.87, -10147.38),
+    wanoWait1 = Vector3.new(-3044.49, 29.76, -9787.32),
+    wanoWait2 = Vector3.new(-3435.25, 275.76, -10480.77),
+    winter = Vector3.new(1382.2, 87.34, -1294.29),
+    winterCastle = Vector3.new(5670.71, 28.4, -6479.92),
+    winterCastleWait1 = Vector3.new(5924.53, 70.64, -6202.01),
+    winterCastleWait2 = Vector3.new(5431.28, 75.24, -6812.18),
+    winterWait1 = Vector3.new(1332.85, 104.47, -1313.92),
+    winterWait2 = Vector3.new(1200.95, 144.64, -1550.89),
+}
+
+local GiverSpots = {
+    CakeLand1 = { "cakeLand1" },
+    CakeLand2 = { "cakeLand1" },
+    CakeLand3 = { "cakeLand2" },
+    CakeLand4 = { "cakeLand2" },
+    Chocolate1 = { "chocolate1" },
+    Chocolate2 = { "chocolate1" },
+    Chocolate3 = { "chocolate2" },
+    Chocolate4 = { "chocolate2" },
+    ColdSide1 = { "coldSide" },
+    ColdSide2 = { "coldSide" },
+    ColosseumIsland1 = { "colosseum" },
+    ColosseumIsland2 = { "colosseum" },
+    DesertIsland1 = { "desert" },
+    DesertIsland2 = { "desert" },
+    Factory1 = { "factory" },
+    Factory2 = { "factory" },
+    FountainIsland1 = { "fountain" },
+    FountainIsland2 = { "fountain" },
+    Graveyard1 = { "graveyard" },
+    Graveyard2 = { "graveyard" },
+    GreatTree1 = { "greatTree" },
+    GreatTree2 = { "greatTree" },
+    GreenZone1 = { "greenZone" },
+    GreenZone2 = { "greenZone" },
+    HauntedCastle1 = { "hauntedCastle1" },
+    HauntedCastle2 = { "hauntedCastle1" },
+    HauntedCastle3 = { "hauntedCastle2" },
+    HauntedCastle4 = { "hauntedCastle2" },
+    HauntedShip1 = { "hauntedShip1" },
+    HauntedShip2 = { "hauntedShip1" },
+    HauntedShip3 = { "hauntedShip2" },
+    HauntedShip4 = { "hauntedShip2" },
+    HotSide1 = { "hotSide" },
+    HotSide2 = { "hotSide" },
+    Hydra1 = { "hydra1" },
+    Hydra2 = { "hydra2" },
+    Hydra3 = { "hydra3" },
+    Hydra4 = { "hydra3" },
+    IceCream1 = { "iceCream" },
+    IceCream2 = { "iceCream" },
+    Jungle1 = { "jungle" },
+    Jungle2 = { "jungle" },
+    MagmaIsland1 = { "magma" },
+    MagmaIsland2 = { "magma" },
+    Mansion1 = { "mansion" },
+    Mansion2 = { "mansion" },
+    MarineFortress = { "marineFortress" },
+    NorthPole1 = { "northPole" },
+    NorthPole2 = { "northPole" },
+    Peanut1 = { "peanut" },
+    Peanut2 = { "peanut" },
+    PirateVillage1 = { "pirateVillage" },
+    PirateVillage2 = { "pirateVillage" },
+    Port1 = { "port" },
+    Port2 = { "port" },
+    PrisonIsland1 = { "prison" },
+    PrisonIsland2 = { "prison" },
+    RoseKingdom1 = { "roseKingdom" },
+    RoseKingdom2 = { "roseKingdom" },
+    Sea1First = { "sea1First" },
+    SkyIsland1 = { "sky1" },
+    SkyIsland2 = { "sky1" },
+    SkyIsland3 = { "sky3" },
+    SkyIsland4 = { "sky4" },
+    SkyIsland5 = { "sky5" },
+    SkyIsland6 = { "sky5" },
+    Snow1 = { "snow" },
+    Snow2 = { "snow" },
+    Tiki1Quest1 = { "tiki1" },
+    Tiki1Quest2 = { "tiki1" },
+    Tiki2Quest1 = { "tiki2" },
+    Tiki2Quest2 = { "tiki2" },
+    Tiki3Quest1 = { "tiki3" },
+    Tiki3Quest2 = { "tiki3" },
+    TurtleCenter1 = { "turtleCenter" },
+    TurtleCenter2 = { "turtleCenter" },
+    TurtleEntrance1 = { "turtleEntrance" },
+    TurtleEntrance2 = { "turtleEntrance" },
+    UnderWaterIsland1 = { "underwater" },
+    UnderWaterIsland2 = { "underwater" },
+    Wano1 = { "wano" },
+    Wano2 = { "wano" },
+    WinterCastle1 = { "winterCastle" },
+    WinterCastle2 = { "winterCastle" },
+    WinterIsland1 = { "winter" },
+    WinterIsland2 = { "winter" },
+}
+
+local FarmSpots = {
+    CakeLand1 = { "cakeLand1Wait1" },
+    CakeLand2 = { "cakeLand1Wait2" },
+    CakeLand3 = { "cakeLand2Wait1" },
+    CakeLand4 = { "cakeLand2Wait2" },
+    Chocolate1 = { "chocolate1Wait1" },
+    Chocolate2 = { "chocolate1Wait2" },
+    Chocolate3 = { "chocolate2Wait1" },
+    Chocolate4 = { "chocolate2Wait1" },
+    ColdSide1 = { "coldSideWait1" },
+    ColdSide2 = { "coldSideWait2" },
+    ColosseumIsland1 = { "colosseumWait1" },
+    ColosseumIsland2 = { "colosseumWait2" },
+    DesertIsland1 = { "desertWait1" },
+    DesertIsland2 = { "desertWait2" },
+    Factory1 = { "factoryWait1" },
+    Factory2 = { "factoryWait2", "factoryWait3" },
+    FountainIsland1 = { "fountainWait1" },
+    FountainIsland2 = { "fountainWait2" },
+    Graveyard1 = { "graveyardWait1" },
+    Graveyard2 = { "graveyardWait2" },
+    GreatTree1 = { "greatTreeWait1" },
+    GreatTree2 = { "greatTreeWait2" },
+    GreenZone1 = { "greenZoneWait1" },
+    GreenZone2 = { "greenZoneWait2" },
+    HauntedCastle1 = { "hauntedCastleWait1" },
+    HauntedCastle2 = { "hauntedCastleWait2" },
+    HauntedCastle3 = { "hauntedCastleWait3" },
+    HauntedCastle4 = { "hauntedCastleWait4" },
+    HauntedShip1 = { "hauntedShip1Wait1", "hauntedShip1Wait2" },
+    HauntedShip2 = { "hauntedShip1Wait3" },
+    HauntedShip3 = { "hauntedShip2Wait1" },
+    HauntedShip4 = { "hauntedShip2Wait2" },
+    HotSide1 = { "hotSideWait1" },
+    HotSide2 = { "hotSideWait2" },
+    Hydra1 = { "hydra1Wait" },
+    Hydra2 = { "hydra2Wait" },
+    Hydra3 = { "hydra3Wait" },
+    Hydra4 = { "hydra3Wait" },
+    IceCream1 = { "iceCreamWait" },
+    IceCream2 = { "iceCreamWait" },
+    Jungle1 = { "jungleWait1" },
+    Jungle2 = { "jungleWait2" },
+    MagmaIsland1 = { "magmaWait1" },
+    MagmaIsland2 = { "magmaWait2" },
+    Mansion1 = { "mansionWait1" },
+    Mansion2 = { "mansionWait2" },
+    MarineFortress = { "marineFortressWait1", "marineFortressWait2" },
+    NorthPole1 = { "northPoleWait1" },
+    NorthPole2 = { "northPoleWait2" },
+    Peanut1 = { "peanutWait" },
+    Peanut2 = { "peanutWait" },
+    PirateVillage1 = { "pirateVillageWait1" },
+    PirateVillage2 = { "pirateVillageWait2" },
+    Port1 = { "portWait1a", "portWait1b" },
+    Port2 = { "portWait2a", "portWait2b" },
+    PrisonIsland1 = { "prisonWait1" },
+    PrisonIsland2 = { "prisonWait2" },
+    RoseKingdom1 = { "roseKingdomWait1", "roseKingdomWait2" },
+    RoseKingdom2 = { "roseKingdomWait3", "roseKingdomWait4" },
+    Sea1First = { "sea1FirstWait" },
+    SkyIsland1 = { "sky1Wait1" },
+    SkyIsland2 = { "sky1Wait2" },
+    SkyIsland3 = { "sky3Wait" },
+    SkyIsland4 = { "sky4Wait" },
+    SkyIsland5 = { "sky5Wait1" },
+    SkyIsland6 = { "sky5Wait2" },
+    Snow1 = { "snowWait1" },
+    Snow2 = { "snowWait2" },
+    Submerged1 = { "Submerged1Spot" },
+    Submerged2 = { "Submerged2Spot" },
+    Submerged3 = { "Submerged3Spot" },
+    Submerged4 = { "Submerged4Spot" },
+    Submerged5 = { "Submerged5Spot" },
+    Tiki1Quest1 = { "tiki1Wait" },
+    Tiki1Quest2 = { "tiki1Wait2" },
+    Tiki2Quest1 = { "tiki2Wait" },
+    Tiki2Quest2 = { "tiki2Wait" },
+    Tiki3Quest1 = { "tiki3Wait1" },
+    Tiki3Quest2 = { "tiki3Wait2" },
+    TurtleCenter1 = { "turtleCenterWait1" },
+    TurtleCenter2 = { "turtleCenterWait2" },
+    TurtleEntrance1 = { "turtleEntranceWait" },
+    TurtleEntrance2 = { "turtleEntranceWait" },
+    UnderWaterIsland1 = { "underwaterWait1" },
+    UnderWaterIsland2 = { "underwaterWait2" },
+    Wano1 = { "wanoWait1" },
+    Wano2 = { "wanoWait2" },
+    WinterCastle1 = { "winterCastleWait1" },
+    WinterCastle2 = { "winterCastleWait2" },
+    WinterIsland1 = { "winterWait1" },
+    WinterIsland2 = { "winterWait2" },
+}
+
+local QuestGiver = { -- key = { giverKey, questIndex }
+    CakeLand1 = { "CakeQuest1", 1 },
+    CakeLand2 = { "CakeQuest1", 2 },
+    CakeLand3 = { "CakeQuest2", 1 },
+    CakeLand4 = { "CakeQuest2", 2 },
+    Chocolate1 = { "ChocQuest1", 1 },
+    Chocolate2 = { "ChocQuest1", 2 },
+    Chocolate3 = { "ChocQuest2", 1 },
+    Chocolate4 = { "ChocQuest2", 2 },
+    ColdSide1 = { "IceSideQuest", 1 },
+    ColdSide2 = { "IceSideQuest", 2 },
+    ColosseumIsland1 = { "ColosseumQuest", 1 },
+    ColosseumIsland2 = { "ColosseumQuest", 2 },
+    DesertIsland1 = { "DesertQuest", 1 },
+    DesertIsland2 = { "DesertQuest", 2 },
+    Factory1 = { "Area2Quest", 1 },
+    Factory2 = { "Area2Quest", 2 },
+    FountainIsland1 = { "FountainQuest", 1 },
+    FountainIsland2 = { "FountainQuest", 2 },
+    Graveyard1 = { "ZombieQuest", 1 },
+    Graveyard2 = { "ZombieQuest", 2 },
+    GreatTree1 = { "MarineTreeIsland", 1 },
+    GreatTree2 = { "MarineTreeIsland", 2 },
+    GreenZone1 = { "MarineQuest3", 1 },
+    GreenZone2 = { "MarineQuest3", 2 },
+    HauntedCastle1 = { "HauntedQuest1", 1 },
+    HauntedCastle2 = { "HauntedQuest1", 2 },
+    HauntedCastle3 = { "HauntedQuest2", 1 },
+    HauntedCastle4 = { "HauntedQuest2", 2 },
+    HauntedShip1 = { "ShipQuest1", 1 },
+    HauntedShip2 = { "ShipQuest1", 2 },
+    HauntedShip3 = { "ShipQuest2", 1 },
+    HauntedShip4 = { "ShipQuest2", 2 },
+    HotSide1 = { "FireSideQuest", 1 },
+    HotSide2 = { "FireSideQuest", 2 },
+    Hydra1 = { "DragonCrewQuest", 1 },
+    Hydra2 = { "DragonCrewQuest", 2 },
+    Hydra3 = { "VenomCrewQuest", 1 },
+    Hydra4 = { "VenomCrewQuest", 2 },
+    IceCream1 = { "IceCreamIslandQuest", 1 },
+    IceCream2 = { "IceCreamIslandQuest", 2 },
+    Jungle1 = { "JungleQuest", 1 },
+    Jungle2 = { "JungleQuest", 2 },
+    MagmaIsland1 = { "MagmaQuest", 1 },
+    MagmaIsland2 = { "MagmaQuest", 2 },
+    Mansion1 = { "DeepForestIsland", 1 },
+    Mansion2 = { "DeepForestIsland", 2 },
+    MarineFortress = { "MarineQuest2", 1 },
+    NorthPole1 = { "CandyQuest1", 1 },
+    NorthPole2 = { "CandyQuest1", 2 },
+    Peanut1 = { "NutsIslandQuest", 1 },
+    Peanut2 = { "NutsIslandQuest", 2 },
+    PirateVillage1 = { "BuggyQuest1", 1 },
+    PirateVillage2 = { "BuggyQuest1", 2 },
+    Port1 = { "PiratePortQuest", 1 },
+    Port2 = { "PiratePortQuest", 2 },
+    PrisonIsland1 = { "PrisonerQuest", 1 },
+    PrisonIsland2 = { "PrisonerQuest", 2 },
+    RoseKingdom1 = { "Area1Quest", 1 },
+    RoseKingdom2 = { "Area1Quest", 2 },
+    Sea1First = { "MarineQuest", 1 },
+    SkyIsland1 = { "SkyQuest", 1 },
+    SkyIsland2 = { "SkyQuest", 2 },
+    SkyIsland3 = { "SkyExp1Quest", 1 },
+    SkyIsland4 = { "SkyExp1Quest", 2 },
+    SkyIsland5 = { "SkyExp2Quest", 1 },
+    SkyIsland6 = { "SkyExp2Quest", 2 },
+    Snow1 = { "SnowMountainQuest", 1 },
+    Snow2 = { "SnowMountainQuest", 2 },
+    Submerged1 = { "SubmergedQuest1", 1 },
+    Submerged2 = { "SubmergedQuest1", 2 },
+    Submerged3 = { "SubmergedQuest2", 1 },
+    Submerged4 = { "SubmergedQuest2", 2 },
+    Submerged5 = { "SubmergedQuest3", 2 },
+    Tiki1Quest1 = { "TikiQuest1", 1 },
+    Tiki1Quest2 = { "TikiQuest1", 2 },
+    Tiki2Quest1 = { "TikiQuest2", 1 },
+    Tiki2Quest2 = { "TikiQuest2", 2 },
+    Tiki3Quest1 = { "TikiQuest3", 1 },
+    Tiki3Quest2 = { "TikiQuest3", 2 },
+    TurtleCenter1 = { "DeepForestIsland2", 1 },
+    TurtleCenter2 = { "DeepForestIsland2", 2 },
+    TurtleEntrance1 = { "DeepForestIsland3", 1 },
+    TurtleEntrance2 = { "DeepForestIsland3", 2 },
+    UnderWaterIsland1 = { "FishmanQuest", 1 },
+    UnderWaterIsland2 = { "FishmanQuest", 2 },
+    Wano1 = { "ForgottenQuest", 1 },
+    Wano2 = { "ForgottenQuest", 2 },
+    WinterCastle1 = { "FrostQuest", 1 },
+    WinterCastle2 = { "FrostQuest", 2 },
+    WinterIsland1 = { "SnowQuest", 1 },
+    WinterIsland2 = { "SnowQuest", 2 },
+}
+
+local QuestMob = { -- key = { enemy name, kills needed }
+    CakeLand1 = { "Cookie Crafter", 8 },
+    CakeLand2 = { "Cake Guard", 8 },
+    CakeLand3 = { "Baking Staff", 8 },
+    CakeLand4 = { "Head Baker", 8 },
+    Chocolate1 = { "Cocoa Warrior", 8 },
+    Chocolate2 = { "Chocolate Bar Battler", 8 },
+    Chocolate3 = { "Sweet Thief", 8 },
+    Chocolate4 = { "Candy Rebel", 8 },
+    ColdSide1 = { "Lab Subordinate", 8 },
+    ColdSide2 = { "Horned Warrior", 9 },
+    ColosseumIsland1 = { "Toga Warrior", 7 },
+    ColosseumIsland2 = { "Gladiator", 8 },
+    DesertIsland1 = { "Desert Bandit", 8 },
+    DesertIsland2 = { "Desert Officer", 6 },
+    Factory1 = { "Swan Pirate", 8 },
+    Factory2 = { "Factory Staff", 8 },
+    FountainIsland1 = { "Galley Pirate", 8 },
+    FountainIsland2 = { "Galley Captain", 9 },
+    Graveyard1 = { "Zombie", 8 },
+    Graveyard2 = { "Vampire", 8 },
+    GreatTree1 = { "Marine Commodore", 8 },
+    GreatTree2 = { "Marine Rear Admiral", 8 },
+    GreenZone1 = { "Marine Lieutenant", 8 },
+    GreenZone2 = { "Marine Captain", 9 },
+    HauntedCastle1 = { "Reborn Skeleton", 8 },
+    HauntedCastle2 = { "Living Zombie", 8 },
+    HauntedCastle3 = { "Demonic Soul", 8 },
+    HauntedCastle4 = { "Posessed Mummy", 8 },
+    HauntedShip1 = { "Ship Deckhand", 8 },
+    HauntedShip2 = { "Ship Engineer", 8 },
+    HauntedShip3 = { "Ship Steward", 8 },
+    HauntedShip4 = { "Ship Officer", 8 },
+    HotSide1 = { "Magma Ninja", 8 },
+    HotSide2 = { "Lava Pirate", 8 },
+    Hydra1 = { "Dragon Crew Warrior", 8 },
+    Hydra2 = { "Dragon Crew Archer", 8 },
+    Hydra3 = { "Hydra Enforcer", 8 },
+    Hydra4 = { "Venomous Assailant", 8 },
+    IceCream1 = { "Ice Cream Chef", 8 },
+    IceCream2 = { "Ice Cream Commander", 8 },
+    Jungle1 = { "Monkey", 6 },
+    Jungle2 = { "Gorilla", 8 },
+    MagmaIsland1 = { "Military Soldier", 7 },
+    MagmaIsland2 = { "Military Spy", 8 },
+    Mansion1 = { "Forest Pirate", 8 },
+    Mansion2 = { "Mythological Pirate", 8 },
+    MarineFortress = { "Chief Petty Officer", 8 },
+    NorthPole1 = { "Candy Pirate", 8 },
+    NorthPole2 = { "Snow Demon", 8 },
+    Peanut1 = { "Peanut Scout", 8 },
+    Peanut2 = { "Peanut President", 8 },
+    PirateVillage1 = { "Pirate", 8 },
+    PirateVillage2 = { "Brute", 8 },
+    Port1 = { "Pirate Millionaire", 8 },
+    Port2 = { "Pistol Billionaire", 8 },
+    PrisonIsland1 = { "Prisoner", 8 },
+    PrisonIsland2 = { "Dangerous Prisoner", 8 },
+    RoseKingdom1 = { "Raider", 8 },
+    RoseKingdom2 = { "Mercenary", 8 },
+    Sea1First = { "Trainee", 5 },
+    SkyIsland1 = { "Sky Bandit", 7 },
+    SkyIsland2 = { "Dark Master", 8 },
+    SkyIsland3 = { "God's Guard", 7 },
+    SkyIsland4 = { "Shanda", 9 },
+    SkyIsland5 = { "Royal Squad", 8 },
+    SkyIsland6 = { "Royal Soldier", 8 },
+    Snow1 = { "Snow Trooper", 8 },
+    Snow2 = { "Winter Warrior", 9 },
+    Submerged1 = { "Reef Bandit", 8 },
+    Submerged2 = { "Coral Pirate", 8 },
+    Submerged3 = { "Sea Chanter", 8 },
+    Submerged4 = { "Ocean Prophet", 8 },
+    Submerged5 = { "Grand Devotee", 8 },
+    Tiki1Quest1 = { "Isle Outlaw", 8 },
+    Tiki1Quest2 = { "Island Boy", 8 },
+    Tiki2Quest1 = { "Sun-kissed Warrior", 8 },
+    Tiki2Quest2 = { "Isle Champion", 8 },
+    Tiki3Quest1 = { "Serpent Hunter", 8 },
+    Tiki3Quest2 = { "Skull Slayer", 8 },
+    TurtleCenter1 = { "Jungle Pirate", 8 },
+    TurtleCenter2 = { "Musketeer Pirate", 8 },
+    TurtleEntrance1 = { "Fishman Raider", 8 },
+    TurtleEntrance2 = { "Fishman Captain", 8 },
+    UnderWaterIsland1 = { "Fishman Warrior", 8 },
+    UnderWaterIsland2 = { "Fishman Commando", 7 },
+    Wano1 = { "Sea Soldier", 8 },
+    Wano2 = { "Water Fighter", 8 },
+    WinterCastle1 = { "Arctic Warrior", 8 },
+    WinterCastle2 = { "Snow Lurker", 9 },
+    WinterIsland1 = { "Snow Bandit", 7 },
+    WinterIsland2 = { "Snowman", 8 },
+}
+
+local LevelRanges = {
+    [1] = {
+        { 1, 10, "Sea1First" },
+        { 10, 15, "Jungle1" },
+        { 15, 30, "Jungle2" },
+        { 30, 40, "PirateVillage1" },
+        { 40, 60, "PirateVillage2" },
+        { 60, 75, "DesertIsland1" },
+        { 75, 90, "DesertIsland2" },
+        { 90, 100, "WinterIsland1" },
+        { 100, 120, "WinterIsland2" },
+        { 120, 150, "MarineFortress" },
+        { 150, 175, "SkyIsland1" },
+        { 175, 190, "SkyIsland2" },
+        { 190, 210, "PrisonIsland1" },
+        { 210, 250, "PrisonIsland2" },
+        { 250, 275, "ColosseumIsland1" },
+        { 275, 300, "ColosseumIsland2" },
+        { 300, 325, "MagmaIsland1" },
+        { 325, 375, "MagmaIsland2" },
+        { 375, 400, "UnderWaterIsland1" },
+        { 400, 450, "UnderWaterIsland2" },
+        { 450, 475, "SkyIsland3" },
+        { 475, 525, "SkyIsland4" },
+        { 525, 550, "SkyIsland5" },
+        { 550, 625, "SkyIsland6" },
+        { 625, 650, "FountainIsland1" },
+        { 650, 700, "FountainIsland2" },
+    },
+    [2] = {
+        { 700, 725, "RoseKingdom1" },
+        { 725, 775, "RoseKingdom2" },
+        { 775, 800, "Factory1" },
+        { 800, 875, "Factory2" },
+        { 875, 900, "GreenZone1" },
+        { 900, 950, "GreenZone2" },
+        { 950, 975, "Graveyard1" },
+        { 975, 1000, "Graveyard2" },
+        { 1000, 1050, "Snow1" },
+        { 1050, 1100, "Snow2" },
+        { 1100, 1125, "ColdSide1" },
+        { 1125, 1175, "ColdSide2" },
+        { 1175, 1200, "HotSide1" },
+        { 1200, 1250, "HotSide2" },
+        { 1250, 1275, "HauntedShip1" },
+        { 1275, 1300, "HauntedShip2" },
+        { 1300, 1325, "HauntedShip3" },
+        { 1325, 1350, "HauntedShip4" },
+        { 1350, 1375, "WinterCastle1" },
+        { 1375, 1425, "WinterCastle2" },
+        { 1425, 1450, "Wano1" },
+        { 1450, 1500, "Wano2" },
+    },
+    [3] = {
+        { 1500, 1525, "Port1" },
+        { 1525, 1575, "Port2" },
+        { 1575, 1600, "Hydra1" },
+        { 1600, 1625, "Hydra2" },
+        { 1625, 1650, "Hydra3" },
+        { 1650, 1700, "Hydra4" },
+        { 1700, 1725, "GreatTree1" },
+        { 1725, 1775, "GreatTree2" },
+        { 1775, 1800, "TurtleEntrance1" },
+        { 1800, 1825, "TurtleEntrance2" },
+        { 1825, 1850, "Mansion1" },
+        { 1850, 1900, "Mansion2" },
+        { 1900, 1925, "TurtleCenter1" },
+        { 1925, 1975, "TurtleCenter2" },
+        { 1975, 2000, "HauntedCastle1" },
+        { 2000, 2025, "HauntedCastle2" },
+        { 2025, 2050, "HauntedCastle3" },
+        { 2050, 2075, "HauntedCastle4" },
+        { 2075, 2100, "Peanut1" },
+        { 2100, 2125, "Peanut2" },
+        { 2125, 2150, "IceCream1" },
+        { 2150, 2200, "IceCream2" },
+        { 2200, 2225, "CakeLand1" },
+        { 2225, 2250, "CakeLand2" },
+        { 2250, 2275, "CakeLand3" },
+        { 2275, 2300, "CakeLand4" },
+        { 2300, 2325, "Chocolate1" },
+        { 2325, 2350, "Chocolate2" },
+        { 2350, 2375, "Chocolate3" },
+        { 2375, 2400, "Chocolate4" },
+        { 2400, 2425, "NorthPole1" },
+        { 2425, 2450, "NorthPole2" },
+        { 2450, 2475, "Tiki1Quest1" },
+        { 2475, 2500, "Tiki1Quest2" },
+        { 2500, 2525, "Tiki2Quest1" },
+        { 2525, 2550, "Tiki2Quest2" },
+        { 2550, 2575, "Tiki3Quest1" },
+        { 2575, 2600, "Tiki3Quest2" },
+        { 2600, 2625, "Submerged1" },
+        { 2625, 2650, "Submerged2" },
+        { 2650, 2675, "Submerged3" },
+        { 2675, 2700, "Submerged4" },
+        { 2700, 99999, "Submerged5" },
+    },
+}
+
+-- ---------------------------------------------------------------------------
+-- Helpers
+-- ---------------------------------------------------------------------------
+
+local function clock() return os.clock() end
+
+local function warnThrottled(tag, message, interval)
+    local now = clock()
+    local last = S.warnAt[tag]
+    if last and now - last < (interval or 10) then return end
+    S.warnAt[tag] = now
+    warn("[RYAN MODS] " .. tostring(message))
+end
+
+local function robloxFocused()
+    if type(isrbxactive) ~= "function" then return true end
+    local ok, active = pcall(isrbxactive)
+    return not (ok and active == false)
+end
+
+local function instKey(inst)
+    local ok, address = pcall(function() return inst.Address end)
+    if ok and address and address ~= 0 then return tostring(address) end
+    return tostring(inst)
+end
+
+local function readLevel()
+    local ok, value = pcall(function() return LocalPlayer.Data.Level.Value end)
+    if ok and type(value) == "number" and value > 0 then return value end
+    local okGui, text = pcall(function() return LocalPlayer.PlayerGui.Main.Level.Text end)
+    if okGui and type(text) == "string" then
+        local parsed = tonumber(string.match(text, "%d+"))
+        if parsed and parsed > 0 then return parsed end
+    end
+    return nil
+end
+
+local function detectSea()
+    local sea = SEA_PLACES[game.PlaceId]
+    if sea then return sea end
+    local lv = readLevel() or 1
+    if lv >= 1500 then return 3 elseif lv >= 700 then return 2 else return 1 end
+end
+
+local function getChar()
+    local char = LocalPlayer.Character
+    if char and char.Parent then return char end
+    return nil
+end
+
+local function getRoot()
+    local char = getChar()
+    if not char then return nil, nil, nil end
+    local root = char:FindFirstChild("HumanoidRootPart")
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if root and hum and hum.Health > 0 then return root, hum, char end
+    return nil, hum, char
+end
+
+-- ---------------------------------------------------------------------------
+-- Movement: direct root placement, noclip while travelling, no physics fling
+-- ---------------------------------------------------------------------------
+
+local collideSaved = {}
+local rotCache = { key = nil, rot = nil, at = -1e9 }
+
+local function lockedRot(root)
+    local key = instKey(root)
+    local now = clock()
+    if rotCache.key ~= key or now - rotCache.at > 1 then
+        local ok, rx, ry, rz = pcall(function() return root.CFrame:ToEulerAnglesXYZ() end)
+        if ok then rotCache.rot = CFrame.Angles(rx, ry, rz) end
+        rotCache.key = key
+    end
+    rotCache.at = now
+    return rotCache.rot
+end
+
+local function placeRoot(root, pos, rot)
+    if S.quiet or not root or not root.Parent then return false end
+    local rotation = rot or lockedRot(root)
+    local ok = pcall(function() root.CFrame = CFrame.new(pos) * rotation end)
+    if not ok then pcall(function() root.Position = pos end) end
+    pcall(function() root.Velocity = Vector3.new(0, 0, 0) end)
+    pcall(function() root.AssemblyLinearVelocity = Vector3.new(0, 0, 0) end)
+    return true
+end
+
+local function noclip(on)
+    local char = getChar()
+    if not char then return end
+    for _, part in ipairs(char:GetDescendants()) do
+        if part:IsA("BasePart") then
+            if on then
+                if collideSaved[part] == nil then collideSaved[part] = part.CanCollide end
+                pcall(function() part.CanCollide = false end)
+            else
+                local original = collideSaved[part]
+                if original ~= nil then pcall(function() part.CanCollide = original end) end
+                collideSaved[part] = nil
+            end
+        end
+    end
+    if not on then table.clear(collideSaved) end
+end
+
+local function tweenTo(targetPos, speed, keepFn)
+    if not targetPos then return false end
+    local root, _, char = getRoot()
+    if not root then return false end
+    local check = keepFn or function() return S.running end
+    noclip(true)
+    local started = clock()
+    local arrived = false
+    while S.running and not S.quiet do
+        local root2, _, char2 = getRoot()
+        if not root2 or char2 ~= char then break end
+        if not check() then break end
+        local cur = root2.Position
+        local delta = targetPos - cur
+        local dist = delta.Magnitude
+        if dist <= 2 then arrived = true; break end
+        local step = math.min(dist, (speed or S.speed) * (1 / 60))
+        placeRoot(root2, cur + delta.Unit * step)
+        task.wait(1 / 60)
+        if clock() - started > 20 then break end
+    end
+    noclip(false)
+    return arrived
+end
+
+local function holdAt(pos, seconds, keepFn)
+    local deadline = clock() + (seconds or 0.3)
+    repeat
+        if S.quiet or (keepFn and not keepFn()) then break end
+        local root = getRoot()
+        if root and pos then placeRoot(root, pos) end
+        task.wait(1 / 60)
+    until clock() >= deadline
+end
+
+-- ---------------------------------------------------------------------------
+-- Remotes
+-- ---------------------------------------------------------------------------
+
+local function getCommF()
+    local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+    return remotes and remotes:FindFirstChild("CommF_") or nil
+end
+
+-- CommF_ invoke with a short quiet window around it: no root writes and no
+-- other remote while the invoke is pending (the StartQuest crash mitigation
+-- found in Oct 2026 on some executors).
+local function quietInvoke(...)
+    local remote = getCommF()
+    if not remote then return false, "CommF_ missing" end
+    local untilAt = clock() + 5
+    while S.invokeBusy and clock() < untilAt do task.wait(0.05) end
+    if S.invokeBusy then return false, "another invoke is pending" end
+    S.invokeBusy = true
+    S.quiet = true
+    task.wait(0.25)
+    local args = table.pack(...)
+    local ok, result = pcall(function()
+        return remote:InvokeServer(table.unpack(args, 1, args.n))
+    end)
+    task.wait(0.25)
+    S.quiet = false
+    S.invokeBusy = false
+    if not ok then return false, result end
+    return true, result
+end
+
+-- ---------------------------------------------------------------------------
+-- Remote M1 (Modules.Net RE/RegisterAttack + RE/RegisterHit)
+-- Wire shape differs between game patches, so three profiles rotate when a
+-- target takes no damage for 2.5s.
+-- ---------------------------------------------------------------------------
+
+local M1 = {
+    profile = 1,
+    profiles = {
+        { name = "axonic", attackLen = 0.0001, sendCombo = false, session = false, allParts = true, primaryInExtras = false },
+        { name = "client", attackLen = 0.5, sendCombo = true, session = true, allParts = false, primaryInExtras = false },
+        { name = "legacy", attackLen = 0.5, sendCombo = false, session = false, allParts = false, primaryInExtras = true },
+    },
+    hitParts = { "Head", "UpperTorso", "LowerTorso", "LeftLowerLeg", "RightLowerLeg", "LeftUpperArm", "RightUpperArm", "ModelHitbox" },
+    maxDist = 60,
+    maxExtra = 9,
+    combo = 0, comboLen = 3, comboReset = 0.75,
+    lastSwing = 0, lastFire = 0, lastProfileSwitch = 0,
+    regAttack = nil, regHit = nil,
+    sessionId = "32501259",
+}
+
+local function ensureNet()
+    if M1.regAttack and M1.regHit then return true end
+    local modules = ReplicatedStorage:FindFirstChild("Modules")
+    local net = modules and modules:FindFirstChild("Net")
+    if not net then return false end
+    M1.regAttack = M1.regAttack or net:FindFirstChild("RE/RegisterAttack") or net:FindFirstChild("RegisterAttack")
+    M1.regHit = M1.regHit or net:FindFirstChild("RE/RegisterHit") or net:FindFirstChild("RegisterHit")
+    return M1.regAttack ~= nil and M1.regHit ~= nil
+end
+
+local function enemyAlive(model)
+    if not model or not model.Parent then return false end
+    local hum = model:FindFirstChildOfClass("Humanoid")
+    return hum ~= nil and hum.Health > 0
+end
+
+local function enemyHitPart(model)
+    for _, name in ipairs(M1.hitParts) do
+        local part = model:FindFirstChild(name)
+        if part and part:IsA("BasePart") then return part end
+    end
+    local root = model:FindFirstChild("HumanoidRootPart")
+    if root and root:IsA("BasePart") then return root end
+    return nil
+end
+
+local function collectHits(target, prof)
+    local root = getRoot()
+    if not root then return nil, {}, nil end
+    local myPos = root.Position
+    local function inRange(part)
+        local ok, pos = pcall(function() return part.Position end)
+        return ok and pos and (pos - myPos).Magnitude <= M1.maxDist
+    end
+
+    local primary, primaryModel = nil, nil
+    if target and enemyAlive(target) then
+        local part = enemyHitPart(target)
+        if part and inRange(part) then primary, primaryModel = part, target end
+    end
+    local enemies = {}
+    local folder = Workspace:FindFirstChild("Enemies")
+    if folder then
+        for _, enemy in ipairs(folder:GetChildren()) do
+            if enemyAlive(enemy) then enemies[#enemies + 1] = enemy end
+        end
+    end
+    if not primary then
+        for _, enemy in ipairs(enemies) do
+            local part = enemyHitPart(enemy)
+            if part and inRange(part) then primary, primaryModel = part, enemy; break end
+        end
+    end
+    if not primary then return nil, {}, nil end
+
+    local extras = {}
+    if prof.allParts then
+        for _, enemy in ipairs(enemies) do
+            for _, part in ipairs(enemy:GetChildren()) do
+                if part:IsA("BasePart") and inRange(part) then
+                    extras[#extras + 1] = { enemy, part }
+                    if #extras >= 60 then break end
+                end
+            end
+            if #extras >= 60 then break end
+        end
+    else
+        for _, enemy in ipairs(enemies) do
+            if #extras >= M1.maxExtra then break end
+            if enemy ~= primaryModel then
+                local part = enemyHitPart(enemy)
+                if part and inRange(part) then extras[#extras + 1] = { enemy, part } end
+            end
+        end
+        if prof.primaryInExtras then
+            table.insert(extras, 1, { primaryModel, primary })
+        end
+    end
+    return primary, extras, primaryModel
+end
+
+local function remoteSwing(target)
+    if S.invokeBusy then return false end
+    local now = clock()
+    if now - M1.lastFire < 1 / math.max(2, S.attackRate) then return false end
+    if not ensureNet() then
+        warnThrottled("net", "Modules.Net attack remotes not found; using click fallback", 20)
+        return false
+    end
+    local prof = M1.profiles[M1.profile]
+    local primary, extras = collectHits(target, prof)
+    if not primary then return false end
+    M1.lastFire = now
+    if now - M1.lastSwing > M1.comboReset then M1.combo = 0 end
+    M1.combo = M1.combo % M1.comboLen + 1
+    M1.lastSwing = now
+    pcall(function()
+        if prof.sendCombo then
+            M1.regAttack:FireServer(prof.attackLen, M1.combo)
+        else
+            M1.regAttack:FireServer(prof.attackLen)
+        end
+    end)
+    task.wait(1 / 60)
+    if not primary.Parent then return false end
+    local fresh = {}
+    for _, pair in ipairs(extras) do
+        if pair[1] and pair[2] and pair[2].Parent then fresh[#fresh + 1] = pair end
+    end
+    local okHit = pcall(function()
+        if prof.session then
+            M1.regHit:FireServer(primary, fresh, nil, M1.sessionId)
+        else
+            M1.regHit:FireServer(primary, fresh)
+        end
+    end)
+    return okHit
+end
+
+local function clickAttack()
+    if type(mouse1click) == "function" and robloxFocused() then
+        pcall(mouse1click)
+        return
+    end
+    pcall(function()
+        VirtualUser:CaptureController()
+        VirtualUser:ClickButton1(Vector2.new(0, 0))
+    end)
+end
+
+local function makeHeadExpander(model)
+    local state = { head = nil, size = nil, collide = nil, nextAt = 0 }
+    local ok, head = pcall(function() return model:FindFirstChild("Head") end)
+    if ok and head then
+        state.head = head
+        pcall(function() state.size = head.Size; state.collide = head.CanCollide end)
+    end
+    function state.apply()
+        if not enemyAlive(model) then return end
+        local now = clock()
+        if now < state.nextAt then return end
+        state.nextAt = now + 0.25
+        local current = model:FindFirstChild("Head")
+        if current then
+            pcall(function()
+                current.Size = Vector3.new(50, 50, 50)
+                current.CanCollide = false
+            end)
+        end
+    end
+    function state.restore()
+        local target = state.head
+        if target and state.size and enemyAlive(model) then
+            pcall(function()
+                target.Size = state.size
+                target.CanCollide = state.collide
+            end)
+        end
+    end
+    return state
+end
+
+-- ---------------------------------------------------------------------------
+-- Weapon equip (remote M1 needs a held tool)
+-- ---------------------------------------------------------------------------
+
+local MELEE_STYLES = {
+    ["combat"] = true, ["dark step"] = true, ["black leg"] = true, ["electric"] = true,
+    ["water kung fu"] = true, ["dragon breath"] = true, ["superhuman"] = true,
+    ["death step"] = true, ["sharkman karate"] = true, ["electric claw"] = true,
+    ["dragon talon"] = true, ["godhuman"] = true, ["sanguine art"] = true,
+}
+
+local function isMeleeTool(tool)
+    if not tool or not tool:IsA("Tool") then return false end
+    if MELEE_STYLES[string.lower(tool.Name)] then return true end
+    local category = tostring(tool:GetAttribute("WeaponType") or tool.ToolTip or ""):lower()
+    return category == "melee" or category == "fighting style"
+end
+
+local function ensureWeapon()
+    local char, hum = getChar(), nil
+    if not char then return false end
+    hum = char:FindFirstChildOfClass("Humanoid")
+    if not hum or hum.Health <= 0 then return false end
+    local held = char:FindFirstChildOfClass("Tool")
+    if isMeleeTool(held) then return true end
+    local bag = LocalPlayer:FindFirstChildOfClass("Backpack")
+    if not bag then return held ~= nil end
+    local choice, fallback
+    for _, tool in ipairs(bag:GetChildren()) do
+        if tool:IsA("Tool") then
+            if string.lower(tool.Name) == "combat" and isMeleeTool(tool) then
+                choice = tool
+                break
+            end
+            if isMeleeTool(tool) then choice = choice or tool else fallback = fallback or tool end
+        end
+    end
+    choice = choice or fallback
+    if choice then pcall(function() hum:EquipTool(choice) end) end
+    return char:FindFirstChildOfClass("Tool") ~= nil
+end
+
+-- ---------------------------------------------------------------------------
+-- Quest tracker (current game: PlayerGui.TrackedQuestFrame, React)
+-- ---------------------------------------------------------------------------
+
+local function trackerFrame()
+    local ok, pg = pcall(function() return LocalPlayer:FindFirstChild("PlayerGui") end)
+    if not ok or not pg then return nil end
+    return pg:FindFirstChild("TrackedQuestFrame")
+end
+
+local function trackerTexts()
+    local frame = trackerFrame()
+    if not frame then return nil end
+    local ok, descendants = pcall(function() return frame:GetDescendants() end)
+    if not ok or not descendants then return nil end
+    local texts = {}
+    for _, obj in ipairs(descendants) do
+        local okText, text = pcall(function() return obj.Text end)
+        if okText and type(text) == "string" and text ~= "" then texts[#texts + 1] = text end
+    end
+    return texts
+end
+
+local function trackerProgress()
+    local texts = trackerTexts()
+    if not texts then return nil end
+    for _, text in ipairs(texts) do
+        local k, n = string.match(text, "(%d+)%s*/%s*(%d+)")
+        if k and n then return tonumber(k), tonumber(n) end
+    end
+    return nil
+end
+
+-- true: tracker shows this mob, false: tracker shows a different quest,
+-- nil: no tracker or unreadable.
+local function trackerMatchesMob(mob)
+    local texts = trackerTexts()
+    if not texts then return nil end
+    local target = string.lower(mob)
+    local sawObjective = false
+    for _, text in ipairs(texts) do
+        local low = string.lower(string.match(text, "^%s*(.-)%s*$") or text)
+        if string.find(low, "^defeat%s") then sawObjective = true end
+        if low == target then return true end
+        if sawObjective and string.find(low, target, 1, true) then return true end
+    end
+    if sawObjective then return false end
+    return nil
+end
+
+-- ---------------------------------------------------------------------------
+-- Quest data lookups
+-- ---------------------------------------------------------------------------
+
+local function selectQuestKey(sea, level)
+    local list = LevelRanges[sea]
+    if not list then return nil end
+    for _, row in ipairs(list) do
+        if level >= row[1] and level < row[2] and QuestMob[row[3]] then return row[3] end
+    end
+    for i = #list, 1, -1 do
+        if QuestMob[list[i][3]] then return list[i][3] end
+    end
+    return nil
+end
+
+local function pickSpot(list)
+    if not list or #list == 0 then return nil end
+    if #list == 1 then return Pos[list[1]] end
+    local idx = S.spotPick[list[1]] or math.random(1, #list)
+    S.spotPick[list[1]] = idx
+    return Pos[list[idx]]
+end
+
+local function giverPos(key)
+    return pickSpot(GiverSpots[key]) or pickSpot(FarmSpots[key])
+end
+
+local function farmPos(key)
+    return pickSpot(FarmSpots[key]) or pickSpot(GiverSpots[key])
+end
+
+local function nearestEnemy(mob)
+    local folder = Workspace:FindFirstChild("Enemies")
+    if not folder or not mob then return nil end
+    local root = getRoot()
+    if not root then return nil end
+    local target = string.lower(mob)
+    local best, bestDist = nil, math.huge
+    for _, enemy in ipairs(folder:GetChildren()) do
+        local name = string.lower(enemy.Name)
+        if enemyAlive(enemy) and (name == target or string.sub(name, 1, #target + 2) == target .. " [") then
+            local hrp = enemy:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                local dist = (hrp.Position - root.Position).Magnitude
+                if dist < bestDist then best, bestDist = enemy, dist end
+            end
+        end
+    end
+    return best
+end
+
+-- ---------------------------------------------------------------------------
+-- Dialogue quest accept (fallback when the StartQuest remote is off/fails)
+-- ---------------------------------------------------------------------------
+
+local function findDialogueOption(optionNumber)
+    local pg = LocalPlayer:FindFirstChild("PlayerGui")
+    if not pg then return nil end
+    local wanted = "option" .. tostring(optionNumber)
+
+    local function ancestorHas(object, fragment)
+        local current = object
+        for _ = 1, 16 do
+            if not current then return false end
+            if string.find(string.lower(tostring(current.Name)), fragment, 1, true) then return true end
+            current = current.Parent
+        end
+        return false
+    end
+    local function centerOf(object)
+        local ok, p, s = pcall(function() return object.AbsolutePosition, object.AbsoluteSize end)
+        if ok and p and s and type(p.X) == "number" and type(p.Y) == "number"
+            and type(s.X) == "number" and type(s.Y) == "number" and s.X > 0 and s.Y > 0 then
+            return Vector2.new(p.X + s.X / 2, p.Y + s.Y / 2)
+        end
+        return nil
+    end
+
+    local dialogue = pg:FindFirstChild("DialogueGui")
+    if dialogue then
+        local ok, descendants = pcall(function() return dialogue:GetDescendants() end)
+        if ok and descendants then
+            local fallback
+            for _, object in ipairs(descendants) do
+                local name = string.lower(tostring(object.Name))
+                if name == "textlabel" and ancestorHas(object, "button")
+                    and ancestorHas(object, wanted) and ancestorHas(object, "optionslist") then
+                    local c = centerOf(object)
+                    if c then return c end
+                elseif name == "fill" and ancestorHas(object, "word1") and ancestorHas(object, "button")
+                    and ancestorHas(object, wanted) and ancestorHas(object, "optionslist") then
+                    local c = centerOf(object)
+                    if c then return c end
+                elseif not fallback and name == "button" and ancestorHas(object, wanted) then
+                    fallback = object
+                end
+            end
+            if fallback then return centerOf(fallback) end
+        end
+    end
+
+    local main = pg:FindFirstChild("Main")
+    local oldDialogue = main and main:FindFirstChild("Dialogue")
+    local oldButton = oldDialogue and oldDialogue:FindFirstChild("Option" .. tostring(optionNumber))
+    if oldButton then return centerOf(oldButton) end
+    return nil
+end
+
+local function waitDialogueOption(optionNumber, timeout)
+    local deadline = clock() + (timeout or 3)
+    repeat
+        local center = findDialogueOption(optionNumber)
+        if center then return center end
+        task.wait(0.05)
+    until clock() >= deadline or not S.running
+    return nil
+end
+
+local function mouseClickAt(center)
+    if not robloxFocused() then return false end
+    if type(mousemoveabs) ~= "function" or type(mouse1press) ~= "function" or type(mouse1release) ~= "function" then
+        return false
+    end
+    pcall(mousemoveabs, math.floor(center.X + 0.5), math.floor(center.Y + 0.5))
+    task.wait(0.06)
+    pcall(mouse1press)
+    task.wait(0.08)
+    pcall(mouse1release)
+    return true
+end
+
+local function acceptByDialogue(quest)
+    if not quest or not quest.questIndex then return false, "no quest data" end
+    if type(mouse1press) ~= "function" or type(mouse1release) ~= "function" or type(mousemoveabs) ~= "function" then
+        return false, "executor has no mouse functions"
+    end
+    if not robloxFocused() then return false, "focus the Roblox window for dialogue accept" end
+    task.wait(0.4)
+    -- click once in place to open the NPC dialogue
+    pcall(mouse1press)
+    task.wait(0.08)
+    pcall(mouse1release)
+    task.wait(0.8)
+    local original = findDialogueOption(1)
+    local questOption = waitDialogueOption(quest.questIndex, 2.5)
+    if not questOption then return false, "quest option " .. tostring(quest.questIndex) .. " not found" end
+    mouseClickAt(questOption)
+    task.wait(0.35)
+    local accept = waitDialogueOption(1, 2.5)
+    if not accept then return false, "accept option not found" end
+    mouseClickAt(accept)
+    return true
+end
+
+-- ---------------------------------------------------------------------------
+-- Quest accept / turn in
+-- ---------------------------------------------------------------------------
+
+local function acceptQuest(key, abandonFirst)
+    local giver = QuestGiver[key]
+    local mobInfo = QuestMob[key]
+    if not giver or not mobInfo then return false, "no quest data" end
+    local quest = { questIndex = giver[2], enemy = mobInfo[1], giverKey = giver[1] }
+    local keep = function() return S.autoFarm and S.running end
+
+    -- Remote accept first: the server accepts StartQuest from anywhere, so
+    -- no trip to the giver unless the remote path fails or is switched off.
+    if S.remoteQuest then
+        if abandonFirst and trackerFrame() then
+            quietInvoke("AbandonQuest")
+            task.wait(0.2)
+        end
+        local ok, result = quietInvoke("StartQuest", giver[1], giver[2])
+        S.lastQuestResult = tostring(result)
+        if ok and (result == 0 or result == true) then return true end
+        if ok and result == 2 then
+            -- "already completed": drop it and take it again once.
+            quietInvoke("AbandonQuest")
+            task.wait(0.25)
+            local ok2, result2 = quietInvoke("StartQuest", giver[1], giver[2])
+            S.lastQuestResult = tostring(result2)
+            if ok2 and (result2 == 0 or result2 == true) then return true end
+        end
+        warnThrottled("questRemote", "StartQuest failed (" .. tostring(result) .. "); trying dialogue", 20)
+    end
+
+    local gpos = giverPos(key)
+    if gpos then
+        tweenTo(gpos, S.speed, keep)
+        if not keep() then return false, "stopped" end
+        holdAt(gpos, 0.35, keep)
+        if not keep() then return false, "stopped" end
+    end
+    local okD, why = acceptByDialogue(quest)
+    if not okD then return false, why end
+    return true
+end
+
+-- ---------------------------------------------------------------------------
+-- Fight loop for one enemy
+-- ---------------------------------------------------------------------------
+
+local function fightEnemy(enemy)
+    local keep = function() return S.autoFarm and S.running end
+    local started = clock()
+    local useRemote = S.remoteM1 and ensureNet()
+    local head = (not useRemote) and makeHeadExpander(enemy) or nil
+    local lastHp, lastHpAt = nil, clock()
+    local lastClick, lastEquip = 0, -10
+    local reached = false
+    S.fighting = true
+    while S.running and S.autoFarm and enemyAlive(enemy) and enemy.Parent do
+        if clock() - started > 45 then break end
+        local root = getRoot()
+        if not root then break end
+        local ehrp = enemy:FindFirstChild("HumanoidRootPart")
+        if not ehrp then break end
+        local dest = ehrp.Position + (useRemote and Vector3.new(0, 23, 0) or Vector3.new(0, 3, 0))
+        if not reached then
+            tweenTo(dest, S.speed, function() return keep() and enemyAlive(enemy) end)
+            reached = true
+        else
+            placeRoot(root, dest)
+        end
+        if not useRemote then
+            local now = clock()
+            if now - lastClick >= 0.06 then
+                lastClick = now
+                if head then head.apply() end
+                clickAttack()
+            end
+        else
+            local now = clock()
+            if now - lastEquip > 1.5 then lastEquip = now; ensureWeapon() end
+            remoteSwing(enemy)
+            local hum = enemy:FindFirstChildOfClass("Humanoid")
+            local hp = hum and hum.Health or 0
+            if lastHp == nil or hp < lastHp - 0.01 then
+                lastHp, lastHpAt = hp, now
+            elseif hp > lastHp then
+                lastHp = hp
+                lastHpAt = now
+            end
+            if now - lastHpAt > 2.5 and now - started > 2.5 and now - M1.lastProfileSwitch > 2.5 then
+                M1.lastProfileSwitch = now
+                M1.profile = M1.profile % #M1.profiles + 1
+                lastHpAt = now
+                warnThrottled("m1profile", "Remote M1 profile -> " .. M1.profiles[M1.profile].name, 5)
+            end
+        end
+        task.wait(1 / 60)
+    end
+    S.fighting = false
+    if head then head.restore() end
+    local hum = enemy:FindFirstChildOfClass("Humanoid")
+    return (hum == nil) or (hum.Health <= 0)
+end
+
+-- ---------------------------------------------------------------------------
+-- Auto Farm Level loop
+-- ---------------------------------------------------------------------------
+
+local farm = { key = nil, kills = 0, accepted = false, lastAcceptAt = -1e9 }
+
+local function farmStep()
+    local root = getRoot()
+    if not root then S.status = "Waiting for character..."; task.wait(0.3); return end
+    local level = readLevel()
+    if not level then S.status = "Reading level..."; task.wait(0.3); return end
+    S.level = level
+    S.sea = detectSea()
+    local key = selectQuestKey(S.sea, level)
+    if not key then S.status = "No quest data for level " .. tostring(level); task.wait(1); return end
+    local info = QuestMob[key]
+    local mob, need = info[1], info[2]
+
+    local prevAccepted = farm.accepted
+    local prevKey = farm.key
+    if farm.key ~= key then
+        farm.key = key
+        farm.kills = 0
+        farm.accepted = false
+    end
+
+    local tmatch = trackerMatchesMob(mob)
+    if tmatch == true then farm.accepted = true end
+    if tmatch == false and farm.accepted then
+        farm.accepted = false
+        farm.kills = 0
+    end
+    local progress = trackerProgress()
+    if progress and farm.accepted then
+        farm.kills = math.max(farm.kills, progress)
+    end
+
+    local completed = farm.accepted and farm.kills >= need
+    if (not farm.accepted) or completed then
+        local now = clock()
+        if now - farm.lastAcceptAt < 3 then
+            S.status = string.format("Lv %d: waiting to accept %s (%s)", level, key, mob)
+            task.wait(0.25)
+            return
+        end
+        farm.lastAcceptAt = now
+        local abandonFirst = (not completed) and prevAccepted and prevKey ~= nil and prevKey ~= key
+        S.status = string.format("Lv %d: accepting %s (%s x%d)", level, key, mob, need)
+        local ok, why = acceptQuest(key, abandonFirst)
+        if ok then
+            farm.accepted = true
+            farm.kills = 0
+        else
+            S.status = string.format("Lv %d: accept failed: %s", level, tostring(why))
+            task.wait(1)
+        end
+        return
+    end
+
+    local target = nearestEnemy(mob)
+    if not target then
+        local spot = farmPos(key)
+        S.status = string.format("Lv %d: %s — waiting for %s (%d/%d)", level, key, mob, farm.kills, need)
+        if spot then
+            tweenTo(spot, S.speed, function()
+                return S.autoFarm and farm.key == key and selectQuestKey(detectSea(), readLevel() or level) == key
+            end)
+        end
+        holdAt(spot, 0.25)
+        return
+    end
+
+    S.status = string.format("Lv %d: %s — fighting %s (%d/%d)", level, key, target.Name, farm.kills, need)
+    local killed = fightEnemy(target)
+    if killed then
+        farm.kills = farm.kills + 1
+        local p = trackerProgress()
+        if p and p > farm.kills then farm.kills = p end
+    end
+    task.wait(1 / 60)
+end
+
+-- ---------------------------------------------------------------------------
+-- Secondary loops
+-- ---------------------------------------------------------------------------
+
+local function chestTick()
+    local root = getRoot()
+    if not root then return end
+    local now = clock()
+    local chestModels = Workspace:FindFirstChild("ChestModels")
+    if chestModels then
+        for _, chest in ipairs(chestModels:GetChildren()) do
+            local part = chest:FindFirstChild("RootPart") or chest:FindFirstChildWhichIsA("BasePart")
+            if part then
+                local k = instKey(chest)
+                if now - (S.chestHandled[k] or -1e9) > 4 then
+                    local ok, pos = pcall(function() return part.Position end)
+                    if ok and pos then
+                        S.chestHandled[k] = now
+                        S.status = "Chest"
+                        tweenTo(pos + Vector3.new(0, 3, 0), S.speed, function() return S.autoChest and S.running and not S.autoFarm end)
+                        holdAt(pos + Vector3.new(0, 3, 0), 0.15)
+                        return
+                    end
+                end
+            end
+        end
+    end
+    for _, inst in ipairs(Workspace:GetChildren()) do
+        if inst:IsA("BasePart") and (inst.Name == "Chest1" or inst.Name == "Chest2" or inst.Name == "Chest3") and inst.Transparency < 1 then
+            local k = instKey(inst)
+            if now - (S.chestHandled[k] or -1e9) > 4 then
+                S.chestHandled[k] = now
+                S.status = "Chest"
+                tweenTo(inst.Position + Vector3.new(0, 3, 0), S.speed, function() return S.autoChest and S.running and not S.autoFarm end)
+                holdAt(inst.Position + Vector3.new(0, 3, 0), 0.15)
+                return
+            end
+        end
+    end
+end
+
+local function fruitTick()
+    local root = getRoot()
+    if not root then return end
+    local now = clock()
+    for _, inst in ipairs(Workspace:GetChildren()) do
+        if (inst:IsA("Tool") or inst:IsA("Model")) and string.find(string.lower(inst.Name), "fruit", 1, true) then
+            local handle = inst:FindFirstChild("Handle") or inst:FindFirstChildWhichIsA("BasePart")
+            if handle then
+                local k = instKey(handle)
+                if now - (S.fruitBlock[k] or -1e9) > 60 then
+                    local ok, pos = pcall(function() return handle.Position end)
+                    if ok and pos then
+                        S.status = "Fruit: " .. inst.Name
+                        tweenTo(pos + Vector3.new(0, 3, 0), S.speed, function() return S.autoFruit and S.running and not S.autoFarm end)
+                        task.wait(0.3)
+                        if handle.Parent then
+                            holdAt(pos + Vector3.new(0, 3, 0), 0.5, function() return S.autoFruit and S.running end)
+                            if handle.Parent then S.fruitBlock[k] = clock() + 60 end
+                        end
+                        return
+                    end
+                end
+            end
+        end
+    end
+end
+
+local function startThreads()
+    -- main farm loop
+    task.spawn(function()
+        while S.running do
+            local ok, err = pcall(function()
+                if S.autoFarm then farmStep() else task.wait(0.2) end
+            end)
+            if not ok then
+                S.fighting = false
+                S.status = "Farm error: " .. tostring(err)
+                warnThrottled("farmErr", tostring(err), 10)
+                task.wait(0.5)
+            end
+        end
+    end)
+
+    -- secondary actions
+    task.spawn(function()
+        while S.running do
+            local ok, err = pcall(function()
+                if S.autoHaki then
+                    local char = getChar()
+                    if char and not char:FindFirstChild("HasBuso") then quietInvoke("Buso") end
+                end
+                if S.autoSpawn and not S.spawnDone then
+                    S.spawnDone = true
+                    local okSpawn, res = quietInvoke("SetSpawnPoint")
+                    S.status = okSpawn and ("Spawn set (" .. tostring(res) .. ")") or "SetSpawnPoint failed"
+                end
+                if S.autoStats then
+                    local points = 0
+                    pcall(function() points = LocalPlayer.Data.Points.Value end)
+                    if points and points > 0 then
+                        local amount = math.min(points, math.max(1, S.statPoints))
+                        quietInvoke("AddPoint", STAT_LIST[S.statIndex], amount)
+                    end
+                end
+            end)
+            if not ok then warnThrottled("sideErr", tostring(err), 15) end
+            task.wait(0.35)
+        end
+    end)
+
+    -- chests / fruits (only while Auto Farm is off so they never fight the farm loop)
+    task.spawn(function()
+        while S.running do
+            local ok, err = pcall(function()
+                if S.autoFarm then task.wait(0.25); return end
+                if S.autoChest then chestTick()
+                elseif S.autoFruit then fruitTick() end
+            end)
+            if not ok then warnThrottled("grabErr", tostring(err), 15) end
+            task.wait(0.25)
+        end
+    end)
+
+    -- anti AFK
+    S.idledConn = LocalPlayer.Idled:Connect(function()
+        if not S.antiAfk then return end
+        pcall(function()
+            VirtualUser:CaptureController()
+            VirtualUser:ClickButton2(Vector2.new(0, 0))
+        end)
+    end)
+end
+
+-- ---------------------------------------------------------------------------
+-- GUI
+-- ---------------------------------------------------------------------------
+
+local function buildGui()
+    local okHidden, hidden = pcall(function() return gethui and gethui() end)
+    local parent = (okHidden and hidden) or LocalPlayer:WaitForChild("PlayerGui")
+
+    local old = parent:FindFirstChild("RyanBloxFruits")
+    if old then old:Destroy() end
+
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "RyanBloxFruits"
+    gui.ResetOnSpawn = false
+    gui.DisplayOrder = 9999
+    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    gui.Parent = parent
+
+    -- RYAN MODS palette (#070708 / #ededed) rebranded as RYAN MODS
+    local C = {
+        bg = Color3.fromRGB(7, 7, 8),
+        surface1 = Color3.fromRGB(13, 13, 16),
+        surface3 = Color3.fromRGB(18, 18, 21),
+        surface4 = Color3.fromRGB(22, 22, 26),
+        surface5 = Color3.fromRGB(28, 28, 32),
+        line2 = Color3.fromRGB(31, 31, 36),
+        line4 = Color3.fromRGB(42, 42, 48),
+        text1 = Color3.fromRGB(242, 242, 243),
+        text3 = Color3.fromRGB(201, 201, 207),
+        text4 = Color3.fromRGB(169, 169, 176),
+        text6 = Color3.fromRGB(106, 106, 114),
+        text8 = Color3.fromRGB(74, 74, 82),
+        accent = Color3.fromRGB(237, 237, 237),
+        accentInk = Color3.fromRGB(11, 11, 12),
+        ok = Color3.fromRGB(102, 218, 133),
+        bad = Color3.fromRGB(255, 100, 95),
+        badText = Color3.fromRGB(255, 148, 140),
+        danger = Color3.fromRGB(226, 52, 57),
+        rowOff = Color3.fromRGB(21, 21, 25),
+        rowHover = Color3.fromRGB(32, 32, 37),
+        rowOn = Color3.fromRGB(34, 34, 40),
+        trackOff = Color3.fromRGB(26, 26, 30),
+    }
+
+    local FONT_DISPLAY = Enum.Font.GothamBlack
+    local FONT_MONO = Enum.Font.Code
+
+    local function make(class, props, par)
+        local obj = Instance.new(class)
+        for k, v in pairs(props) do obj[k] = v end
+        obj.Parent = par
+        return obj
+    end
+
+    local function round(obj, radius)
+        return make("UICorner", { CornerRadius = UDim.new(0, radius) }, obj)
+    end
+
+    local function stroke(obj, color, transparency, thickness)
+        return make("UIStroke", {
+            Color = color,
+            Transparency = transparency or 0,
+            Thickness = thickness or 1,
+            ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+        }, obj)
+    end
+
+    local PANEL_W, PANEL_H = 338, 590
+
+    -- soft outer glow behind the glass sheet
+    local glow = make("Frame", {
+        Name = "Glow",
+        Position = UDim2.new(0, 12, 0, 42),
+        Size = UDim2.fromOffset(PANEL_W, PANEL_H),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 0,
+    }, gui)
+    round(glow, 8)
+    local glowStroke = stroke(glow, C.accent, 0.9, 2)
+
+    local panel = make("Frame", {
+        Name = "Main",
+        Position = UDim2.new(0, -PANEL_W - 20, 0, 42),
+        Size = UDim2.fromOffset(PANEL_W, PANEL_H),
+        BackgroundColor3 = C.bg,
+        BorderSizePixel = 0,
+        ClipsDescendants = true,
+        Active = true,
+        ZIndex = 1,
+    }, gui)
+    round(panel, 5)
+    stroke(panel, C.accent, 0.84, 1)
+    make("UIGradient", {
+        Rotation = 90,
+        Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 22, 27)),
+            ColorSequenceKeypoint.new(0.45, Color3.fromRGB(11, 11, 13)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(7, 7, 8)),
+        }),
+    }, panel)
+
+    -- liquid-glass light sweep
+    local shimmer = make("Frame", {
+        Name = "Shimmer",
+        Position = UDim2.new(0, -140, 0, 0),
+        Size = UDim2.new(0, 110, 1, 0),
+        BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+        BorderSizePixel = 0,
+        ZIndex = 2,
+    }, panel)
+    make("UIGradient", {
+        Rotation = 0,
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 1),
+            NumberSequenceKeypoint.new(0.5, 0.93),
+            NumberSequenceKeypoint.new(1, 1),
+        }),
+    }, shimmer)
+
+    -- floating ghosts (the "con ma" of the theme)
+    local function ghost(size, xOff, yPos, transparency, zIndex)
+        local g = make("TextLabel", {
+            Name = "Ghost",
+            Position = UDim2.new(1, xOff, 0, yPos),
+            Size = UDim2.fromOffset(size, size),
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            Text = "👻",
+            Font = FONT_DISPLAY,
+            TextSize = math.floor(size * 0.82),
+            TextTransparency = transparency,
+            TextXAlignment = Enum.TextXAlignment.Center,
+            TextYAlignment = Enum.TextYAlignment.Center,
+            ZIndex = zIndex or 2,
+        }, panel)
+        return g
+    end
+    local ghostA = ghost(54, -76, 92, 0.86)
+    local ghostB = ghost(34, -136, 264, 0.92)
+    local ghostC = ghost(24, 12, 392, 0.94)
+
+    -- ------------------------------------------------------------------
+    -- Header
+    -- ------------------------------------------------------------------
+    local header = make("Frame", {
+        Name = "Header",
+        Size = UDim2.new(1, 0, 0, 54),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 4,
+    }, panel)
+
+    local logo = make("Frame", {
+        Name = "Logo",
+        Position = UDim2.fromOffset(12, 11),
+        Size = UDim2.fromOffset(32, 32),
+        BackgroundColor3 = C.surface4,
+        BorderSizePixel = 0,
+        ZIndex = 4,
+    }, header)
+    round(logo, 3)
+    stroke(logo, C.line4, 0, 1)
+    make("TextLabel", {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        Text = ">_",
+        Font = FONT_MONO,
+        TextSize = 14,
+        TextColor3 = C.text1,
+        ZIndex = 5,
+    }, logo)
+
+    make("TextLabel", {
+        Position = UDim2.fromOffset(52, 8),
+        Size = UDim2.new(1, -150, 0, 20),
+        BackgroundTransparency = 1,
+        Text = "R Y A N  M O D S",
+        Font = FONT_DISPLAY,
+        TextSize = 16,
+        TextColor3 = C.text1,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 4,
+    }, header)
+    make("TextLabel", {
+        Position = UDim2.fromOffset(53, 28),
+        Size = UDim2.new(1, -150, 0, 12),
+        BackgroundTransparency = 1,
+        Text = "// BLOX FRUITS HUB  >_",
+        Font = FONT_MONO,
+        TextSize = 9,
+        TextColor3 = C.text6,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 4,
+    }, header)
+
+    local heroGhost = make("TextLabel", {
+        Name = "HeroGhost",
+        Position = UDim2.new(1, -82, 0, 9),
+        Size = UDim2.fromOffset(34, 34),
+        BackgroundTransparency = 1,
+        Text = "👻",
+        Font = FONT_DISPLAY,
+        TextSize = 26,
+        TextColor3 = C.text1,
+        ZIndex = 5,
+    }, header)
+
+    local closeBtn = make("TextButton", {
+        Name = "Close",
+        Position = UDim2.new(1, -36, 0, 15),
+        Size = UDim2.fromOffset(24, 24),
+        BackgroundColor3 = Color3.fromRGB(36, 19, 21),
+        BorderSizePixel = 0,
+        Text = "X",
+        Font = FONT_MONO,
+        TextSize = 12,
+        TextColor3 = C.badText,
+        AutoButtonColor = false,
+        ZIndex = 5,
+    }, header)
+    round(closeBtn, 3)
+    stroke(closeBtn, C.bad, 0.72, 1)
+
+    make("Frame", {
+        Position = UDim2.new(0, 0, 0, 53),
+        Size = UDim2.new(1, 0, 0, 1),
+        BackgroundColor3 = C.line2,
+        BorderSizePixel = 0,
+        ZIndex = 4,
+    }, header)
+    make("Frame", {
+        Position = UDim2.fromOffset(12, 53),
+        Size = UDim2.fromOffset(46, 1),
+        BackgroundColor3 = C.accent,
+        BorderSizePixel = 0,
+        ZIndex = 5,
+    }, header)
+
+    -- ------------------------------------------------------------------
+    -- Content layout (manual vertical stack, compact)
+    -- ------------------------------------------------------------------
+    local body = make("Frame", {
+        Name = "Body",
+        Position = UDim2.fromOffset(0, 54),
+        Size = UDim2.new(1, 0, 1, -54),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 4,
+    }, panel)
+
+    local rows = {}
+    local cursor = 8
+    local ROW_H, ROW_GAP = 32, 4
+
+    local function sectionTitle(text)
+        local row = make("Frame", {
+            Position = UDim2.fromOffset(12, cursor),
+            Size = UDim2.new(1, -24, 0, 15),
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            ZIndex = 4,
+        }, body)
+        make("TextLabel", {
+            Position = UDim2.fromOffset(0, 0),
+            Size = UDim2.new(0, 150, 1, 0),
+            BackgroundTransparency = 1,
+            Text = ">_  " .. text,
+            Font = FONT_MONO,
+            TextSize = 10,
+            TextColor3 = C.text6,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            ZIndex = 5,
+        }, row)
+        make("Frame", {
+            Position = UDim2.new(0, 96, 0.5, 0),
+            Size = UDim2.new(1, -96, 0, 1),
+            BackgroundColor3 = C.line2,
+            BorderSizePixel = 0,
+            ZIndex = 5,
+        }, row)
+        cursor = cursor + 17
+    end
+
+    local function flash(row)
+        local f = make("Frame", {
+            Size = UDim2.fromScale(1, 1),
+            BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+            BackgroundTransparency = 0.9,
+            BorderSizePixel = 0,
+            ZIndex = 12,
+        }, row)
+        round(f, 3)
+        TweenService:Create(f, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+            BackgroundTransparency = 1,
+        }):Play()
+        task.delay(0.32, function()
+            if f and f.Parent then f:Destroy() end
+        end)
+    end
+
+    local function refresh() end
+
+    local function toggleRow(key, labelText)
+        local row = make("TextButton", {
+            Name = "Row_" .. key,
+            Position = UDim2.fromOffset(12, cursor),
+            Size = UDim2.new(1, -24, 0, ROW_H),
+            BackgroundColor3 = C.rowOff,
+            BackgroundTransparency = 0.1,
+            BorderSizePixel = 0,
+            Text = "",
+            AutoButtonColor = false,
+            ZIndex = 4,
+        }, body)
+        round(row, 3)
+        local rowStroke = stroke(row, C.line2, 0.35, 1)
+
+        local bar = make("Frame", {
+            Position = UDim2.fromOffset(0, 5),
+            Size = UDim2.fromOffset(2, ROW_H - 10),
+            BackgroundColor3 = C.accent,
+            BorderSizePixel = 0,
+            ZIndex = 6,
+        }, row)
+
+        local lbl = make("TextLabel", {
+            Position = UDim2.fromOffset(12, 0),
+            Size = UDim2.new(1, -92, 1, 0),
+            BackgroundTransparency = 1,
+            Text = string.upper(labelText),
+            Font = FONT_DISPLAY,
+            TextSize = 11,
+            TextColor3 = C.text3,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            ZIndex = 6,
+        }, row)
+
+        local stateLbl = make("TextLabel", {
+            Position = UDim2.new(1, -62, 0, 0),
+            Size = UDim2.fromOffset(20, ROW_H),
+            BackgroundTransparency = 1,
+            Text = "OFF",
+            Font = FONT_MONO,
+            TextSize = 8,
+            TextColor3 = C.text8,
+            TextXAlignment = Enum.TextXAlignment.Right,
+            ZIndex = 6,
+        }, row)
+
+        local track = make("Frame", {
+            Position = UDim2.new(1, -40, 0.5, -10),
+            Size = UDim2.fromOffset(38, 20),
+            BackgroundColor3 = C.trackOff,
+            BorderSizePixel = 0,
+            ZIndex = 6,
+        }, row)
+        round(track, 4)
+
+        local knob = make("Frame", {
+            Position = UDim2.new(0, 2, 0, 2),
+            Size = UDim2.fromOffset(16, 16),
+            BackgroundColor3 = C.text8,
+            BorderSizePixel = 0,
+            ZIndex = 7,
+        }, track)
+        round(knob, 999)
+
+        rows[key] = {
+            button = row, label = labelText, lbl = lbl, state = stateLbl,
+            track = track, knob = knob, bar = bar, stroke = rowStroke,
+        }
+
+        row.MouseEnter:Connect(function()
+            if S[key] then return end
+            TweenService:Create(row, TweenInfo.new(0.14), { BackgroundColor3 = C.rowHover, BackgroundTransparency = 0.02 }):Play()
+            TweenService:Create(lbl, TweenInfo.new(0.14), { TextColor3 = C.text1 }):Play()
+        end)
+        row.MouseLeave:Connect(function()
+            refresh()
+        end)
+        row.MouseButton1Click:Connect(function()
+            S[key] = not S[key]
+            if key == "autoSpawn" and not S[key] then S.spawnDone = false end
+            if key == "autoFarm" then
+                farm.key = nil; farm.kills = 0; farm.accepted = false; farm.lastAcceptAt = -1e9
+                if not S.autoFarm then S.fighting = false end
+            end
+            flash(row)
+            refresh()
+        end)
+
+        cursor = cursor + ROW_H + ROW_GAP
+        return row
+    end
+
+    local function actionRow(name, labelText, valueText)
+        local row = make("TextButton", {
+            Name = "Row_" .. name,
+            Position = UDim2.fromOffset(12, cursor),
+            Size = UDim2.new(1, -24, 0, ROW_H),
+            BackgroundColor3 = C.rowOff,
+            BackgroundTransparency = 0.1,
+            BorderSizePixel = 0,
+            Text = "",
+            AutoButtonColor = false,
+            ZIndex = 4,
+        }, body)
+        round(row, 3)
+        local rowStroke = stroke(row, C.line2, 0.35, 1)
+        local bar = make("Frame", {
+            Position = UDim2.fromOffset(0, 5),
+            Size = UDim2.fromOffset(2, ROW_H - 10),
+            BackgroundColor3 = C.accent,
+            BorderSizePixel = 0,
+            ZIndex = 6,
+        }, row)
+        local lbl = make("TextLabel", {
+            Position = UDim2.fromOffset(12, 0),
+            Size = UDim2.new(1, -112, 1, 0),
+            BackgroundTransparency = 1,
+            Text = string.upper(labelText),
+            Font = FONT_DISPLAY,
+            TextSize = 11,
+            TextColor3 = C.text3,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            ZIndex = 6,
+        }, row)
+        local value = make("TextLabel", {
+            Position = UDim2.new(1, -102, 0, 0),
+            Size = UDim2.new(0, 92, 1, 0),
+            BackgroundTransparency = 1,
+            Text = valueText or "",
+            Font = FONT_MONO,
+            TextSize = 10,
+            TextColor3 = C.text1,
+            TextXAlignment = Enum.TextXAlignment.Right,
+            ZIndex = 6,
+        }, row)
+        cursor = cursor + ROW_H + ROW_GAP
+        return row, value, lbl, bar, rowStroke
+    end
+
+    -- FARM
+    sectionTitle("F A R M")
+    toggleRow("autoFarm", "Auto Farm Level")
+    toggleRow("remoteQuest", "Remote Quest Accept")
+    toggleRow("remoteM1", "Remote M1 (No Click)")
+    toggleRow("autoChest", "Auto Chests (Farm Off)")
+    toggleRow("autoFruit", "Auto Grab Fruit (Farm Off)")
+    cursor = cursor + 3
+
+    -- CHARACTER
+    sectionTitle("C H A R A C T E R")
+    toggleRow("autoStats", "Auto Stats")
+    local statRow, statValue, statLbl, statBar, statStroke = actionRow("stat", "Stat Allocation", "MELEE  >")
+    statRow.MouseButton1Click:Connect(function()
+        S.statIndex = (S.statIndex % #STAT_LIST) + 1
+        flash(statRow)
+        refresh()
+    end)
+    statRow.MouseEnter:Connect(function()
+        TweenService:Create(statRow, TweenInfo.new(0.14), { BackgroundColor3 = C.rowHover, BackgroundTransparency = 0.02 }):Play()
+    end)
+    statRow.MouseLeave:Connect(function()
+        TweenService:Create(statRow, TweenInfo.new(0.14), { BackgroundColor3 = C.rowOff, BackgroundTransparency = 0.1 }):Play()
+    end)
+    rows.stat = { button = statRow, value = statValue, lbl = statLbl, bar = statBar, stroke = statStroke }
+
+    toggleRow("autoHaki", "Auto Haki (Buso)")
+    toggleRow("autoSpawn", "Auto Set Spawn")
+    cursor = cursor + 3
+
+    -- SYSTEM
+    sectionTitle("S Y S T E M")
+    toggleRow("antiAfk", "Anti AFK")
+    cursor = cursor + 2
+
+    -- live status (glass card)
+    local statusBox = make("Frame", {
+        Name = "StatusBox",
+        Position = UDim2.fromOffset(12, cursor),
+        Size = UDim2.new(1, -24, 0, 50),
+        BackgroundColor3 = C.surface1,
+        BackgroundTransparency = 0.15,
+        BorderSizePixel = 0,
+        ZIndex = 4,
+    }, body)
+    round(statusBox, 3)
+    stroke(statusBox, C.line2, 0.2, 1)
+    make("UIGradient", {
+        Rotation = 90,
+        Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(18, 18, 22)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(9, 9, 11)),
+        }),
+    }, statusBox)
+    make("Frame", {
+        Position = UDim2.fromOffset(0, 6),
+        Size = UDim2.fromOffset(2, 38),
+        BackgroundColor3 = C.accent,
+        BorderSizePixel = 0,
+        ZIndex = 6,
+    }, statusBox)
+    local statusLabel = make("TextLabel", {
+        Position = UDim2.fromOffset(10, 3),
+        Size = UDim2.new(1, -18, 1, -6),
+        BackgroundTransparency = 1,
+        Text = ">_ BOOTING...",
+        Font = FONT_MONO,
+        TextSize = 10,
+        TextColor3 = C.text4,
+        TextWrapped = true,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextYAlignment = Enum.TextYAlignment.Center,
+        ZIndex = 6,
+    }, statusBox)
+    cursor = cursor + 50 + 8
+
+    -- unload (phantom danger button)
+    local unloadBtn = make("TextButton", {
+        Name = "Unload",
+        Position = UDim2.fromOffset(12, cursor),
+        Size = UDim2.new(1, -24, 0, 34),
+        BackgroundColor3 = C.danger,
+        BorderSizePixel = 0,
+        Text = "UNLOAD   //   >_",
+        Font = FONT_DISPLAY,
+        TextSize = 12,
+        TextColor3 = Color3.fromRGB(255, 255, 255),
+        AutoButtonColor = false,
+        ZIndex = 4,
+    }, body)
+    round(unloadBtn, 3)
+    stroke(unloadBtn, Color3.fromRGB(255, 255, 255), 0.8, 1)
+    unloadBtn.MouseEnter:Connect(function()
+        TweenService:Create(unloadBtn, TweenInfo.new(0.14), { BackgroundColor3 = Color3.fromRGB(255, 82, 86) }):Play()
+    end)
+    unloadBtn.MouseLeave:Connect(function()
+        TweenService:Create(unloadBtn, TweenInfo.new(0.14), { BackgroundColor3 = C.danger }):Play()
+    end)
+
+    -- corner tech brackets
+    local function bracket(pos, size, anchor)
+        local b = make("Frame", {
+            Position = pos,
+            Size = size,
+            AnchorPoint = anchor or Vector2.new(0, 0),
+            BackgroundColor3 = C.accent,
+            BackgroundTransparency = 0.55,
+            BorderSizePixel = 0,
+            ZIndex = 8,
+        }, header.Parent)
+        return b
+    end
+    bracket(UDim2.fromOffset(0, 0), UDim2.fromOffset(12, 1))
+    bracket(UDim2.fromOffset(0, 0), UDim2.fromOffset(1, 12))
+    bracket(UDim2.new(1, 0, 1, 0), UDim2.fromOffset(12, 1), Vector2.new(1, 1))
+    bracket(UDim2.new(1, 0, 1, 0), UDim2.fromOffset(1, 12), Vector2.new(1, 1))
+
+    function refresh()
+        for key, info in pairs(rows) do
+            if key ~= "stat" and type(info) == "table" and info.button and info.label then
+                local on = S[key] and true or false
+                info.lbl.Text = string.upper(info.label)
+                info.lbl.TextColor3 = on and C.text1 or C.text3
+                info.button.BackgroundColor3 = on and C.rowOn or C.rowOff
+                info.button.BackgroundTransparency = 0.05
+                if info.stroke then
+                    info.stroke.Color = on and C.accent or C.line2
+                    info.stroke.Transparency = on and 0.45 or 0.35
+                end
+                info.bar.BackgroundTransparency = on and 0 or 1
+                info.state.Text = on and "ON" or "OFF"
+                info.state.TextColor3 = on and C.accent or C.text8
+                info.track.BackgroundColor3 = on and C.accent or C.trackOff
+                info.knob.BackgroundColor3 = on and C.accentInk or C.text8
+                local goal = UDim2.new(0, on and 20 or 2, 0, 2)
+                TweenService:Create(info.knob, TweenInfo.new(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = goal }):Play()
+            end
+        end
+        if rows.stat then
+            rows.stat.value.Text = string.upper(STAT_LIST[S.statIndex]) .. "  >"
+            local statOn = S.autoStats and true or false
+            rows.stat.lbl.TextColor3 = statOn and C.text1 or C.text3
+            rows.stat.bar.BackgroundTransparency = statOn and 0 or 1
+            rows.stat.stroke.Color = statOn and C.accent or C.line2
+            rows.stat.stroke.Transparency = statOn and 0.45 or 0.35
+        end
+    end
+    refresh()
+
+    -- slide-in
+    TweenService:Create(panel, TweenInfo.new(0.55, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+        Position = UDim2.new(0, 12, 0, 42),
+    }):Play()
+
+    -- dragging
+    local dragging, dragStart, startPos = false, nil, nil
+    local UserInputService = game:GetService("UserInputService")
+    header.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = panel.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then dragging = false end
+            end)
+        end
+    end)
+    local dragConn = UserInputService.InputChanged:Connect(function(input)
+        if not dragging then return end
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            local delta = input.Position - dragStart
+            panel.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+        end
+    end)
+
+    closeBtn.MouseEnter:Connect(function()
+        TweenService:Create(closeBtn, TweenInfo.new(0.14), { BackgroundColor3 = Color3.fromRGB(70, 28, 31) }):Play()
+    end)
+    closeBtn.MouseLeave:Connect(function()
+        TweenService:Create(closeBtn, TweenInfo.new(0.14), { BackgroundColor3 = Color3.fromRGB(36, 19, 21) }):Play()
+    end)
+
+    local t0 = clock()
+    local lastStatus = 0
+    local statusConn
+    statusConn = RunService.Heartbeat:Connect(function()
+        if not gui.Parent then
+            if statusConn then statusConn:Disconnect() end
+            return
+        end
+        local now = clock() - t0
+
+        -- shimmer sweep (looping, clipped by the panel)
+        local period = 4.4
+        local phase = (now % period) / period
+        shimmer.Position = UDim2.new(0, -140 + phase * (PANEL_W + 180), 0, 0)
+
+        -- ghosts float and tilt
+        ghostA.Position = UDim2.new(1, -68 + math.sin(now * 0.9) * 5, 0, 92 + math.sin(now * 1.4) * 8)
+        ghostA.Rotation = math.sin(now * 0.8) * 9
+        ghostB.Position = UDim2.new(1, -128 + math.sin(now * 1.1 + 1.7) * 6, 0, 264 + math.sin(now * 1.6 + 0.5) * 7)
+        ghostB.Rotation = math.sin(now * 1.0 + 2.1) * 12
+        ghostC.Position = UDim2.new(0, 20 + math.sin(now * 0.7 + 3.0) * 5, 0, 392 + math.sin(now * 1.3 + 1.0) * 6)
+        ghostC.Rotation = math.sin(now * 0.9 + 0.7) * 10
+        heroGhost.Position = UDim2.new(1, -82, 0, 9 + math.sin(now * 2.2) * 3)
+        heroGhost.Rotation = math.sin(now * 1.7) * 10
+
+        -- glow pulse
+        glow.Position = panel.Position
+        glowStroke.Transparency = 0.87 + math.sin(now * 2.1) * 0.06
+
+        if now - lastStatus >= 0.12 then
+            lastStatus = now
+            statusLabel.Text = string.format(
+                ">_ SEA %d // LV %s // QUEST %s\n%s",
+                S.sea, tostring(S.level ~= 0 and S.level or "?"), tostring(S.lastQuestResult), tostring(S.status)
+            )
+        end
+    end)
+
+    local function stop()
+        if not S.running then return end
+        S.running = false
+        S.autoFarm = false
+        pcall(function() if statusConn then statusConn:Disconnect() end end)
+        pcall(function() if dragConn then dragConn:Disconnect() end end)
+        pcall(function() if S.idledConn then S.idledConn:Disconnect() end end)
+        pcall(function() noclip(false) end)
+        pcall(function() gui:Destroy() end)
+        if env.RyanBF then env.RyanBF = nil end
+        print("[RYAN MODS] stopped")
+    end
+    closeBtn.MouseButton1Click:Connect(stop)
+    unloadBtn.MouseButton1Click:Connect(function()
+        flash(unloadBtn)
+        stop()
+    end)
+    return stop
+end
+
+-- ---------------------------------------------------------------------------
+-- Boot
+-- ---------------------------------------------------------------------------
+
+S.sea = detectSea()
+S.level = readLevel() or 0
+S.status = "Ready — turn on Auto Farm Level"
+
+local stop = buildGui()
+startThreads()
+
+env.RyanBF = { stop = stop, state = S }
+print(string.format("[RYAN MODS] loaded | place=%s | sea=%s | CommF=%s", tostring(game.PlaceId), tostring(S.sea), tostring(getCommF() ~= nil)))
