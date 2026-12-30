@@ -16,7 +16,12 @@ File chính: `blox_fruits_ryan.lua`. Raw URL có thể bị cache vài phút sau
 - Remote quest accept (`CommF_:InvokeServer("StartQuest", ...)`) hoặc click hội thoại NPC.
 - Remote M1 qua `Modules.Net` (`RE/RegisterAttack` / `RE/RegisterHit`), tự equip vũ khí melee, hoặc click/`VirtualUser` fallback.
 - Auto Stats, Auto Haki (Buso), Auto Set Spawn, Auto Chests, Auto Grab Fruit, Anti AFK.
-- Tắt: nút `X` / `UNLOAD` hoặc `getgenv().RyanBF.stop()`.
+- **Đánh nhanh** (Fast Attack): tăng nhịp remote M1 lên ~42 lần/giây và boost CombatFramework cho click fallback.
+- **ESP**: Fruit, Player, NPC/Enemy, Chest (Highlight + tag tên/khoảng cách).
+- **Teleport**: tới Player gần nhất, NPC gần nhất, Fruit gần nhất.
+- **Aimbot**: khóa camera vào Player/NPC gần nhất và tự đánh khi trong tầm.
+- **Icon ma 👻 nổi**: khởi động chỉ hiện icon, kéo để di chuyển tự do, chạm để mở/ẩn menu; menu có cuộn dọc (vuốt hoặc con lăn chuột).
+- Tắt: nút `X` (ẩn menu), `UNLOAD` hoặc `getgenv().RyanBF.stop()`.
 
 ## Build lại file chính
 
