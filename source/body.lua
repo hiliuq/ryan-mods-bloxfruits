@@ -57,6 +57,14 @@ local function getRoot()
     return nil, hum, char
 end
 
+-- Anti-scan GUI protection ------------------------------------------------
+local function protectInstance(inst)
+    if not inst then return end
+    pcall(function() if type(protect_gui) == "function" then protect_gui(inst) end end)
+    pcall(function() if syn and type(syn.protect_gui) == "function" then syn.protect_gui(inst) end end)
+    pcall(function() if type(gethui) == "function" then local h = gethui(); if h then inst.Parent = h end end end)
+end
+
 -- ---------------------------------------------------------------------------
 -- Movement: direct root placement, noclip while travelling, no physics fling
 -- ---------------------------------------------------------------------------
@@ -274,11 +282,11 @@ local function collectHits(target, prof)
     return primary, extras, primaryModel
 end
 
-local function remoteSwing(target)
+local function remoteSwing(target, forceFast)
     if S.invokeBusy then return false end
     local now = clock()
     local rate = S.attackRate
-    if S.fastAttack then rate = 55 elseif S.killAura then rate = 22 end
+    if S.fastAttack or forceFast then rate = 55 elseif S.killAura then rate = 22 end
     if now - M1.lastFire < 1 / math.max(2, rate) then return false end
     if not ensureNet() then
         warnThrottled("net", "Modules.Net attack remotes not found; using click fallback", 20)
@@ -959,11 +967,12 @@ local function ensureEspGui()
     local old = parent:FindFirstChild("RyanBF_ESP")
     if old then old:Destroy() end
     local gui = Instance.new("ScreenGui")
-    gui.Name = "RyanBF_ESP"
+    gui.Name = S.stealth and ("_" .. tostring(math.random(100000, 999999))) or "RyanBF_ESP"
     gui.ResetOnSpawn = false
     gui.DisplayOrder = 9998
     gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
     gui.Parent = parent
+    protectInstance(gui)
     espGui = gui
     return gui
 end
@@ -1065,7 +1074,9 @@ local function espTick()
             if plr ~= LocalPlayer and plr.Character then
                 local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
                 local hum = plr.Character:FindFirstChildOfClass("Humanoid")
-                if hrp and hum and hum.Health > 0 then add(plr.Character, "player", hrp, plr.Name) end
+                if hrp and hum and hum.Health > 0 then
+                    add(plr.Character, "player", hrp, plr.Name .. " " .. tostring(math.floor(hum.Health)) .. "hp")
+                end
             end
         end
     end
@@ -1148,7 +1159,7 @@ local function restorePov()
         local char = getChar()
         if char then
             for _, part in ipairs(char:GetDescendants()) do
-                if part:IsA("BasePart") then pcall(function() part.LocalTransparencyModifier = 0 end) end
+                if part:IsA("BasePart") then pcall(function() part.LocalTransparencyModifier = S.invisible and 1 or 0 end) end
             end
         end
         aim.povHidden = false
@@ -1227,6 +1238,480 @@ local function killAuraTick()
         aim.auraClick = clock()
         clickAttack()
     end
+end
+
+-- ---------------------------------------------------------------------------
+-- PVP: Kill Player (selected target), Auto Combo / Ken / Escape / Anti-KB
+-- ---------------------------------------------------------------------------
+
+local kill = {
+    target = nil, lastEquip = 0, lastClick = 0, lastKen = -1e9, lastEscape = -1e9,
+    lastHp = nil, lastHpAt = 0, lastScroll = 0, cooldownUntil = 0,
+}
+
+local function stopKillPlayer(reason)
+    kill.target = nil
+    S.killTargetName = nil
+    kill.lastHp = nil
+    if reason then S.status = reason end
+end
+
+local function startKillPlayer(player)
+    if not player then return false end
+    local char = player.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if not hum or hum.Health <= 0 or not hrp then
+        S.status = "Kill Player: target is dead or missing"
+        return false
+    end
+    kill.target = player
+    S.killTargetName = player.Name
+    kill.lastHp = hum.Health
+    kill.lastHpAt = clock()
+    kill.lastEquip = 0
+    kill.lastClick = 0
+    kill.startedAt = clock()
+    S.status = "Kill Player -> " .. player.Name
+    return true
+end
+
+local function collectKillPlayers()
+    local out = {}
+    local root = getRoot()
+    local myPos = root and root.Position or Vector3.new(0, 0, 0)
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer and plr.Character then
+            local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+            local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+            if hum and hum.Health > 0 and hrp and validPos(hrp.Position) then
+                out[#out + 1] = {
+                    player = plr, model = plr.Character, name = plr.Name,
+                    hp = hum.Health, maxHp = hum.MaxHealth or 100,
+                    dist = (hrp.Position - myPos).Magnitude, pos = hrp.Position,
+                }
+            end
+        end
+    end
+    table.sort(out, function(a, b) return a.dist < b.dist end)
+    return out
+end
+
+local function killPlayerTick()
+    -- auto bounty hunter: acquire nearest player with positive bounty
+    if S.bountyHunter and not S.killTargetName then
+        local best, bestDist = nil, math.huge
+        local root = getRoot()
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= LocalPlayer and plr.Character then
+                local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+                local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+                local bounty = 0
+                pcall(function()
+                    local ls = plr:FindFirstChild("leaderstats")
+                    local b = ls and (ls:FindFirstChild("Bounty") or ls:FindFirstChild("PirateBounty"))
+                    bounty = b and tonumber(b.Value) or 0
+                end)
+                if hum and hum.Health > 0 and hrp and bounty > 0 and root then
+                    local d = (hrp.Position - root.Position).Magnitude
+                    if d < bestDist then best, bestDist = plr, d end
+                end
+            end
+        end
+        if best then startKillPlayer(best) end
+    end
+
+    if not S.killTargetName and not kill.target then return end
+    local plr = kill.target
+    if not plr or not plr.Parent then
+        plr = Players:FindFirstChild(S.killTargetName or "")
+        kill.target = plr
+    end
+    if not plr then stopKillPlayer("Kill Player: target left"); return end
+    S.killTargetName = plr.Name
+    local char = plr.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if not char or not hum or hum.Health <= 0 or not hrp then
+        stopKillPlayer("Kill Player: " .. plr.Name .. " dead")
+        return
+    end
+    local epos = hrp.Position
+    if not validPos(epos) then return end
+    local root = getRoot()
+    if not root then return end
+
+    local now = clock()
+    local dest = epos + Vector3.new(0, 3, 0)
+    placeRoot(root, dest)
+    if now - kill.lastEquip > 0.5 then
+        kill.lastEquip = now
+        ensureWeapon()
+    end
+
+    local camera = Workspace.CurrentCamera
+    if S.povAim and camera then
+        local chi = getChar()
+        local head = chi and chi:FindFirstChild("Head")
+        local camPos = head and (head.Position + Vector3.new(0, 0.4, 0)) or camera.CFrame.Position
+        pcall(function()
+            camera.CameraType = Enum.CameraType.Scriptable
+            camera.CFrame = CFrame.lookAt(camPos, epos + Vector3.new(0, 1, 0))
+        end)
+    end
+
+    if S.fastAttack then boostCombatFramework() end
+    if S.remoteM1 and ensureNet() then
+        remoteSwing(char, true)
+        local hp = hum.Health
+        if kill.lastHp == nil or hp < kill.lastHp - 0.01 then
+            kill.lastHp, kill.lastHpAt = hp, now
+        end
+        if now - kill.lastHpAt > 2.5 and now - kill.lastScroll > 2.5 and now - (kill.startedAt or 0) > 2.5 then
+            kill.lastScroll = now
+            kill.lastHpAt = now
+            M1.profile = M1.profile % #M1.profiles + 1
+        end
+    elseif now - kill.lastClick > 0.03 then
+        kill.lastClick = now
+        clickAttack()
+    end
+end
+
+local comboKeys = { "Z", "X", "C", "V" }
+local function autoComboTick()
+    if not S.autoCombo then return end
+    local now = clock()
+    if now - (kill.lastCombo or -1e9) < 0.12 then return end
+    kill.lastCombo = now
+    local target = kill.target
+    if not target or not target.Parent then
+        local list = collectKillPlayers()
+        target = list[1] and list[1].player or nil
+    end
+    if not target then return end
+    local char = getChar()
+    local root = getRoot()
+    local tchar = target.Character
+    local thrp = tchar and tchar:FindFirstChild("HumanoidRootPart")
+    if not char or not root or not thrp then return end
+    if (thrp.Position - root.Position).Magnitude > 30 then return end
+    S.comboIndex = (S.comboIndex % #comboKeys) + 1
+    local keyName = comboKeys[S.comboIndex]
+    local key = Enum.KeyCode[keyName]
+    local held = char:FindFirstChildOfClass("Tool")
+    if held then pcall(function() held:Activate() end) end
+    pcall(function()
+        if type(keypress) == "function" then
+            keypress(key)
+            task.delay(0.06, function()
+                if type(keyrelease) == "function" then pcall(keyrelease, key) end
+            end)
+        end
+    end)
+end
+
+local function autoKenTick()
+    if not S.autoKen then return end
+    local now = clock()
+    if now - kill.lastKen < 5 then return end
+    local root = getRoot()
+    if not root then return end
+    local near = false
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer and plr.Character then
+            local h = plr.Character:FindFirstChild("HumanoidRootPart")
+            if h and (h.Position - root.Position).Magnitude <= 45 then near = true; break end
+        end
+    end
+    if near then
+        kill.lastKen = now
+        local char = getChar()
+        if char and not char:FindFirstChild("Ken") then quietInvoke("Ken") end
+    end
+end
+
+local function lowHpEscapeTick()
+    if not S.lowHpEscape then return end
+    local root, hum = getRoot()
+    if not root or not hum then return end
+    local maxHp = hum.MaxHealth or 100
+    if hum.Health <= 0 or hum.Health / maxHp * 100 > (S.lowHpThreshold or 30) then return end
+    local now = clock()
+    if now - kill.lastEscape < 5 then return end
+    kill.lastEscape = now
+    local dest = root.Position + Vector3.new(0, 140, 0)
+    placeRoot(root, dest)
+    S.status = "LOW HP -> Escape teleport"
+end
+
+local function antiKnockbackTick()
+    if not S.antiKnockback then return end
+    local root = getRoot()
+    if not root then return end
+    pcall(function()
+        local v = root.AssemblyLinearVelocity or root.Velocity
+        if v and v.Magnitude > 60 then
+            root.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+            root.Velocity = Vector3.new(0, 0, 0)
+        end
+    end)
+end
+
+-- ---------------------------------------------------------------------------
+-- Boss farm / Auto collect / Fly / Invisibility / Time Stop / Rewind
+-- ---------------------------------------------------------------------------
+
+local BOSS_KEYS = {
+    "gorilla king", "chief petty officer", "bobby", "brontes", "cyborg", "saber expert",
+    "the saw", "pirate lord", "obama", "thunder god", "fajita", "don swan", "rip indra",
+    "stone", "captain elephant", "darkbeard", "cursed captain", "greybeard", "ice admiral",
+    "awakened ice admiral", "long", "tusk", "hydra", "soul reaper", "crypt master",
+    "nightmare", "ancient one", "kitsune", "leviathan", "order", "awakened",
+}
+
+local function isBossModel(model)
+    local low = string.lower(tostring(model and model.Name or ""))
+    for _, key in ipairs(BOSS_KEYS) do
+        if string.find(low, key, 1, true) then return true end
+    end
+    local okA, attr = pcall(function() return model:GetAttribute("IsBoss") or model:GetAttribute("Boss") end)
+    return okA and attr == true
+end
+
+local function scanBosses()
+    local out = {}
+    local root = getRoot()
+    local myPos = root and root.Position or Vector3.new(0, 0, 0)
+    local folders = { Workspace:FindFirstChild("Enemies"), Workspace:FindFirstChild("Bosses") }
+    for _, folder in ipairs(folders) do
+        if folder then
+            for _, model in ipairs(folder:GetChildren()) do
+                if model:IsA("Model") and enemyAlive(model) and isBossModel(model) then
+                    local hrp = model:FindFirstChild("HumanoidRootPart")
+                    if hrp then
+                        local okP, pos = pcall(function() return hrp.Position end)
+                        if okP and validPos(pos) then
+                            out[#out + 1] = { model = model, pos = pos, dist = (pos - myPos).Magnitude }
+                        end
+                    end
+                end
+            end
+        end
+    end
+    table.sort(out, function(a, b) return a.dist < b.dist end)
+    return out
+end
+
+local collectSeen = {}
+local function collectTick()
+    if not S.autoCollect or S.autoFarm or S.killTargetName then return end
+    local root = getRoot()
+    if not root then return end
+    local now = clock()
+    for _, inst in ipairs(Workspace:GetChildren()) do
+        if inst:IsA("Tool") or inst:IsA("Model") or inst:IsA("BasePart") then
+            local low = string.lower(inst.Name)
+            if string.find(low, "drop", 1, true) or string.find(low, "beli", 1, true)
+                or string.find(low, "money", 1, true) or string.find(low, "fragment", 1, true)
+                or string.find(low, "material", 1, true) then
+                local part = inst:IsA("BasePart") and inst or (inst:FindFirstChild("Handle") or inst:FindFirstChildWhichIsA("BasePart"))
+                if part then
+                    local k = instKey(inst)
+                    if now - (collectSeen[k] or -1e9) > 3 then
+                        local okP, pos = pcall(function() return part.Position end)
+                        if okP and validPos(pos) and (pos - root.Position).Magnitude <= 800 then
+                            collectSeen[k] = now
+                            S.status = "Collect: " .. inst.Name
+                            tweenTo(pos + Vector3.new(0, 3, 0), S.speed, function()
+                                return S.autoCollect and S.running and not S.autoFarm
+                            end)
+                            holdAt(pos + Vector3.new(0, 3, 0), 0.12)
+                            return
+                        end
+                    end
+                end
+            end
+        end
+    end
+end
+
+-- Fly -----------------------------------------------------------------------
+local flyState = { root = nil, body = nil, gyro = nil, hum = nil }
+
+local function cleanupFly()
+    if flyState.body then pcall(function() flyState.body:Destroy() end) end
+    if flyState.gyro then pcall(function() flyState.gyro:Destroy() end) end
+    if flyState.hum then pcall(function() flyState.hum.PlatformStand = false end) end
+    flyState = { root = nil, body = nil, gyro = nil, hum = nil }
+end
+
+local function isKeyDown(code)
+    local ok, down = pcall(function() return game:GetService("UserInputService"):IsKeyDown(code) end)
+    return ok and down == true
+end
+
+local function flyTick()
+    if not S.fly or not S.running then
+        if flyState.body or flyState.gyro then cleanupFly() end
+        return
+    end
+    local root, hum, char = getRoot()
+    if not root or not hum then cleanupFly(); return end
+    if flyState.root ~= root then
+        cleanupFly()
+        flyState.root = root
+        flyState.hum = hum
+        local okB, bv = pcall(function()
+            local v = Instance.new("BodyVelocity")
+            v.Name = "RyanFly"
+            v.MaxForce = Vector3.new(1e6, 1e6, 1e6)
+            v.P = 1e5
+            v.Velocity = Vector3.new(0, 0, 0)
+            v.Parent = root
+            return v
+        end)
+        flyState.body = okB and bv or nil
+        local okG, gy = pcall(function()
+            local g = Instance.new("BodyGyro")
+            g.Name = "RyanFlyGyro"
+            g.MaxTorque = Vector3.new(1e6, 1e6, 1e6)
+            g.P = 1e4
+            g.CFrame = root.CFrame
+            g.Parent = root
+            return g
+        end)
+        flyState.gyro = okG and gy or nil
+        pcall(function() hum.PlatformStand = false end)
+    end
+    if not flyState.body or not flyState.body.Parent then
+        pcall(function()
+            if flyState.body then flyState.body.Parent = root end
+        end)
+    end
+    local cam = Workspace.CurrentCamera
+    local dir = Vector3.new(0, 0, 0)
+    if cam then
+        local look = cam.CFrame.LookVector
+        local right = cam.CFrame.RightVector
+        if isKeyDown(Enum.KeyCode.W) then dir = dir + look end
+        if isKeyDown(Enum.KeyCode.S) then dir = dir - look end
+        if isKeyDown(Enum.KeyCode.D) then dir = dir + right end
+        if isKeyDown(Enum.KeyCode.A) then dir = dir - right end
+        if flyState.gyro then flyState.gyro.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, 0, 0) end
+    end
+    if isKeyDown(Enum.KeyCode.Space) then dir = dir + Vector3.new(0, 1, 0) end
+    if isKeyDown(Enum.KeyCode.LeftControl) or isKeyDown(Enum.KeyCode.C) then dir = dir - Vector3.new(0, 1, 0) end
+    if clock() - (S.flyJumpAt or -1e9) < 0.35 then dir = dir + Vector3.new(0, 1, 0) end
+    if clock() - (S.flyVerticalAt or -1e9) < 0.7 and (S.flyVertical or 0) ~= 0 then
+        dir = dir + Vector3.new(0, S.flyVertical, 0)
+    end
+    local move = hum.MoveDirection
+    if move and move.Magnitude > 0.05 then dir = dir + move end
+    local vel = dir.Magnitude > 0.05 and (dir.Unit * (S.flySpeed or 60)) or Vector3.new(0, 0, 0)
+    if flyState.body then pcall(function() flyState.body.Velocity = vel end) end
+end
+
+-- Time stop / rewind --------------------------------------------------------
+local frozen = {}
+local timeFx = nil
+local moveHistory = {}
+local histLast = 0
+local histLastPos = nil
+
+local function restoreTimeStop()
+    for part, saved in pairs(frozen) do
+        pcall(function()
+            if saved.hrp then part.Anchored = saved.anchored end
+            if saved.hum then
+                if saved.walkSpeed ~= nil then saved.hum.WalkSpeed = saved.walkSpeed end
+                if saved.jumpPower ~= nil then saved.hum.JumpPower = saved.jumpPower end
+            end
+        end)
+    end
+    table.clear(frozen)
+    if timeFx then pcall(function() timeFx:Destroy() end); timeFx = nil end
+end
+
+local function freezeCharacter(char)
+    if not char or char == getChar() then return end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if hrp and not frozen[hrp] then
+        local okA, anchored = pcall(function() return hrp.Anchored end)
+        if okA then
+            frozen[hrp] = { hrp = true, anchored = anchored, hum = hum,
+                walkSpeed = hum and hum.WalkSpeed or nil, jumpPower = hum and hum.JumpPower or nil }
+            pcall(function() hrp.Anchored = true end)
+            if hum then
+                pcall(function() hum.WalkSpeed = 0 end)
+                pcall(function() hum.JumpPower = 0 end)
+            end
+        end
+    end
+end
+
+local function timeStopTick()
+    if not S.timeStop then
+        if next(frozen) ~= nil or timeFx then restoreTimeStop() end
+        return
+    end
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer and plr.Character then freezeCharacter(plr.Character) end
+    end
+    local folder = Workspace:FindFirstChild("Enemies")
+    if folder then
+        for _, enemy in ipairs(folder:GetChildren()) do
+            if enemy:IsA("Model") then freezeCharacter(enemy) end
+        end
+    end
+    if not timeFx then
+        pcall(function()
+            local Lighting = game:GetService("Lighting")
+            local fx = Instance.new("ColorCorrectionEffect")
+            fx.Name = "RyanTimeStop"
+            fx.Saturation = -0.55
+            fx.Contrast = 0.2
+            fx.TintColor = Color3.fromRGB(175, 210, 255)
+            fx.Parent = Lighting
+            timeFx = fx
+        end)
+    end
+end
+
+local function recordHistory()
+    local root = getRoot()
+    if not root then return end
+    local now = clock()
+    if now - histLast < 0.08 then return end
+    histLast = now
+    local pos = root.Position
+    if histLastPos and (pos - histLastPos).Magnitude < 0.05 then return end
+    histLastPos = pos
+    moveHistory[#moveHistory + 1] = pos
+    if #moveHistory > 120 then table.remove(moveHistory, 1) end
+end
+
+local function rewindAction()
+    if #moveHistory < 2 then
+        S.status = "Time Rewind: no history yet"
+        return
+    end
+    local snapshots = {}
+    for i = 1, #moveHistory do snapshots[i] = moveHistory[i] end
+    table.clear(moveHistory)
+    histLastPos = nil
+    S.status = "Time Rewind..."
+    task.spawn(function()
+        for i = #snapshots, 1, -1 do
+            if not S.running then break end
+            local root = getRoot()
+            if not root then break end
+            placeRoot(root, snapshots[i])
+            task.wait(0.018)
+        end
+        S.status = "Time Rewind done"
+    end)
 end
 
 -- ---------------------------------------------------------------------------
@@ -1358,6 +1843,8 @@ end
 
 local savedEnv = { fullbright = nil, noFog = nil, lowGraphics = nil }
 local permCollide = {}
+local invisSaved = {}
+local speedSaved = { hum = nil, val = 16 }
 
 local function applyExtras()
     local okL, Lighting = pcall(function() return game:GetService("Lighting") end)
@@ -1425,10 +1912,35 @@ local function applyExtras()
     if char then
         local hum = char:FindFirstChildOfClass("Humanoid")
         if hum and hum.Health > 0 then
-            pcall(function() hum.WalkSpeed = S.speed end)
+            if S.walkSpeedOn then
+                if speedSaved.hum ~= hum then
+                    speedSaved.hum = hum
+                    local okW, cur = pcall(function() return hum.WalkSpeed end)
+                    speedSaved.val = okW and cur or 16
+                end
+                pcall(function() hum.WalkSpeed = S.speed end)
+            elseif speedSaved.hum then
+                if speedSaved.hum.Parent then pcall(function() speedSaved.hum.WalkSpeed = speedSaved.val end) end
+                speedSaved.hum = nil
+            end
         end
         for _, part in ipairs(char:GetDescendants()) do
             if part:IsA("BasePart") then
+                if S.invisible then
+                    if invisSaved[part] == nil then
+                        local okT, tr = pcall(function() return part.Transparency end)
+                        invisSaved[part] = okT and tr or 0
+                    end
+                    pcall(function() part.LocalTransparencyModifier = 1 end)
+                    pcall(function() part.Transparency = 1 end)
+                elseif invisSaved[part] ~= nil then
+                    local orig = invisSaved[part]
+                    pcall(function()
+                        part.Transparency = orig
+                        part.LocalTransparencyModifier = 0
+                    end)
+                    invisSaved[part] = nil
+                end
                 if S.noClip then
                     if permCollide[part] == nil then permCollide[part] = part.CanCollide end
                     pcall(function() part.CanCollide = false end)
@@ -1439,8 +1951,10 @@ local function applyExtras()
                 end
             end
         end
-    elseif next(permCollide) ~= nil then
-        table.clear(permCollide)
+    else
+        if next(permCollide) ~= nil then table.clear(permCollide) end
+        if next(invisSaved) ~= nil then table.clear(invisSaved) end
+        if speedSaved.hum then speedSaved.hum = nil end
     end
 end
 
@@ -1449,7 +1963,13 @@ local function startThreads()
     task.spawn(function()
         while S.running do
             local ok, err = pcall(function()
-                if S.autoFarm then farmStep() else task.wait(0.2) end
+                if S.killTargetName then
+                    task.wait(0.05)
+                elseif S.autoFarm then
+                    farmStep()
+                else
+                    task.wait(0.2)
+                end
             end)
             if not ok then
                 S.fighting = false
@@ -1483,6 +2003,8 @@ local function startThreads()
                 end
                 espTick()
                 applyExtras()
+                autoKenTick()
+                if S.stealth and type(S.stealthHook) == "function" then pcall(S.stealthHook) end
             end)
             if not ok then warnThrottled("sideErr", tostring(err), 15) end
             task.wait(0.35)
@@ -1493,9 +2015,10 @@ local function startThreads()
     task.spawn(function()
         while S.running do
             local ok, err = pcall(function()
-                if S.autoFarm then task.wait(0.25); return end
-                if S.autoChest then chestTick()
-                elseif S.autoFruit then fruitTick() end
+                if S.autoFarm or S.killTargetName then task.wait(0.25); return end
+                if S.autoChest then chestTick() end
+                if S.autoFruit then fruitTick() end
+                if S.autoCollect then collectTick() end
             end)
             if not ok then warnThrottled("grabErr", tostring(err), 15) end
             task.wait(0.25)
@@ -1509,13 +2032,50 @@ local function startThreads()
         if not okAim then warnThrottled("aimErr", tostring(errAim), 10) end
         local okAura, errAura = pcall(killAuraTick)
         if not okAura then warnThrottled("auraErr", tostring(errAura), 10) end
+        local okKill, errKill = pcall(killPlayerTick)
+        if not okKill then warnThrottled("killErr", tostring(errKill), 10) end
+        local okCombo, errCombo = pcall(autoComboTick)
+        if not okCombo then warnThrottled("comboErr", tostring(errCombo), 10) end
+        local okFly, errFly = pcall(flyTick)
+        if not okFly then warnThrottled("flyErr", tostring(errFly), 10) end
+        local okKb, errKb = pcall(antiKnockbackTick)
+        if not okKb then warnThrottled("kbErr", tostring(errKb), 10) end
+        local okTime, errTime = pcall(timeStopTick)
+        if not okTime then warnThrottled("timeErr", tostring(errTime), 10) end
+        local okEsc, errEsc = pcall(lowHpEscapeTick)
+        if not okEsc then warnThrottled("escErr", tostring(errEsc), 10) end
+        pcall(recordHistory)
+    end)
+
+    -- boss farm (independent of quest, yields to Kill Player and Auto Farm)
+    task.spawn(function()
+        while S.running do
+            local ok, err = pcall(function()
+                if S.autoBoss and not S.autoFarm and not S.killTargetName then
+                    local list = scanBosses()
+                    local pick = list[1]
+                    if pick then
+                        S.status = "Boss: " .. pick.model.Name
+                        fightEnemy(pick.model, function()
+                            return S.running and S.autoBoss and not S.autoFarm and not S.killTargetName
+                        end)
+                    else
+                        S.status = "Boss: none found"
+                        task.wait(1)
+                    end
+                else
+                    task.wait(0.4)
+                end
+            end)
+            if not ok then warnThrottled("bossErr", tostring(err), 10); task.wait(0.5) end
+        end
     end)
 
     -- scan & kill every living enemy nearby (independent of quest)
     task.spawn(function()
         while S.running do
             local ok, err = pcall(function()
-                if S.autoScanKill and not S.autoFarm then
+                if S.autoScanKill and not S.autoFarm and not S.killTargetName then
                     local list = scanLivingEnemies(nil)
                     local pick
                     for _, row in ipairs(list) do
@@ -1542,7 +2102,9 @@ local function startThreads()
     -- infinite jump
     pcall(function()
         S.jumpConn = game:GetService("UserInputService").JumpRequest:Connect(function()
-            if not S.running or not S.infJump then return end
+            if not S.running then return end
+            if S.fly then S.flyJumpAt = clock() end
+            if not S.infJump then return end
             local char = getChar()
             local hum = char and char:FindFirstChildOfClass("Humanoid")
             if hum and hum.Health > 0 then
@@ -1573,12 +2135,21 @@ local function buildGui()
     local old = parent:FindFirstChild("RyanBloxFruits")
     if old then old:Destroy() end
 
+    local guiName = "RyanBloxFruits"
+    if S.stealth then guiName = "_" .. tostring(math.random(100000, 999999)) end
     local gui = Instance.new("ScreenGui")
-    gui.Name = "RyanBloxFruits"
+    gui.Name = guiName
     gui.ResetOnSpawn = false
     gui.DisplayOrder = 9999
     gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
     gui.Parent = parent
+    protectInstance(gui)
+    S.stealthHook = function()
+        if not S.stealth then return end
+        protectInstance(gui)
+        pcall(function() gui.Name = guiName end)
+        if espGui and espGui.Parent then protectInstance(espGui) end
+    end
 
     -- RYAN MODS palette (#070708 / #ededed)
     local C = {
@@ -2052,20 +2623,67 @@ local function buildGui()
     -- FARM
     sectionTitle("F A R M")
     toggleRow("autoFarm", "Auto Farm Level")
-    toggleRow("remoteQuest", "Remote Quest Accept")
     toggleRow("remoteM1", "Remote M1 (No Click)")
     toggleRow("autoChest", "Auto Chests (Farm Off)")
     toggleRow("autoFruit", "Auto Grab Fruit (Farm Off)")
     toggleRow("autoScanKill", "Scan & Kill Living Enemies")
+    toggleRow("autoBoss", "Auto Boss Farm")
+    toggleRow("autoCollect", "Auto Collect Drops")
     cursor = cursor + 3
 
-    -- COMBAT
-    sectionTitle("C O M B A T")
+    -- REQUEST
+    sectionTitle("R E Q U E S T")
+    toggleRow("remoteQuest", "Remote Quest Accept")
+    local abandonRow, abandonValue, _, abandonBar = actionRow("abandonQuest", "Abandon Current Quest", "GO  >", function(r, on)
+        if not on and rows.abandonQuest then rows.abandonQuest.bar.BackgroundTransparency = 1 end
+    end)
+    rows.abandonQuest = { button = abandonRow, value = abandonValue, bar = abandonBar, isAction = true }
+    abandonRow.MouseButton1Click:Connect(function()
+        flash(abandonRow)
+        local okA, res = quietInvoke("AbandonQuest")
+        S.status = okA and ("Quest abandoned (" .. tostring(res) .. ")") or "Abandon failed"
+        refresh()
+    end)
+    cursor = cursor + 3
+
+    -- PVP
+    sectionTitle("P V P")
     toggleRow("fastAttack", "Fast Attack (No Cooldown)")
     toggleRow("killAura", "Kill Aura (Nearby)")
     toggleRow("aimbotNpc", "Aimbot NPC (Lock + Hit)")
     toggleRow("aimbotPlayer", "Aimbot Player (Lock + Hit)")
     toggleRow("povAim", "POV Aim (First Person)")
+    toggleRow("autoCombo", "Auto Combo Skills")
+    toggleRow("autoKen", "Auto Ken (Observation)")
+    toggleRow("lowHpEscape", "Low HP Escape")
+    toggleRow("antiKnockback", "Anti Knockback")
+    toggleRow("bountyHunter", "Bounty Hunter Auto Target")
+
+    local killList = {}
+    local killStopRow, killStopValue, _, killStopBar = actionRow("killStop", "Stop Kill Player", "NONE", function(r, on)
+        if not on and rows.killStop then rows.killStop.bar.BackgroundTransparency = 1 end
+    end)
+    rows.killStop = { button = killStopRow, value = killStopValue, bar = killStopBar, isAction = true }
+    killStopRow.MouseButton1Click:Connect(function()
+        stopKillPlayer("Kill Player stopped")
+        flash(killStopRow)
+        refresh()
+    end)
+    for i = 1, 8 do
+        local kRow, kValue, kLbl, kBar = actionRow("killP" .. i, "Kill Player " .. i, "—", function(r, on)
+            if not on and rows["killP" .. i] then rows["killP" .. i].bar.BackgroundTransparency = 1 end
+        end)
+        rows["killP" .. i] = { button = kRow, value = kValue, lbl = kLbl, bar = kBar, isAction = true, slot = i }
+        kRow.MouseButton1Click:Connect(function()
+            local entry = killList[i]
+            if not entry then
+                S.status = "Kill Player: slot empty"
+                return
+            end
+            if startKillPlayer(entry.player) then flash(kRow) end
+            refresh()
+        end)
+    end
     cursor = cursor + 3
 
     -- ESP
@@ -2157,7 +2775,8 @@ local function buildGui()
     end)
     rows.stat = { button = statRow, value = statValue, lbl = statLbl, bar = statBar, stroke = statStroke }
 
-    local speedRow, speedValue, _, speedBar = actionRow("speed", "Walk Speed", "320  >", function(r, on)
+    toggleRow("walkSpeedOn", "Walk Speed (On/Off)")
+    local speedRow, speedValue, _, speedBar = actionRow("speed", "Speed Value", "320  >", function(r, on)
         if not on and rows.speed then rows.speed.bar.BackgroundTransparency = 1 end
     end)
     rows.speed = { button = speedRow, value = speedValue, bar = speedBar, isAction = true }
@@ -2168,19 +2787,68 @@ local function buildGui()
         refresh()
     end)
 
+    toggleRow("fly", "Fly (WASD / Space)")
+    local flyUpRow, flyUpValue, _, flyUpBar = actionRow("flyUp", "Fly Up (Mobile)", "UP  >", function(r, on)
+        if not on and rows.flyUp then rows.flyUp.bar.BackgroundTransparency = 1 end
+    end)
+    rows.flyUp = { button = flyUpRow, value = flyUpValue, bar = flyUpBar, isAction = true }
+    flyUpRow.MouseButton1Click:Connect(function()
+        S.fly = true
+        S.flyVertical = 1
+        S.flyVerticalAt = clock()
+        flash(flyUpRow)
+        refresh()
+    end)
+    local flyDownRow, flyDownValue, _, flyDownBar = actionRow("flyDown", "Fly Down (Mobile)", "DOWN  >", function(r, on)
+        if not on and rows.flyDown then rows.flyDown.bar.BackgroundTransparency = 1 end
+    end)
+    rows.flyDown = { button = flyDownRow, value = flyDownValue, bar = flyDownBar, isAction = true }
+    flyDownRow.MouseButton1Click:Connect(function()
+        S.fly = true
+        S.flyVertical = -1
+        S.flyVerticalAt = clock()
+        flash(flyDownRow)
+        refresh()
+    end)
+    toggleRow("invisible", "Invisibility (Ghost)")
     toggleRow("autoHaki", "Auto Haki (Buso)")
     toggleRow("autoSpawn", "Auto Set Spawn")
     cursor = cursor + 3
 
-    -- SYSTEM
-    sectionTitle("S Y S T E M")
+    -- WORLD
+    sectionTitle("W O R L D")
     toggleRow("fullbright", "Fullbright")
     toggleRow("noFog", "No Fog")
     toggleRow("lowGraphics", "Low Graphics (FPS)")
     toggleRow("infJump", "Infinite Jump")
     toggleRow("noClip", "No Clip")
     toggleRow("hidePlayers", "Hide Other Players")
+    toggleRow("timeStop", "Time Stop (Freeze World)")
+    local rewindRow, rewindValue, _, rewindBar = actionRow("rewind", "Time Rewind (Back 5s)", "GO  >", function(r, on)
+        if not on and rows.rewind then rows.rewind.bar.BackgroundTransparency = 1 end
+    end)
+    rows.rewind = { button = rewindRow, value = rewindValue, bar = rewindBar, isAction = true }
+    rewindRow.MouseButton1Click:Connect(function()
+        flash(rewindRow)
+        rewindAction()
+    end)
+    cursor = cursor + 3
+
+    -- SYSTEM
+    sectionTitle("S Y S T E M")
+    toggleRow("stealth", "Stealth / Anti-Scan")
     toggleRow("antiAfk", "Anti AFK")
+    local rejoinRow, rejoinValue, _, rejoinBar = actionRow("rejoin", "Rejoin Server", "GO  >", function(r, on)
+        if not on and rows.rejoin then rows.rejoin.bar.BackgroundTransparency = 1 end
+    end)
+    rows.rejoin = { button = rejoinRow, value = rejoinValue, bar = rejoinBar, isAction = true }
+    rejoinRow.MouseButton1Click:Connect(function()
+        flash(rejoinRow)
+        S.status = "Rejoining server..."
+        pcall(function()
+            game:GetService("TeleportService"):Teleport(game.PlaceId, LocalPlayer)
+        end)
+    end)
     cursor = cursor + 2
 
     local contentH = cursor + 10
@@ -2330,6 +2998,17 @@ local function buildGui()
         if rows.speed then
             rows.speed.value.Text = tostring(S.speed) .. "  >"
         end
+        if rows.killStop then
+            if S.killTargetName then
+                local nm = tostring(S.killTargetName)
+                if #nm > 12 then nm = string.sub(nm, 1, 11) .. "…" end
+                rows.killStop.value.Text = "STOP " .. nm
+                rows.killStop.value.TextColor3 = C.badText
+            else
+                rows.killStop.value.Text = "NONE"
+                rows.killStop.value.TextColor3 = C.text8
+            end
+        end
         if rows.tpMode then
             rows.tpMode.value.Text = string.upper(teleModeNames[S.teleMode] or "PLAYER") .. "  >"
         end
@@ -2350,7 +3029,7 @@ local function buildGui()
                 end
             end
         end
-        for _, name in ipairs({ "tpPlayer", "tpNpc", "tpFruit", "tpMode", "tpRefresh", "speed" }) do
+        for _, name in ipairs({ "tpPlayer", "tpNpc", "tpFruit", "tpMode", "tpRefresh", "speed", "abandonQuest", "killStop", "rewind", "rejoin", "flyUp", "flyDown" }) do
             local info = rows[name]
             if info and info.button then
                 if not info.hovered then
@@ -2387,6 +3066,46 @@ local function buildGui()
         teleList = collectTeleTargets(S.teleMode)
         updateTeleListUI()
     end
+
+    local function updateKillListUI()
+        for i = 1, 8 do
+            local info = rows["killP" .. i]
+            if info then
+                local entry = killList[i]
+                if entry then
+                    local nm = tostring(entry.name or "?")
+                    if #nm > 12 then nm = string.sub(nm, 1, 11) .. "…" end
+                    info.value.Text = nm .. " " .. tostring(math.floor(entry.hp)) .. "hp"
+                    info.value.TextColor3 = C.text1
+                    info.button.BackgroundTransparency = 0.1
+                    if info.lbl then
+                        info.lbl.Text = "KILL #" .. i
+                        info.lbl.TextColor3 = C.text3
+                    end
+                else
+                    info.value.Text = "—"
+                    info.value.TextColor3 = C.text8
+                    info.button.BackgroundTransparency = 0.35
+                end
+            end
+        end
+        if rows.killStop then
+            if S.killTargetName then
+                local nm = tostring(S.killTargetName)
+                if #nm > 12 then nm = string.sub(nm, 1, 11) .. "…" end
+                rows.killStop.value.Text = "STOP " .. nm
+                rows.killStop.value.TextColor3 = C.badText
+            else
+                rows.killStop.value.Text = "NONE"
+                rows.killStop.value.TextColor3 = C.text8
+            end
+        end
+    end
+    local function refreshKillList()
+        killList = collectKillPlayers()
+        updateKillListUI()
+    end
+    refreshKillList()
 
     -- ------------------------------------------------------------------
     -- Floating ghost launcher (drag + tap to open)
@@ -2584,8 +3303,8 @@ local function buildGui()
         TweenService:Create(closeBtn, TweenInfo.new(0.14), { BackgroundColor3 = Color3.fromRGB(36, 19, 21) }):Play()
     end)
 
-    -- hover status for teleport rows (value read in refresh)
-    for _, name in ipairs({ "tpPlayer", "tpNpc", "tpFruit", "tpMode", "tpRefresh", "speed" }) do
+    -- hover status for action rows (value read in refresh)
+    for _, name in ipairs({ "tpPlayer", "tpNpc", "tpFruit", "tpMode", "tpRefresh", "speed", "abandonQuest", "killStop", "rewind", "rejoin", "flyUp", "flyDown" }) do
         local info = rows[name]
         info.button.MouseEnter:Connect(function() info.hovered = true end)
         info.button.MouseLeave:Connect(function() info.hovered = false end)
@@ -2652,18 +3371,21 @@ local function buildGui()
         if panelOpen and now - lastTele >= 0.7 then
             lastTele = now
             pcall(refreshTeleList)
+            pcall(refreshKillList)
         end
 
         if now - lastStatus >= 0.12 then
             lastStatus = now
             local aimTxt = aim.target and ("  AIM:" .. tostring(aim.target.Name)) or ""
+            local killTxt = S.killTargetName and ("  KILL:" .. tostring(S.killTargetName)) or ""
             statusLabel.Text = string.format(
-                ">_ SEA %d // LV %s // QUEST %s%s\n%s",
-                S.sea, tostring(S.level ~= 0 and S.level or "?"), tostring(S.lastQuestResult), aimTxt, tostring(S.status)
+                ">_ SEA %d // LV %s // QUEST %s%s%s\n%s",
+                S.sea, tostring(S.level ~= 0 and S.level or "?"), tostring(S.lastQuestResult), aimTxt, killTxt, tostring(S.status)
             )
         end
     end)
 
+    local stealthWasOn = S.stealth
     local function stop()
         if not S.running then return end
         S.running = false
@@ -2678,6 +3400,17 @@ local function buildGui()
         S.killAura = false
         S.povAim = false
         S.autoScanKill = false
+        S.autoBoss = false
+        S.autoCollect = false
+        S.autoCombo = false
+        S.autoKen = false
+        S.lowHpEscape = false
+        S.antiKnockback = false
+        S.bountyHunter = false
+        S.walkSpeedOn = false
+        S.fly = false
+        S.invisible = false
+        S.timeStop = false
         S.fullbright = false
         S.noFog = false
         S.lowGraphics = false
@@ -2691,13 +3424,17 @@ local function buildGui()
         pcall(function() if S.idledConn then S.idledConn:Disconnect() end end)
         pcall(function() if S.aimConn then S.aimConn:Disconnect() end end)
         pcall(function() if S.jumpConn then S.jumpConn:Disconnect() end end)
+        pcall(function() stopKillPlayer() end)
+        pcall(function() cleanupFly() end)
+        pcall(function() restoreTimeStop() end)
         pcall(function() cleanupEsp() end)
         pcall(function() restorePov() end)
         pcall(function() applyExtras() end)
         pcall(function() noclip(false) end)
+        pcall(function() if S.stealthHook then S.stealthHook = nil end end)
         pcall(function() gui:Destroy() end)
         if env.RyanBF then env.RyanBF = nil end
-        print("[RYAN MODS] stopped")
+        if not stealthWasOn then print("[RYAN MODS] stopped") end
     end
     closeBtn.MouseButton1Click:Connect(function()
         flash(closeBtn)
@@ -2721,5 +3458,15 @@ S.status = "Ready — turn on Auto Farm Level"
 local stop = buildGui()
 startThreads()
 
-env.RyanBF = { stop = stop, state = S }
-print(string.format("[RYAN MODS] loaded | place=%s | sea=%s | CommF=%s", tostring(game.PlaceId), tostring(S.sea), tostring(getCommF() ~= nil)))
+local exposedStop = stop
+if type(newcclosure) == "function" then
+    local okC, wrapped = pcall(newcclosure, stop)
+    if okC and type(wrapped) == "function" then exposedStop = wrapped end
+end
+env.RyanBF = { stop = exposedStop, state = S }
+if S.stealth then
+    env["_" .. tostring(math.random(100000, 999999))] = env.RyanBF
+end
+if not S.stealth then
+    print(string.format("[RYAN MODS] loaded | place=%s | sea=%s | CommF=%s", tostring(game.PlaceId), tostring(S.sea), tostring(getCommF() ~= nil)))
+end
