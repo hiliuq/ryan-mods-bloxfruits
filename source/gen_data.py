@@ -161,6 +161,14 @@ for i, (mn, mx, mob, giver, idx, cnt, p) in enumerate(submerged):
     pos[key + "Spot"] = p
     wait[key] = [key + "Spot"]
 
+# Pirate Starter (Bandit Quest Giver) - team-specific level 1-9 quest
+pos["pirateStarter"] = (1059.37195, 15.4495068, 1550.4231)
+pos["pirateStarterWait"] = (1045.962646484375, 27.00250816345215, 1550.4231)
+island["PirateStarter1"] = ["pirateStarter"]
+wait["PirateStarter1"] = ["pirateStarterWait"]
+qremote["PirateStarter1"] = ("BanditQuest1", 1)
+qdata["PirateStarter1"] = ("Bandit", 5)
+
 # ---- emit Lua ----
 def vec(p):
     return "Vector3.new(%s)" % ", ".join(("%.4f" % x).rstrip("0").rstrip(".") for x in p)

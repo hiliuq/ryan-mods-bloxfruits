@@ -27,6 +27,11 @@ local SEA_PLACES = {
 
 local STAT_LIST = { "Melee", "Defense", "Sword", "Gun", "Demon Fruit" }
 local SPEED_LIST = { 120, 220, 320, 480, 650 }
+local HITBOX_SIZES = { 20, 35, 50, 80 }
+local AURA_RADII = { 60, 100, 150, 250 }
+local FLY_SPEEDS = { 60, 120, 200, 320, 500 }
+local JUMP_POWERS = { 50, 100, 150, 250, 400 }
+local FACTIONS = { "auto", "pirate", "marine" }
 
 local S = {
     running = true,
@@ -38,6 +43,21 @@ local S = {
     remoteQuest = true,
     remoteM1 = true,
     fastAttack = false,
+    superAttack = false,
+    hitboxExpand = false,
+    hitboxSize = 35,
+    autoEquipMelee = false,
+    autoSkillPve = false,
+    antiStun = false,
+    antiFling = false,
+    noCooldown = false,
+    highJump = false,
+    jumpPower = 100,
+    instantTp = false,
+    antiKick = false,
+    autoDash = false,
+    autoRejoinDeath = false,
+    factionMode = "auto",
     aimbotNpc = false,
     aimbotPlayer = false,
     povAim = false,
@@ -68,6 +88,8 @@ local S = {
     hidePlayers = false,
     teleMode = "player",
     auraRadius = 60,
+    pveSkillIndex = 0,
+    lastPveSkill = -1e9,
     autoHaki = false,
     autoStats = false,
     autoChest = false,
@@ -183,6 +205,8 @@ local Pos = {
     northPoleWait2 = Vector3.new(-822.36, 80.32, -14390.73),
     peanut = Vector3.new(-2104.58, 38.17, -10191.75),
     peanutWait = Vector3.new(-2049.21, 165.51, -10335.04),
+    pirateStarter = Vector3.new(1059.3719, 15.4495, 1550.4231),
+    pirateStarterWait = Vector3.new(1045.9626, 27.0025, 1550.4231),
     pirateVillage = Vector3.new(-1140.03, 4.81, 3828.47),
     pirateVillageWait1 = Vector3.new(-1233.49, 115.64, 3985.23),
     pirateVillageWait2 = Vector3.new(-1142.35, 84.96, 4297.03),
@@ -293,6 +317,7 @@ local GiverSpots = {
     NorthPole2 = { "northPole" },
     Peanut1 = { "peanut" },
     Peanut2 = { "peanut" },
+    PirateStarter1 = { "pirateStarter" },
     PirateVillage1 = { "pirateVillage" },
     PirateVillage2 = { "pirateVillage" },
     Port1 = { "port" },
@@ -382,6 +407,7 @@ local FarmSpots = {
     NorthPole2 = { "northPoleWait2" },
     Peanut1 = { "peanutWait" },
     Peanut2 = { "peanutWait" },
+    PirateStarter1 = { "pirateStarterWait" },
     PirateVillage1 = { "pirateVillageWait1" },
     PirateVillage2 = { "pirateVillageWait2" },
     Port1 = { "portWait1a", "portWait1b" },
@@ -476,6 +502,7 @@ local QuestGiver = { -- key = { giverKey, questIndex }
     NorthPole2 = { "CandyQuest1", 2 },
     Peanut1 = { "NutsIslandQuest", 1 },
     Peanut2 = { "NutsIslandQuest", 2 },
+    PirateStarter1 = { "BanditQuest1", 1 },
     PirateVillage1 = { "BuggyQuest1", 1 },
     PirateVillage2 = { "BuggyQuest1", 2 },
     Port1 = { "PiratePortQuest", 1 },
@@ -570,6 +597,7 @@ local QuestMob = { -- key = { enemy name, kills needed }
     NorthPole2 = { "Snow Demon", 8 },
     Peanut1 = { "Peanut Scout", 8 },
     Peanut2 = { "Peanut President", 8 },
+    PirateStarter1 = { "Bandit", 5 },
     PirateVillage1 = { "Pirate", 8 },
     PirateVillage2 = { "Brute", 8 },
     Port1 = { "Pirate Millionaire", 8 },
@@ -771,6 +799,52 @@ local function getRoot()
     return nil, hum, char
 end
 
+local function normFaction(value)
+    local s = string.lower(tostring(value or ""))
+    if string.find(s, "marine", 1, true) then return "marine" end
+    if string.find(s, "pirate", 1, true) then return "pirate" end
+    return nil
+end
+
+local function detectTeam()
+    local okTeam, team = pcall(function() return LocalPlayer.Team end)
+    if okTeam and team then
+        local name = normFaction(type(team) == "string" and team or (team.Name or team))
+        if name then return name end
+    end
+    local okColor, tc = pcall(function() return LocalPlayer.TeamColor end)
+    if okColor and tc then
+        local name = normFaction(type(tc) == "string" and tc or (tc.Name or tc))
+        if name then return name end
+    end
+    local okAttr, attr = pcall(function()
+        return LocalPlayer:GetAttribute("Team") or LocalPlayer:GetAttribute("Faction") or LocalPlayer:GetAttribute("TeamName")
+    end)
+    if okAttr then
+        local name = normFaction(attr)
+        if name then return name end
+    end
+    local okChild, ct = pcall(function() return LocalPlayer:FindFirstChild("Team") end)
+    if okChild and ct then
+        local name = normFaction(ct.Value or ct.Name or ct)
+        if name then return name end
+    end
+    return nil
+end
+
+local function currentFaction()
+    if S.factionMode == "pirate" or S.factionMode == "marine" then return S.factionMode end
+    local detected = detectTeam()
+    if detected then return detected end
+    local root = getRoot()
+    if root and Pos then
+        local p = root.Position
+        if Pos.pirateStarter and (p - Pos.pirateStarter).Magnitude < 900 then return "pirate" end
+        if Pos.sea1First and (p - Pos.sea1First).Magnitude < 900 then return "marine" end
+    end
+    return nil
+end
+
 -- Anti-scan GUI protection ------------------------------------------------
 local function protectInstance(inst)
     if not inst then return end
@@ -831,6 +905,11 @@ local function tweenTo(targetPos, speed, keepFn)
     local root, _, char = getRoot()
     if not root then return false end
     local check = keepFn or function() return S.running end
+    if S.instantTp then
+        if not check() then return false end
+        placeRoot(root, targetPos)
+        return true
+    end
     noclip(true)
     local started = clock()
     local arrived = false
@@ -941,13 +1020,22 @@ local function enemyHitPart(model)
     return nil
 end
 
+local function combatRange()
+    if S.hitboxExpand then
+        return math.max(M1.maxDist, (tonumber(S.hitboxSize) or 35) + 80)
+    end
+    return M1.maxDist
+end
+
 local function collectHits(target, prof)
     local root = getRoot()
     if not root then return nil, {}, nil end
     local myPos = root.Position
+    local maxDist = combatRange()
+    local maxExtra = S.hitboxExpand and 18 or M1.maxExtra
     local function inRange(part)
         local ok, pos = pcall(function() return part.Position end)
-        return ok and pos and (pos - myPos).Magnitude <= M1.maxDist
+        return ok and pos and (pos - myPos).Magnitude <= maxDist
     end
 
     local primary, primaryModel = nil, nil
@@ -983,7 +1071,7 @@ local function collectHits(target, prof)
         end
     else
         for _, enemy in ipairs(enemies) do
-            if #extras >= M1.maxExtra then break end
+            if #extras >= maxExtra then break end
             if enemy ~= primaryModel then
                 local part = enemyHitPart(enemy)
                 if part and inRange(part) then extras[#extras + 1] = { enemy, part } end
@@ -1000,7 +1088,9 @@ local function remoteSwing(target, forceFast)
     if S.invokeBusy then return false end
     local now = clock()
     local rate = S.attackRate
-    if S.fastAttack or forceFast then rate = 55 elseif S.killAura then rate = 22 end
+    if S.superAttack then rate = 130
+    elseif S.fastAttack or forceFast then rate = 55
+    elseif S.killAura then rate = 22 end
     if now - M1.lastFire < 1 / math.max(2, rate) then return false end
     if not ensureNet() then
         warnThrottled("net", "Modules.Net attack remotes not found; using click fallback", 20)
@@ -1013,25 +1103,28 @@ local function remoteSwing(target, forceFast)
     if now - M1.lastSwing > M1.comboReset then M1.combo = 0 end
     M1.combo = M1.combo % M1.comboLen + 1
     M1.lastSwing = now
-    pcall(function()
-        if prof.sendCombo then
-            M1.regAttack:FireServer(prof.attackLen, M1.combo)
-        else
-            M1.regAttack:FireServer(prof.attackLen)
+    local reps = S.superAttack and 2 or 1
+    local okHit = true
+    for _ = 1, reps do
+        if not primary.Parent then break end
+        local fresh = {}
+        for _, pair in ipairs(extras) do
+            if pair[1] and pair[2] and pair[2].Parent then fresh[#fresh + 1] = pair end
         end
-    end)
-    if not primary.Parent then return false end
-    local fresh = {}
-    for _, pair in ipairs(extras) do
-        if pair[1] and pair[2] and pair[2].Parent then fresh[#fresh + 1] = pair end
+        local okOne = pcall(function()
+            if prof.sendCombo then
+                M1.regAttack:FireServer(prof.attackLen, M1.combo)
+            else
+                M1.regAttack:FireServer(prof.attackLen)
+            end
+            if prof.session then
+                M1.regHit:FireServer(primary, fresh, nil, M1.sessionId)
+            else
+                M1.regHit:FireServer(primary, fresh)
+            end
+        end)
+        okHit = okHit and okOne
     end
-    local okHit = pcall(function()
-        if prof.session then
-            M1.regHit:FireServer(primary, fresh, nil, M1.sessionId)
-        else
-            M1.regHit:FireServer(primary, fresh)
-        end
-    end)
     return okHit
 end
 
@@ -1051,8 +1144,8 @@ local function boostCombatFramework()
                 controller.blocking = false
                 controller.timeToNextAttack = nowTick - 1
                 controller.timeToNextBlock = nowTick - 1
-                controller.increment = 3
-                controller.hitboxMagnitude = 120
+                controller.increment = S.superAttack and 5 or 3
+                controller.hitboxMagnitude = S.hitboxExpand and math.max(150, (tonumber(S.hitboxSize) or 35) * 4) or 120
                 if controller.attackType ~= nil then controller.attackType = 1 end
                 if type(controller.attack) == "function" then
                     pcall(controller.attack, controller)
@@ -1203,9 +1296,16 @@ end
 -- Quest data lookups
 -- ---------------------------------------------------------------------------
 
-local function selectQuestKey(sea, level)
+local function selectQuestKey(sea, level, team)
     local list = LevelRanges[sea]
     if not list then return nil end
+    if sea == 1 and level < 10 then
+        local faction = team or currentFaction()
+        if faction == "pirate" and QuestMob.PirateStarter1 then return "PirateStarter1" end
+        if faction == "marine" and QuestMob.Sea1First then return "Sea1First" end
+        -- Unknown faction: use the legacy Marine starter only as last resort.
+        if QuestMob.Sea1First then return "Sea1First" end
+    end
     for _, row in ipairs(list) do
         if level >= row[1] and level < row[2] and QuestMob[row[3]] then return row[3] end
     end
@@ -1528,7 +1628,8 @@ local function farmStep()
     if not level then S.status = "Reading level..."; task.wait(0.3); return end
     S.level = level
     S.sea = detectSea()
-    local key = selectQuestKey(S.sea, level)
+    local team = currentFaction()
+    local key = selectQuestKey(S.sea, level, team)
     if not key then S.status = "No quest data for level " .. tostring(level); task.wait(1); return end
     local info = QuestMob[key]
     local mob, need = info[1], info[2]
@@ -1556,13 +1657,13 @@ local function farmStep()
     if (not farm.accepted) or completed then
         local now = clock()
         if now - farm.lastAcceptAt < 3 then
-            S.status = string.format("Lv %d: waiting to accept %s (%s)", level, key, mob)
+            S.status = string.format("Lv %d [%s]: waiting to accept %s (%s)", level, string.upper(tostring(team or "?")), key, mob)
             task.wait(0.25)
             return
         end
         farm.lastAcceptAt = now
         local abandonFirst = (not completed) and prevAccepted and prevKey ~= nil and prevKey ~= key
-        S.status = string.format("Lv %d: accepting %s (%s x%d)", level, key, mob, need)
+        S.status = string.format("Lv %d [%s]: accepting %s (%s x%d)", level, string.upper(tostring(team or "?")), key, mob, need)
         local ok, why = acceptQuest(key, abandonFirst)
         if ok then
             farm.accepted = true
@@ -1581,7 +1682,7 @@ local function farmStep()
         S.status = string.format("Lv %d: %s — waiting for %s (%d/%d)", level, key, mob, farm.kills, need)
         if spot then
             tweenTo(spot, S.speed, function()
-                return S.autoFarm and farm.key == key and selectQuestKey(detectSea(), readLevel() or level) == key
+                return S.autoFarm and farm.key == key and selectQuestKey(detectSea(), readLevel() or level, currentFaction()) == key
             end)
         end
         holdAt(spot, 0.25)
@@ -1940,15 +2041,16 @@ local function killAuraTick()
     if not S.killAura or S.invokeBusy then return end
     local list = scanLivingEnemies(nil)
     local best = list[1]
-    if not best or best.dist > (S.auraRadius or 60) then return end
-    if clock() - (aim.auraEquip or -10) > 0.8 then
+    local radius = tonumber(S.auraRadius) or 60
+    if not best or best.dist > radius then return end
+    if clock() - (aim.auraEquip or -10) > (S.superAttack and 0.35 or 0.8) then
         aim.auraEquip = clock()
         ensureWeapon()
     end
-    if S.fastAttack then boostCombatFramework() end
+    if S.superAttack or S.fastAttack or S.noCooldown then boostCombatFramework() end
     if S.remoteM1 and ensureNet() then
-        remoteSwing(best.model)
-    elseif clock() - (aim.auraClick or -10) > 0.08 then
+        remoteSwing(best.model, S.superAttack)
+    elseif clock() - (aim.auraClick or -10) > (S.superAttack and 0.025 or 0.08) then
         aim.auraClick = clock()
         clickAttack()
     end
@@ -2492,6 +2594,9 @@ local function teleportAction(kind)
     holdAt(dest, 0.2)
 end
 
+local collectIslands
+local teleportToIsland
+
 local function collectTeleTargets(kind)
     local out = {}
     local root = getRoot()
@@ -2522,13 +2627,25 @@ local function collectTeleTargets(kind)
                 end
             end
         end
+    elseif kind == "island" and type(collectIslands) == "function" then
+        for _, row in ipairs(collectIslands()) do
+            out[#out + 1] = { name = row.name, kind = "island", pos = row.pos, dist = row.dist or 0 }
+        end
     end
     table.sort(out, function(a, b) return a.dist < b.dist end)
     return out
 end
 
 local function teleportToEntry(entry)
-    if not entry or not entry.model or not entry.model.Parent then
+    if not entry then
+        S.status = "Teleport: target is gone"
+        return
+    end
+    if entry.kind == "island" then
+        teleportToIsland(entry)
+        return
+    end
+    if not entry.model or not entry.model.Parent then
         S.status = "Teleport: target is gone"
         return
     end
@@ -2559,6 +2676,7 @@ local savedEnv = { fullbright = nil, noFog = nil, lowGraphics = nil }
 local permCollide = {}
 local invisSaved = {}
 local speedSaved = { hum = nil, val = 16 }
+local jumpSaved = { hum = nil, val = 50 }
 
 local function applyExtras()
     local okL, Lighting = pcall(function() return game:GetService("Lighting") end)
@@ -2637,6 +2755,20 @@ local function applyExtras()
                 if speedSaved.hum.Parent then pcall(function() speedSaved.hum.WalkSpeed = speedSaved.val end) end
                 speedSaved.hum = nil
             end
+            if S.highJump then
+                if jumpSaved.hum ~= hum then
+                    jumpSaved.hum = hum
+                    local okJ, cur = pcall(function() return hum.JumpPower end)
+                    jumpSaved.val = okJ and cur or 50
+                end
+                pcall(function()
+                    hum.UseJumpPower = true
+                    hum.JumpPower = tonumber(S.jumpPower) or 100
+                end)
+            elseif jumpSaved.hum then
+                if jumpSaved.hum.Parent then pcall(function() jumpSaved.hum.JumpPower = jumpSaved.val end) end
+                jumpSaved.hum = nil
+            end
         end
         for _, part in ipairs(char:GetDescendants()) do
             if part:IsA("BasePart") then
@@ -2669,7 +2801,292 @@ local function applyExtras()
         if next(permCollide) ~= nil then table.clear(permCollide) end
         if next(invisSaved) ~= nil then table.clear(invisSaved) end
         if speedSaved.hum then speedSaved.hum = nil end
+        if jumpSaved.hum then jumpSaved.hum = nil end
     end
+end
+
+-- ---------------------------------------------------------------------------
+-- v6 mechanics: Hitbox Expander, PvE skills, Anti Stun/Fling, No Cooldown,
+-- Island Teleport, Server Hop, Anti Kick
+-- ---------------------------------------------------------------------------
+
+local hitboxSaved = {}
+local function restoreHitboxes()
+    for part, data in pairs(hitboxSaved) do
+        pcall(function()
+            if part and part.Parent then
+                part.Size = data.size
+                if data.collide ~= nil then part.CanCollide = data.collide end
+            end
+        end)
+    end
+    table.clear(hitboxSaved)
+end
+
+local function hitboxTick()
+    if not S.hitboxExpand then
+        if next(hitboxSaved) ~= nil then restoreHitboxes() end
+        return
+    end
+    local size = math.clamp(tonumber(S.hitboxSize) or 35, 8, 120)
+    local seen = {}
+    local folder = Workspace:FindFirstChild("Enemies")
+    if folder then
+        for _, enemy in ipairs(folder:GetChildren()) do
+            if enemy:IsA("Model") and enemyAlive(enemy) then
+                for _, partName in ipairs({ "Head", "HumanoidRootPart" }) do
+                    local part = enemy:FindFirstChild(partName)
+                    if part and part:IsA("BasePart") then
+                        seen[part] = true
+                        if not hitboxSaved[part] then
+                            local okS, orig = pcall(function() return part.Size end)
+                            local okC, coll = pcall(function() return part.CanCollide end)
+                            if okS then
+                                hitboxSaved[part] = { size = orig, collide = okC and coll or nil }
+                            end
+                        end
+                        pcall(function() part.Size = Vector3.new(size, size, size) end)
+                        pcall(function() part.CanCollide = false end)
+                    end
+                end
+            end
+        end
+    end
+    local stale = {}
+    for part in pairs(hitboxSaved) do
+        if not seen[part] or not part.Parent then stale[#stale + 1] = part end
+    end
+    for _, part in ipairs(stale) do
+        local data = hitboxSaved[part]
+        if data then
+            pcall(function()
+                if part.Parent then
+                    part.Size = data.size
+                    if data.collide ~= nil then part.CanCollide = data.collide end
+                end
+            end)
+        end
+        hitboxSaved[part] = nil
+    end
+end
+
+local function autoSkillPveTick()
+    if not S.autoSkillPve then return end
+    local now = clock()
+    if now - (S.lastPveSkill or -1e9) < 0.28 then return end
+    local root = getRoot()
+    if not root then return end
+    local list = scanLivingEnemies(nil)
+    local best = list[1]
+    local reach = math.max(40, (tonumber(S.auraRadius) or 60) + 10)
+    if not best or best.dist > reach then return end
+    S.lastPveSkill = now
+    local char, hum = getChar(), nil
+    if not char then return end
+    hum = char:FindFirstChildOfClass("Humanoid")
+    if not hum or hum.Health <= 0 then return end
+    local held = char:FindFirstChildOfClass("Tool")
+    if not held then ensureWeapon(); held = char:FindFirstChildOfClass("Tool") end
+    if held then pcall(function() held:Activate() end) end
+    S.pveSkillIndex = ((tonumber(S.pveSkillIndex) or 0) % 4) + 1
+    local keyName = comboKeys[S.pveSkillIndex]
+    if keyName and type(keypress) == "function" then
+        local key = Enum.KeyCode[keyName]
+        pcall(function()
+            keypress(key)
+            task.delay(0.05, function()
+                if type(keyrelease) == "function" then pcall(keyrelease, key) end
+            end)
+        end)
+    end
+end
+
+local function antiStunTick()
+    if not S.antiStun then return end
+    local char = getChar()
+    if not char then return end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if not hum then return end
+    pcall(function() if hum.PlatformStand then hum.PlatformStand = false end end)
+    pcall(function() if hum.Sit then hum.Sit = false end end)
+    local okS, st = pcall(function() return hum:GetState() end)
+    if okS and (st == Enum.HumanoidStateType.Ragdoll or st == Enum.HumanoidStateType.FallingDown
+        or st == Enum.HumanoidStateType.PlatformStanding) then
+        pcall(function() hum:ChangeState(Enum.HumanoidStateType.GettingUp) end)
+    end
+end
+
+local function antiFlingTick()
+    if not S.antiFling or S.fly then return end
+    local root = getRoot()
+    if not root then return end
+    pcall(function()
+        local v = root.AssemblyLinearVelocity or root.Velocity
+        if v and v.Magnitude > 140 then
+            root.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+            root.Velocity = Vector3.new(0, 0, 0)
+        end
+        local av = root.AssemblyAngularVelocity
+        if av and av.Magnitude > 35 then root.AssemblyAngularVelocity = Vector3.new(0, 0, 0) end
+    end)
+end
+
+local noCooldownAt = -1e9
+local function noCooldownTick()
+    if not S.noCooldown then return end
+    local now = clock()
+    if now - noCooldownAt < 0.1 then return end
+    noCooldownAt = now
+    boostCombatFramework()
+    local char = getChar()
+end
+
+local lastDashAt = -1e9
+local function autoDashTick()
+    if not S.autoDash then return end
+    local now = clock()
+    if now - lastDashAt < 0.9 then return end
+    local root = getRoot()
+    if not root then return end
+    local best = scanLivingEnemies(nil)[1]
+    if not best or not best.pos or best.dist > 34 or best.dist < 4 then return end
+    local dir = best.pos - root.Position
+    dir = Vector3.new(dir.X, 0, dir.Z)
+    if dir.Magnitude < 0.1 then return end
+    dir = dir.Unit
+    lastDashAt = now
+    pcall(function()
+        root.AssemblyLinearVelocity = dir * 110 + Vector3.new(0, 18, 0)
+    end)
+end
+
+local lastDeathRejoinAt = -1e9
+local function autoRejoinDeathTick()
+    if not S.autoRejoinDeath then return end
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if not hum or hum.Health > 0 then return end
+    local now = clock()
+    if now - lastDeathRejoinAt < 8 then return end
+    lastDeathRejoinAt = now
+    S.status = "Died: rejoining server..."
+    pcall(function()
+        game:GetService("TeleportService"):Teleport(game.PlaceId, LocalPlayer)
+    end)
+end
+
+local ISLAND_TARGETS = {
+    { "Pirate Starter", "pirateStarter" },
+    { "Marine Starter", "sea1First" },
+    { "Jungle", "jungle" },
+    { "Pirate Village", "pirateVillage" },
+    { "Desert", "desert" },
+    { "Marine Fortress", "marineFortress" },
+    { "Sky Island", "sky1" },
+    { "Prison", "prison" },
+    { "Colosseum", "colosseum" },
+    { "Magma Island", "magma" },
+    { "Underwater", "underwater" },
+    { "Fountain", "fountain" },
+    { "Rose Kingdom", "roseKingdom" },
+    { "Factory", "factory" },
+    { "Green Zone", "greenZone" },
+    { "Graveyard", "graveyard" },
+    { "Snow Mountain", "snow" },
+    { "Cold Side", "coldSide" },
+    { "Hot Side", "hotSide" },
+    { "Haunted Ship", "hauntedShip1" },
+    { "Winter Castle", "winterCastle" },
+    { "Wano", "wano" },
+    { "Port", "port" },
+    { "Hydra", "hydra1" },
+    { "Great Tree", "greatTree" },
+    { "Turtle Center", "turtleCenter" },
+    { "Mansion", "mansion" },
+    { "Haunted Castle", "hauntedCastle1" },
+    { "Peanut", "peanut" },
+    { "Ice Cream", "iceCream" },
+    { "Cake Land", "cakeLand1" },
+    { "Chocolate", "chocolate1" },
+    { "Tiki", "tiki1" },
+    { "Submerged", "Submerged1Spot" },
+}
+
+collectIslands = function()
+    local out = {}
+    local root = getRoot()
+    local myPos = root and root.Position or Vector3.new(0, 0, 0)
+    for _, row in ipairs(ISLAND_TARGETS) do
+        local pos = Pos and Pos[row[2]]
+        if pos and validPos(pos) then
+            out[#out + 1] = { name = row[1], kind = "island", pos = pos, dist = (pos - myPos).Magnitude }
+        end
+    end
+    table.sort(out, function(a, b) return a.dist < b.dist end)
+    return out
+end
+
+teleportToIsland = function(entry)
+    if not entry or not validPos(entry.pos) then
+        S.status = "Teleport: island invalid"
+        return
+    end
+    S.status = "Teleport -> " .. tostring(entry.name)
+    tweenTo(entry.pos, S.speed, function() return S.running end)
+    holdAt(entry.pos, 0.15)
+end
+
+local function serverHop()
+    S.status = "Server hop: searching..."
+    task.spawn(function()
+        local ok, err = pcall(function()
+            local placeId = game.PlaceId
+            local url = "https://games.roblox.com/v1/games/" .. tostring(placeId)
+                .. "/servers/Public?sortOrder=Asc&limit=100&excludeFullGames=true"
+            local raw = game:HttpGet(url)
+            local http = game:GetService("HttpService")
+            local data = http:JSONDecode(raw)
+            local currentJob = game.JobId
+            local pick, low = nil, math.huge
+            for _, srv in ipairs(data.data or {}) do
+                local playing = tonumber(srv.playing)
+                if srv.id and srv.id ~= currentJob and playing and playing < low then
+                    pick = srv.id
+                    low = playing
+                end
+            end
+            if not pick then
+                S.status = "Server hop: no server found"
+                return
+            end
+            S.status = string.format("Server hop: %d players...", low)
+            game:GetService("TeleportService"):TeleportToPlaceInstance(placeId, pick, LocalPlayer)
+        end)
+        if not ok then S.status = "Server hop failed: " .. tostring(err) end
+    end)
+end
+
+local antiKickHooked = false
+local function ensureAntiKickHook()
+    if antiKickHooked then return end
+    pcall(function()
+        if type(hookmetamethod) == "function" and type(getnamecallmethod) == "function" then
+            local old
+            old = hookmetamethod(game, "__namecall", function(self, ...)
+                local method = getnamecallmethod()
+                if S.antiKick and method == "Kick" and (self == LocalPlayer or self == Players) then
+                    return nil
+                end
+                return old(self, ...)
+            end)
+            antiKickHooked = true
+        end
+    end)
+    pcall(function()
+        if type(LocalPlayer.Kick) == "function" then
+            LocalPlayer.Kick = function() end
+        end
+    end)
 end
 
 local function startThreads()
@@ -2715,6 +3132,8 @@ local function startThreads()
                         quietInvoke("AddPoint", STAT_LIST[S.statIndex], amount)
                     end
                 end
+                if S.autoEquipMelee then ensureWeapon() end
+                hitboxTick()
                 espTick()
                 applyExtras()
                 autoKenTick()
@@ -2742,10 +3161,10 @@ local function startThreads()
     -- aimbot camera lock + swing
     S.aimConn = RunService.Heartbeat:Connect(function()
         if not S.running then return end
-        local okAim, errAim = pcall(aimbotTick)
-        if not okAim then warnThrottled("aimErr", tostring(errAim), 10) end
         local okAura, errAura = pcall(killAuraTick)
         if not okAura then warnThrottled("auraErr", tostring(errAura), 10) end
+        local okAim, errAim = pcall(aimbotTick)
+        if not okAim then warnThrottled("aimErr", tostring(errAim), 10) end
         local okKill, errKill = pcall(killPlayerTick)
         if not okKill then warnThrottled("killErr", tostring(errKill), 10) end
         local okCombo, errCombo = pcall(autoComboTick)
@@ -2758,6 +3177,13 @@ local function startThreads()
         if not okTime then warnThrottled("timeErr", tostring(errTime), 10) end
         local okEsc, errEsc = pcall(lowHpEscapeTick)
         if not okEsc then warnThrottled("escErr", tostring(errEsc), 10) end
+        local okStun, errStun = pcall(antiStunTick)
+        if not okStun then warnThrottled("stunErr", tostring(errStun), 10) end
+        pcall(antiFlingTick)
+        pcall(noCooldownTick)
+        pcall(autoDashTick)
+        pcall(autoRejoinDeathTick)
+        pcall(autoSkillPveTick)
         pcall(recordHistory)
     end)
 
@@ -2842,6 +3268,33 @@ end
 -- GUI
 -- ---------------------------------------------------------------------------
 
+local PREVIEW_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/preview.png"
+local previewAsset = ""
+pcall(function()
+    if type(getcustomasset) ~= "function" then return end
+    local path = "ryan_mods_preview.png"
+    local have = false
+    if type(isfile) == "function" then
+        local okF, exists = pcall(isfile, path)
+        have = okF and exists == true
+    end
+    if not have and type(writefile) == "function" then
+        local okH, body = pcall(function() return game:HttpGet(PREVIEW_URL) end)
+        if okH and type(body) == "string" and #body > 0 then
+            pcall(writefile, path, body)
+            have = true
+        end
+    end
+    if not have and type(isfile) == "function" then
+        local okF, exists = pcall(isfile, "preview.png")
+        if okF and exists == true then path = "preview.png"; have = true end
+    end
+    if have then
+        local okA, asset = pcall(getcustomasset, path)
+        if okA and type(asset) == "string" then previewAsset = asset end
+    end
+end)
+
 local function buildGui()
     local okHidden, hidden = pcall(function() return gethui and gethui() end)
     local parent = (okHidden and hidden) or LocalPlayer:WaitForChild("PlayerGui")
@@ -2918,9 +3371,12 @@ local function buildGui()
 
     local PANEL_W, PANEL_H = 338, 590
     local BASE_X, BASE_Y = 12, 42
+    local HEADER_H = 54
+    local TAB_H = 64
     local FOOTER_H = 110
-    local BODY_H = PANEL_H - 54 - FOOTER_H
-    local TRACK_TOP, TRACK_H = 60, BODY_H - 16
+    local BODY_H = PANEL_H - HEADER_H - TAB_H - FOOTER_H
+    local BODY_TOP = HEADER_H + TAB_H
+    local TRACK_TOP, TRACK_H = BODY_TOP + 6, BODY_H - 16
 
     local function viewportSize()
         local vp
@@ -2983,20 +3439,18 @@ local function buildGui()
         }),
     }, shimmer)
 
-    -- floating ghosts behind the rows
+    -- floating preview images behind the rows (preview.png)
     local function ghost(size, xOff, yPos, transparency)
-        return make("TextLabel", {
-            Name = "Ghost",
+        return make("ImageLabel", {
+            Name = "PreviewImage",
             Position = UDim2.new(1, xOff, 0, yPos),
             Size = UDim2.fromOffset(size, size),
             BackgroundTransparency = 1,
             BorderSizePixel = 0,
-            Text = "👻",
-            Font = FONT_DISPLAY,
-            TextSize = math.floor(size * 0.82),
-            TextTransparency = transparency,
-            TextXAlignment = Enum.TextXAlignment.Center,
-            TextYAlignment = Enum.TextYAlignment.Center,
+            Image = previewAsset,
+            ImageTransparency = transparency,
+            Visible = previewAsset ~= "",
+            ScaleType = Enum.ScaleType.Fit,
             ZIndex = 2,
         }, panel)
     end
@@ -3058,15 +3512,15 @@ local function buildGui()
         ZIndex = 4,
     }, header)
 
-    local heroGhost = make("TextLabel", {
-        Name = "HeroGhost",
-        Position = UDim2.new(1, -82, 0, 9),
-        Size = UDim2.fromOffset(34, 34),
+    local heroGhost = make("ImageLabel", {
+        Name = "HeroPreview",
+        Position = UDim2.new(1, -84, 0, 8),
+        Size = UDim2.fromOffset(38, 38),
         BackgroundTransparency = 1,
-        Text = "👻",
-        Font = FONT_DISPLAY,
-        TextSize = 26,
-        TextColor3 = C.text1,
+        BorderSizePixel = 0,
+        Image = previewAsset,
+        Visible = previewAsset ~= "",
+        ScaleType = Enum.ScaleType.Fit,
         ZIndex = 5,
     }, header)
 
@@ -3106,7 +3560,7 @@ local function buildGui()
     -- ------------------------------------------------------------------
     local body = make("ScrollingFrame", {
         Name = "Body",
-        Position = UDim2.fromOffset(0, 54),
+        Position = UDim2.fromOffset(0, BODY_TOP),
         Size = UDim2.new(1, 0, 0, BODY_H),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
@@ -3134,7 +3588,91 @@ local function buildGui()
     local ROW_H, ROW_GAP = 32, 4
     local suppressClickUntil = 0
     local swipeMoved = false
-    local showListOverlay, closeListOverlay, updateListOverlay
+    local showListOverlay, closeListOverlay, updateListOverlay, switchTab
+    local scrollTo
+    local contentH = 0
+    local pages = {}
+    local pageH = {}
+    local currentPage, currentTab = content, "farm"
+    local activeTab = "farm"
+
+    local function beginTab(id)
+        currentTab = id
+        local page = pages[id]
+        if not page then
+            page = make("Frame", {
+                Name = "Page_" .. id,
+                Position = UDim2.fromOffset(0, 0),
+                Size = UDim2.new(1, 0, 0, 0),
+                BackgroundTransparency = 1,
+                BorderSizePixel = 0,
+                Visible = false,
+                ZIndex = 4,
+            }, content)
+            pages[id] = page
+        end
+        currentPage = page
+        cursor = 8
+    end
+
+    local function endTab()
+        pageH[currentTab] = cursor + 8
+        currentPage.Size = UDim2.new(1, 0, 0, pageH[currentTab])
+    end
+
+    -- Tab bar (4 x 2 grid, fixed below the header)
+    local TABS = {
+        { id = "farm", label = "FARM" },
+        { id = "quest", label = "QUEST" },
+        { id = "pvp", label = "PVP" },
+        { id = "esp", label = "ESP" },
+        { id = "tp", label = "TP" },
+        { id = "char", label = "CHAR" },
+        { id = "world", label = "WORLD" },
+        { id = "system", label = "SYS" },
+    }
+    local tabBar = make("Frame", {
+        Name = "TabBar",
+        Position = UDim2.fromOffset(0, HEADER_H),
+        Size = UDim2.new(1, 0, 0, TAB_H),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 4,
+    }, panel)
+    make("Frame", {
+        Position = UDim2.new(0, 0, 0, TAB_H - 1),
+        Size = UDim2.new(1, 0, 0, 1),
+        BackgroundColor3 = C.line2,
+        BorderSizePixel = 0,
+        ZIndex = 4,
+    }, tabBar)
+    local tabButtons = {}
+    for i, tab in ipairs(TABS) do
+        local col = (i - 1) % 4
+        local rowIdx = math.floor((i - 1) / 4)
+        local btn = make("TextButton", {
+            Name = "Tab_" .. tab.id,
+            Position = UDim2.fromOffset(12 + col * 79, 4 + rowIdx * 28),
+            Size = UDim2.fromOffset(75, 24),
+            BackgroundColor3 = C.rowOff,
+            BackgroundTransparency = 0.15,
+            BorderSizePixel = 0,
+            Text = tab.label,
+            Font = FONT_MONO,
+            TextSize = 9,
+            TextColor3 = C.text6,
+            AutoButtonColor = false,
+            ZIndex = 5,
+        }, tabBar)
+        round(btn, 3)
+        local st = stroke(btn, C.line2, 0.45, 1)
+        tabButtons[tab.id] = { button = btn, stroke = st }
+        btn.MouseButton1Click:Connect(function()
+            if clock() < suppressClickUntil then return end
+            if closeListOverlay then closeListOverlay() end
+            if switchTab then switchTab(tab.id) end
+        end)
+    end
 
     local function sectionTitle(text)
         local row = make("Frame", {
@@ -3143,7 +3681,7 @@ local function buildGui()
             BackgroundTransparency = 1,
             BorderSizePixel = 0,
             ZIndex = 4,
-        }, content)
+        }, currentPage)
         make("TextLabel", {
             Position = UDim2.fromOffset(0, 0),
             Size = UDim2.new(0, 150, 1, 0),
@@ -3195,7 +3733,7 @@ local function buildGui()
             Text = "",
             AutoButtonColor = false,
             ZIndex = 4,
-        }, content)
+        }, currentPage)
         round(row, 3)
         local rowStroke = stroke(row, C.line2, 0.35, 1)
 
@@ -3289,7 +3827,7 @@ local function buildGui()
             Text = "",
             AutoButtonColor = false,
             ZIndex = 4,
-        }, content)
+        }, currentPage)
         round(row, 3)
         local rowStroke = stroke(row, C.line2, 0.35, 1)
         local bar = make("Frame", {
@@ -3339,7 +3877,20 @@ local function buildGui()
     end
 
     -- FARM
+    beginTab("farm")
     sectionTitle("F A R M")
+    local factionRow, factionValue, _, factionBar = actionRow("factionMode", "Faction Mode (Auto/Pirate/Marine)", "AUTO  >", function(r, on)
+        if not on and rows.factionMode then rows.factionMode.bar.BackgroundTransparency = 1 end
+    end)
+    rows.factionMode = { button = factionRow, value = factionValue, bar = factionBar, isAction = true }
+    factionRow.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
+        local idx = 1
+        for i, v in ipairs(FACTIONS) do if v == S.factionMode then idx = i end end
+        S.factionMode = FACTIONS[idx % #FACTIONS + 1]
+        flash(factionRow)
+        refresh()
+    end)
     toggleRow("autoFarm", "Auto Farm Level")
     toggleRow("remoteM1", "Remote M1 (No Click)")
     toggleRow("autoChest", "Auto Chests (Farm Off)")
@@ -3347,10 +3898,11 @@ local function buildGui()
     toggleRow("autoScanKill", "Scan & Kill Living Enemies")
     toggleRow("autoBoss", "Auto Boss Farm")
     toggleRow("autoCollect", "Auto Collect Drops")
-    cursor = cursor + 3
+    endTab()
 
-    -- REQUEST
-    sectionTitle("R E Q U E S T")
+    -- QUEST
+    beginTab("quest")
+    sectionTitle("Q U E S T")
     toggleRow("remoteQuest", "Remote Quest Accept")
     local abandonRow, abandonValue, _, abandonBar = actionRow("abandonQuest", "Abandon Current Quest", "GO  >", function(r, on)
         if not on and rows.abandonQuest then rows.abandonQuest.bar.BackgroundTransparency = 1 end
@@ -3363,20 +3915,45 @@ local function buildGui()
         S.status = okA and ("Quest abandoned (" .. tostring(res) .. ")") or "Abandon failed"
         refresh()
     end)
-    cursor = cursor + 3
+    endTab()
 
     -- PVP
-    sectionTitle("P V P")
+    beginTab("pvp")
+    sectionTitle("C O M B A T")
+    toggleRow("superAttack", "Super Attack (Ultra Fast)")
     toggleRow("fastAttack", "Fast Attack (No Cooldown)")
     toggleRow("killAura", "Kill Aura (Nearby)")
     toggleRow("aimbotNpc", "Aimbot NPC (Lock + Hit)")
     toggleRow("aimbotPlayer", "Aimbot Player (Lock + Hit)")
     toggleRow("povAim", "POV Aim (First Person)")
     toggleRow("autoCombo", "Auto Combo Skills")
+    toggleRow("autoSkillPve", "Auto PvE Skills")
     toggleRow("autoKen", "Auto Ken (Observation)")
+    toggleRow("antiStun", "Anti Stun / Ragdoll")
+    toggleRow("antiFling", "Anti Fling")
+    toggleRow("noCooldown", "No Cooldown (Boost)")
+    toggleRow("autoDash", "Auto Dash (Near Enemy)")
     toggleRow("lowHpEscape", "Low HP Escape")
     toggleRow("antiKnockback", "Anti Knockback")
     toggleRow("bountyHunter", "Bounty Hunter Auto Target")
+    cursor = cursor + 3
+
+    sectionTitle("H I T B O X")
+    toggleRow("hitboxExpand", "Hitbox Expander")
+    local hbRow, hbValue, _, hbBar = actionRow("hitboxSize", "Hitbox Size", "35  >", function(r, on)
+        if not on and rows.hitboxSize then rows.hitboxSize.bar.BackgroundTransparency = 1 end
+    end)
+    rows.hitboxSize = { button = hbRow, value = hbValue, bar = hbBar, isAction = true }
+    hbRow.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
+        local cur = tonumber(S.hitboxSize) or 35
+        local idx = 1
+        for i, v in ipairs(HITBOX_SIZES) do if v == cur then idx = i end end
+        S.hitboxSize = HITBOX_SIZES[idx % #HITBOX_SIZES + 1]
+        flash(hbRow)
+        refresh()
+    end)
+    cursor = cursor + 3
 
     local killList = {}
     local killStopRow, killStopValue, _, killStopBar = actionRow("killStop", "Stop Kill Player", "NONE", function(r, on)
@@ -3398,26 +3975,28 @@ local function buildGui()
         flash(killOpenRow)
         showListOverlay("kill")
     end)
-    cursor = cursor + 3
+    endTab()
 
     -- ESP
+    beginTab("esp")
     sectionTitle("E S P")
     toggleRow("espFruit", "ESP Fruit")
     toggleRow("espPlayer", "ESP Player")
     toggleRow("espNpc", "ESP NPC / Enemy")
     toggleRow("espChest", "ESP Chest")
-    cursor = cursor + 3
+    endTab()
 
     -- TELEPORT
+    beginTab("tp")
     sectionTitle("T E L E P O R T")
     local tpPlayerRow, tpPlayerValue, _, tpPlayerBar = actionRow("tpPlayer", "Teleport Player (Nearest)", "GO  >", function(r, on)
-        if not on then rows.tpPlayer.bar.BackgroundTransparency = 1 end
+        if not on and rows.tpPlayer then rows.tpPlayer.bar.BackgroundTransparency = 1 end
     end)
     local tpNpcRow, tpNpcValue, _, tpNpcBar = actionRow("tpNpc", "Teleport NPC (Nearest)", "GO  >", function(r, on)
-        if not on then rows.tpNpc.bar.BackgroundTransparency = 1 end
+        if not on and rows.tpNpc then rows.tpNpc.bar.BackgroundTransparency = 1 end
     end)
     local tpFruitRow, tpFruitValue, _, tpFruitBar = actionRow("tpFruit", "Teleport Fruit (Nearest)", "GO  >", function(r, on)
-        if not on then rows.tpFruit.bar.BackgroundTransparency = 1 end
+        if not on and rows.tpFruit then rows.tpFruit.bar.BackgroundTransparency = 1 end
     end)
     rows.tpPlayer = { button = tpPlayerRow, value = tpPlayerValue, bar = tpPlayerBar, isAction = true }
     rows.tpNpc = { button = tpNpcRow, value = tpNpcValue, bar = tpNpcBar, isAction = true }
@@ -3448,9 +4027,21 @@ local function buildGui()
         flash(tpListRow)
         showListOverlay("tele")
     end)
-    cursor = cursor + 3
+    local islandRow, islandValue, _, islandBar = actionRow("tpIsland", "Teleport Island (List)", "OPEN  >", function(r, on)
+        if not on and rows.tpIsland then rows.tpIsland.bar.BackgroundTransparency = 1 end
+    end)
+    rows.tpIsland = { button = islandRow, value = islandValue, bar = islandBar, isAction = true }
+    islandRow.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
+        flash(islandRow)
+        S.teleMode = "island"
+        showListOverlay("tele")
+    end)
+    toggleRow("instantTp", "Instant Teleport")
+    endTab()
 
     -- CHARACTER
+    beginTab("char")
     sectionTitle("C H A R A C T E R")
     toggleRow("autoStats", "Auto Stats")
     local statRow, statValue, statLbl, statBar, statStroke = actionRow("stat", "Stat Allocation", "MELEE  >", function(r, on)
@@ -3502,12 +4093,28 @@ local function buildGui()
         flash(flyDownRow)
         refresh()
     end)
+    toggleRow("highJump", "High Jump")
+    local jumpRow, jumpValue, _, jumpBar = actionRow("jumpPower", "Jump Power", "100  >", function(r, on)
+        if not on and rows.jumpPower then rows.jumpPower.bar.BackgroundTransparency = 1 end
+    end)
+    rows.jumpPower = { button = jumpRow, value = jumpValue, bar = jumpBar, isAction = true }
+    jumpRow.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
+        local cur = tonumber(S.jumpPower) or 100
+        local idx = 1
+        for i, v in ipairs(JUMP_POWERS) do if v == cur then idx = i end end
+        S.jumpPower = JUMP_POWERS[idx % #JUMP_POWERS + 1]
+        flash(jumpRow)
+        refresh()
+    end)
     toggleRow("invisible", "Invisibility (Ghost)")
     toggleRow("autoHaki", "Auto Haki (Buso)")
     toggleRow("autoSpawn", "Auto Set Spawn")
-    cursor = cursor + 3
+    toggleRow("autoEquipMelee", "Auto Equip Melee")
+    endTab()
 
     -- WORLD
+    beginTab("world")
     sectionTitle("W O R L D")
     toggleRow("fullbright", "Fullbright")
     toggleRow("noFog", "No Fog")
@@ -3525,12 +4132,15 @@ local function buildGui()
         flash(rewindRow)
         rewindAction()
     end)
-    cursor = cursor + 3
+    endTab()
 
     -- SYSTEM
+    beginTab("system")
     sectionTitle("S Y S T E M")
     toggleRow("stealth", "Stealth / Anti-Scan")
     toggleRow("antiAfk", "Anti AFK")
+    toggleRow("antiKick", "Anti Kick")
+    toggleRow("autoRejoinDeath", "Auto Rejoin on Death")
     local rejoinRow, rejoinValue, _, rejoinBar = actionRow("rejoin", "Rejoin Server", "GO  >", function(r, on)
         if not on and rows.rejoin then rows.rejoin.bar.BackgroundTransparency = 1 end
     end)
@@ -3543,7 +4153,16 @@ local function buildGui()
             game:GetService("TeleportService"):Teleport(game.PlaceId, LocalPlayer)
         end)
     end)
-    cursor = cursor + 2
+    local hopRow, hopValue, _, hopBar = actionRow("serverHop", "Server Hop (Low Pop)", "GO  >", function(r, on)
+        if not on and rows.serverHop then rows.serverHop.bar.BackgroundTransparency = 1 end
+    end)
+    rows.serverHop = { button = hopRow, value = hopValue, bar = hopBar, isAction = true }
+    hopRow.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
+        flash(hopRow)
+        serverHop()
+    end)
+    endTab()
 
     -- ------------------------------------------------------------------
     -- Shared popup list box (Teleport targets / Kill Player targets)
@@ -3741,7 +4360,7 @@ local function buildGui()
     end
     listNextBtn.MouseButton1Click:Connect(function()
         if clock() < suppressClickUntil then return end
-        local order = { "player", "npc", "fruit" }
+        local order = { "player", "npc", "fruit", "island" }
         local idx = 1
         for i, v in ipairs(order) do if v == S.teleMode then idx = i end end
         S.teleMode = order[idx % #order + 1]
@@ -3762,9 +4381,28 @@ local function buildGui()
         closeListOverlay()
     end)
 
-    local contentH = cursor + 10
-    content.Size = UDim2.new(1, 0, 0, contentH)
-    body.CanvasSize = UDim2.new(0, 0, 0, contentH)
+    local function applyPageHeight()
+        contentH = pageH[activeTab] or 0
+        content.Size = UDim2.new(1, 0, 0, contentH)
+        body.CanvasSize = UDim2.new(0, 0, 0, contentH)
+    end
+
+    switchTab = function(id)
+        if not pages[id] then return end
+        activeTab = id
+        for pid, page in pairs(pages) do page.Visible = (pid == id) end
+        for pid, info in pairs(tabButtons) do
+            local on = pid == id
+            info.button.BackgroundColor3 = on and C.rowOn or C.rowOff
+            info.button.BackgroundTransparency = on and 0.02 or 0.15
+            info.button.TextColor3 = on and C.accent or C.text6
+            info.stroke.Color = on and C.accent or C.line2
+            info.stroke.Transparency = on and 0.35 or 0.45
+        end
+        applyPageHeight()
+        if scrollTo then scrollTo(0) end
+    end
+    applyPageHeight()
 
     -- custom scrollbar thumb
     local scrollThumb = make("Frame", {
@@ -3909,6 +4547,15 @@ local function buildGui()
         if rows.speed then
             rows.speed.value.Text = tostring(S.speed) .. "  >"
         end
+        if rows.factionMode then
+            rows.factionMode.value.Text = string.upper(tostring(S.factionMode or "auto")) .. "  >"
+        end
+        if rows.hitboxSize then
+            rows.hitboxSize.value.Text = tostring(S.hitboxSize or 35) .. "  >"
+        end
+        if rows.jumpPower then
+            rows.jumpPower.value.Text = tostring(S.jumpPower or 100) .. "  >"
+        end
         if rows.killStop then
             if S.killTargetName then
                 local nm = tostring(S.killTargetName)
@@ -3920,7 +4567,7 @@ local function buildGui()
                 rows.killStop.value.TextColor3 = C.text8
             end
         end
-        for _, name in ipairs({ "tpPlayer", "tpNpc", "tpFruit", "tpList", "speed", "abandonQuest", "killStop", "killOpen", "rewind", "rejoin", "flyUp", "flyDown" }) do
+        for _, name in ipairs({ "tpPlayer", "tpNpc", "tpFruit", "tpList", "tpIsland", "speed", "abandonQuest", "killStop", "killOpen", "rewind", "rejoin", "flyUp", "flyDown", "factionMode", "hitboxSize", "jumpPower", "serverHop" }) do
             local info = rows[name]
             if info and info.button then
                 if not info.hovered then
@@ -3945,10 +4592,10 @@ local function buildGui()
     end
 
     -- ------------------------------------------------------------------
-    -- Floating ghost launcher (drag + tap to open)
+    -- Floating preview launcher (drag + tap to open)
     -- ------------------------------------------------------------------
     local iconBtn = make("TextButton", {
-        Name = "GhostIcon",
+        Name = "RyanIcon",
         Position = UDim2.new(1, -74, 0.32, 0),
         Size = UDim2.fromOffset(54, 54),
         BackgroundColor3 = C.surface4,
@@ -3979,17 +4626,30 @@ local function buildGui()
         TextXAlignment = Enum.TextXAlignment.Left,
         ZIndex = 33,
     }, iconBtn)
-    local iconGhost = make("TextLabel", {
-        Name = "Ghost",
-        Position = UDim2.fromOffset(0, 2),
-        Size = UDim2.fromOffset(54, 50),
+    local iconGhost = make("ImageLabel", {
+        Name = "IconPreview",
+        Position = UDim2.fromOffset(5, 4),
+        Size = UDim2.fromOffset(44, 42),
         BackgroundTransparency = 1,
-        Text = "👻",
-        Font = FONT_DISPLAY,
-        TextSize = 29,
-        TextColor3 = C.text1,
+        BorderSizePixel = 0,
+        Image = previewAsset,
+        ImageTransparency = 0,
+        Visible = previewAsset ~= "",
+        ScaleType = Enum.ScaleType.Fit,
         ZIndex = 32,
     }, iconBtn)
+    if previewAsset == "" then
+        make("TextLabel", {
+            Position = UDim2.fromOffset(0, 6),
+            Size = UDim2.fromOffset(54, 34),
+            BackgroundTransparency = 1,
+            Text = ">_",
+            Font = FONT_DISPLAY,
+            TextSize = 20,
+            TextColor3 = C.text1,
+            ZIndex = 32,
+        }, iconBtn)
+    end
     make("TextLabel", {
         Position = UDim2.new(0, 0, 1, -11),
         Size = UDim2.new(1, 0, 0, 10),
@@ -4076,7 +4736,7 @@ local function buildGui()
         end
     end)
 
-    local function scrollTo(y)
+    scrollTo = function(y)
         local winY = BODY_H
         pcall(function()
             local w = body.AbsoluteWindowSize
@@ -4086,6 +4746,7 @@ local function buildGui()
         local cy = math.clamp(y, 0, maxScroll)
         body.CanvasPosition = Vector2.new(0, cy)
     end
+    switchTab("farm")
 
     local function scrollBy(delta)
         scrollTo(body.CanvasPosition.Y + delta)
@@ -4179,7 +4840,7 @@ local function buildGui()
         local phase = (now % period) / period
         shimmer.Position = UDim2.new(0, -140 + phase * (PANEL_W + 180), 0, 0)
 
-        -- ghosts float and tilt
+        -- preview images float and tilt
         ghostA.Position = UDim2.new(1, -68 + math.sin(now * 0.9) * 5, 0, 92 + math.sin(now * 1.4) * 8)
         ghostA.Rotation = math.sin(now * 0.8) * 9
         ghostB.Position = UDim2.new(1, -128 + math.sin(now * 1.1 + 1.7) * 6, 0, 264 + math.sin(now * 1.6 + 0.5) * 7)
@@ -4189,8 +4850,8 @@ local function buildGui()
         heroGhost.Position = UDim2.new(1, -82, 0, 9 + math.sin(now * 2.2) * 3)
         heroGhost.Rotation = math.sin(now * 1.7) * 10
 
-        -- ghost launcher bob + pulse
-        iconGhost.Position = UDim2.fromOffset(0, 2 + math.sin(now * 2.4) * 2)
+        -- preview launcher bob + pulse
+        iconGhost.Position = UDim2.fromOffset(5, 4 + math.sin(now * 2.4) * 1.5)
         iconGhost.Rotation = math.sin(now * 1.8) * 7
         iconStroke.Transparency = 0.42 + math.sin(now * 2.6) * 0.2
         iconBtn.BackgroundTransparency = 0.04 + math.sin(now * 1.5) * 0.03
@@ -4232,8 +4893,8 @@ local function buildGui()
             local aimTxt = aim.target and ("  AIM:" .. tostring(aim.target.Name)) or ""
             local killTxt = S.killTargetName and ("  KILL:" .. tostring(S.killTargetName)) or ""
             statusLabel.Text = string.format(
-                ">_ SEA %d // LV %s // QUEST %s%s%s\n%s",
-                S.sea, tostring(S.level ~= 0 and S.level or "?"), tostring(S.lastQuestResult), aimTxt, killTxt, tostring(S.status)
+                ">_ SEA %d // %s // LV %s // QUEST %s%s%s\n%s",
+                S.sea, string.upper(tostring(currentFaction() or "?")), tostring(S.level ~= 0 and S.level or "?"), tostring(S.lastQuestResult), aimTxt, killTxt, tostring(S.status)
             )
         end
     end)
@@ -4250,6 +4911,18 @@ local function buildGui()
         S.espNpc = false
         S.espChest = false
         S.fastAttack = false
+        S.superAttack = false
+        S.hitboxExpand = false
+        S.autoEquipMelee = false
+        S.autoSkillPve = false
+        S.antiStun = false
+        S.antiFling = false
+        S.noCooldown = false
+        S.highJump = false
+        S.instantTp = false
+        S.antiKick = false
+        S.autoDash = false
+        S.autoRejoinDeath = false
         S.killAura = false
         S.povAim = false
         S.autoScanKill = false
@@ -4282,6 +4955,7 @@ local function buildGui()
         pcall(function() restoreTimeStop() end)
         pcall(function() cleanupEsp() end)
         pcall(function() restorePov() end)
+        pcall(function() restoreHitboxes() end)
         pcall(function() applyExtras() end)
         pcall(function() noclip(false) end)
         pcall(function() if S.stealthHook then S.stealthHook = nil end end)
