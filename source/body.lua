@@ -2418,6 +2418,9 @@ local function buildGui()
     local rows = {}
     local cursor = 8
     local ROW_H, ROW_GAP = 32, 4
+    local suppressClickUntil = 0
+    local swipeMoved = false
+    local showListOverlay, closeListOverlay, updateListOverlay
 
     local function sectionTitle(text)
         local row = make("Frame", {
@@ -2546,6 +2549,7 @@ local function buildGui()
             refresh()
         end)
         row.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
             S[key] = not S[key]
             if key == "autoSpawn" and not S[key] then S.spawnDone = false end
             if key == "autoFarm" then
@@ -2639,6 +2643,7 @@ local function buildGui()
     end)
     rows.abandonQuest = { button = abandonRow, value = abandonValue, bar = abandonBar, isAction = true }
     abandonRow.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
         flash(abandonRow)
         local okA, res = quietInvoke("AbandonQuest")
         S.status = okA and ("Quest abandoned (" .. tostring(res) .. ")") or "Abandon failed"
@@ -2665,25 +2670,20 @@ local function buildGui()
     end)
     rows.killStop = { button = killStopRow, value = killStopValue, bar = killStopBar, isAction = true }
     killStopRow.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
         stopKillPlayer("Kill Player stopped")
         flash(killStopRow)
         refresh()
     end)
-    for i = 1, 8 do
-        local kRow, kValue, kLbl, kBar = actionRow("killP" .. i, "Kill Player " .. i, "—", function(r, on)
-            if not on and rows["killP" .. i] then rows["killP" .. i].bar.BackgroundTransparency = 1 end
-        end)
-        rows["killP" .. i] = { button = kRow, value = kValue, lbl = kLbl, bar = kBar, isAction = true, slot = i }
-        kRow.MouseButton1Click:Connect(function()
-            local entry = killList[i]
-            if not entry then
-                S.status = "Kill Player: slot empty"
-                return
-            end
-            if startKillPlayer(entry.player) then flash(kRow) end
-            refresh()
-        end)
-    end
+    local killOpenRow, killOpenValue, _, killOpenBar = actionRow("killOpen", "Kill Player (Select Target)", "OPEN  >", function(r, on)
+        if not on and rows.killOpen then rows.killOpen.bar.BackgroundTransparency = 1 end
+    end)
+    rows.killOpen = { button = killOpenRow, value = killOpenValue, bar = killOpenBar, isAction = true }
+    killOpenRow.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
+        flash(killOpenRow)
+        showListOverlay("kill")
+    end)
     cursor = cursor + 3
 
     -- ESP
@@ -2709,57 +2709,31 @@ local function buildGui()
     rows.tpNpc = { button = tpNpcRow, value = tpNpcValue, bar = tpNpcBar, isAction = true }
     rows.tpFruit = { button = tpFruitRow, value = tpFruitValue, bar = tpFruitBar, isAction = true }
     tpPlayerRow.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
         flash(tpPlayerRow); rows.tpPlayer.bar.BackgroundTransparency = 0
         teleportAction("player")
     end)
     tpNpcRow.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
         flash(tpNpcRow); rows.tpNpc.bar.BackgroundTransparency = 0
         teleportAction("npc")
     end)
     tpFruitRow.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
         flash(tpFruitRow); rows.tpFruit.bar.BackgroundTransparency = 0
         teleportAction("fruit")
     end)
 
     local teleList = {}
-    local teleModeNames = { player = "PLAYER", npc = "NPC", fruit = "FRUIT" }
-    local tpModeRow, tpModeValue, _, tpModeBar = actionRow("tpMode", "Target List Type", "PLAYER  >", function(r, on)
-        if not on and rows.tpMode then rows.tpMode.bar.BackgroundTransparency = 1 end
+    local tpListRow, tpListValue, _, tpListBar = actionRow("tpList", "Teleport Target List", "OPEN  >", function(r, on)
+        if not on and rows.tpList then rows.tpList.bar.BackgroundTransparency = 1 end
     end)
-    rows.tpMode = { button = tpModeRow, value = tpModeValue, bar = tpModeBar, isAction = true }
-    tpModeRow.MouseButton1Click:Connect(function()
-        local order = { "player", "npc", "fruit" }
-        local idx = 1
-        for i, v in ipairs(order) do if v == S.teleMode then idx = i end end
-        S.teleMode = order[idx % #order + 1]
-        teleList = collectTeleTargets(S.teleMode)
-        flash(tpModeRow)
-        refresh()
+    rows.tpList = { button = tpListRow, value = tpListValue, bar = tpListBar, isAction = true }
+    tpListRow.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
+        flash(tpListRow)
+        showListOverlay("tele")
     end)
-    local tpRefreshRow, tpRefreshValue, _, tpRefreshBar = actionRow("tpRefresh", "Refresh Target List", "REFRESH  >", function(r, on)
-        if not on and rows.tpRefresh then rows.tpRefresh.bar.BackgroundTransparency = 1 end
-    end)
-    rows.tpRefresh = { button = tpRefreshRow, value = tpRefreshValue, bar = tpRefreshBar, isAction = true }
-    tpRefreshRow.MouseButton1Click:Connect(function()
-        teleList = collectTeleTargets(S.teleMode)
-        flash(tpRefreshRow)
-        refresh()
-    end)
-    for i = 1, 8 do
-        local listRow, listValue, _, listBar = actionRow("tpTarget" .. i, "Target " .. i, "—", function(r, on)
-            if not on and rows["tpTarget" .. i] then rows["tpTarget" .. i].bar.BackgroundTransparency = 1 end
-        end)
-        rows["tpTarget" .. i] = { button = listRow, value = listValue, bar = listBar, isAction = true, slot = i }
-        listRow.MouseButton1Click:Connect(function()
-            local entry = teleList[i]
-            if not entry then
-                S.status = "Teleport list: slot empty"
-                return
-            end
-            flash(listRow)
-            teleportToEntry(entry)
-        end)
-    end
     cursor = cursor + 3
 
     -- CHARACTER
@@ -2769,6 +2743,7 @@ local function buildGui()
         if not on then rows.stat.bar.BackgroundTransparency = S.autoStats and 0 or 1 end
     end)
     statRow.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
         S.statIndex = (S.statIndex % #STAT_LIST) + 1
         flash(statRow)
         refresh()
@@ -2781,6 +2756,7 @@ local function buildGui()
     end)
     rows.speed = { button = speedRow, value = speedValue, bar = speedBar, isAction = true }
     speedRow.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
         S.speedIndex = (S.speedIndex % #SPEED_LIST) + 1
         S.speed = SPEED_LIST[S.speedIndex]
         flash(speedRow)
@@ -2793,6 +2769,7 @@ local function buildGui()
     end)
     rows.flyUp = { button = flyUpRow, value = flyUpValue, bar = flyUpBar, isAction = true }
     flyUpRow.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
         S.fly = true
         S.flyVertical = 1
         S.flyVerticalAt = clock()
@@ -2804,6 +2781,7 @@ local function buildGui()
     end)
     rows.flyDown = { button = flyDownRow, value = flyDownValue, bar = flyDownBar, isAction = true }
     flyDownRow.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
         S.fly = true
         S.flyVertical = -1
         S.flyVerticalAt = clock()
@@ -2829,6 +2807,7 @@ local function buildGui()
     end)
     rows.rewind = { button = rewindRow, value = rewindValue, bar = rewindBar, isAction = true }
     rewindRow.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
         flash(rewindRow)
         rewindAction()
     end)
@@ -2843,6 +2822,7 @@ local function buildGui()
     end)
     rows.rejoin = { button = rejoinRow, value = rejoinValue, bar = rejoinBar, isAction = true }
     rejoinRow.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
         flash(rejoinRow)
         S.status = "Rejoining server..."
         pcall(function()
@@ -2850,6 +2830,223 @@ local function buildGui()
         end)
     end)
     cursor = cursor + 2
+
+    -- ------------------------------------------------------------------
+    -- Shared popup list box (Teleport targets / Kill Player targets)
+    -- ------------------------------------------------------------------
+    local listMode = nil
+    local listOverlay = make("Frame", {
+        Name = "TargetListOverlay",
+        Position = UDim2.fromOffset(10, 84),
+        Size = UDim2.fromOffset(PANEL_W - 20, 366),
+        BackgroundColor3 = C.surface1,
+        BackgroundTransparency = 0.02,
+        BorderSizePixel = 0,
+        Active = true,
+        Visible = false,
+        ZIndex = 60,
+    }, panel)
+    round(listOverlay, 5)
+    stroke(listOverlay, C.accent, 0.45, 1.2)
+    local listTitle = make("TextLabel", {
+        Position = UDim2.fromOffset(12, 8),
+        Size = UDim2.new(1, -140, 0, 22),
+        BackgroundTransparency = 1,
+        Text = "TARGET LIST",
+        Font = FONT_MONO,
+        TextSize = 11,
+        TextColor3 = C.text1,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 63,
+    }, listOverlay)
+    local listSub = make("TextLabel", {
+        Position = UDim2.fromOffset(12, 27),
+        Size = UDim2.new(1, -24, 0, 13),
+        BackgroundTransparency = 1,
+        Text = "Tap a target to select",
+        Font = FONT_MONO,
+        TextSize = 8,
+        TextColor3 = C.text6,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 63,
+    }, listOverlay)
+    local listNextBtn = make("TextButton", {
+        Position = UDim2.new(1, -96, 0, 8),
+        Size = UDim2.fromOffset(44, 24),
+        BackgroundColor3 = C.rowOff,
+        BorderSizePixel = 0,
+        Text = "TYPE",
+        Font = FONT_MONO,
+        TextSize = 8,
+        TextColor3 = C.text3,
+        AutoButtonColor = false,
+        ZIndex = 64,
+    }, listOverlay)
+    round(listNextBtn, 3)
+    stroke(listNextBtn, C.line2, 0.35, 1)
+    local listCloseBtn = make("TextButton", {
+        Position = UDim2.new(1, -46, 0, 8),
+        Size = UDim2.fromOffset(36, 24),
+        BackgroundColor3 = C.rowOff,
+        BorderSizePixel = 0,
+        Text = "X",
+        Font = FONT_MONO,
+        TextSize = 10,
+        TextColor3 = C.badText,
+        AutoButtonColor = false,
+        ZIndex = 64,
+    }, listOverlay)
+    round(listCloseBtn, 3)
+    stroke(listCloseBtn, C.line2, 0.35, 1)
+
+    local listEntries = {}
+    for i = 1, 8 do
+        local btn = make("TextButton", {
+            Name = "ListEntry" .. i,
+            Position = UDim2.fromOffset(10, 46 + (i - 1) * 35),
+            Size = UDim2.new(1, -20, 0, 30),
+            BackgroundColor3 = C.rowOff,
+            BackgroundTransparency = 0.05,
+            BorderSizePixel = 0,
+            Text = "",
+            AutoButtonColor = false,
+            ZIndex = 62,
+        }, listOverlay)
+        round(btn, 3)
+        stroke(btn, C.line2, 0.45, 1)
+        local lbl = make("TextLabel", {
+            Position = UDim2.fromOffset(10, 0),
+            Size = UDim2.new(1, -20, 1, 0),
+            BackgroundTransparency = 1,
+            Text = "—",
+            Font = FONT_DISPLAY,
+            TextSize = 11,
+            TextColor3 = C.text3,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            ZIndex = 63,
+        }, btn)
+        listEntries[i] = { button = btn, lbl = lbl }
+    end
+    local listRefreshBtn = make("TextButton", {
+        Position = UDim2.fromOffset(10, 330),
+        Size = UDim2.new(1, -20, 0, 26),
+        BackgroundColor3 = C.rowHover,
+        BorderSizePixel = 0,
+        Text = "REFRESH LIST",
+        Font = FONT_MONO,
+        TextSize = 9,
+        TextColor3 = C.text1,
+        AutoButtonColor = false,
+        ZIndex = 63,
+    }, listOverlay)
+    round(listRefreshBtn, 3)
+    stroke(listRefreshBtn, C.line2, 0.3, 1)
+
+    local function trimName(name, maxLen)
+        local nm = tostring(name or "?")
+        if #nm > maxLen then nm = string.sub(nm, 1, maxLen - 1) .. "…" end
+        return nm
+    end
+
+    updateListOverlay = function()
+        if not listMode then return end
+        if listMode == "kill" then
+            listTitle.Text = "KILL PLAYER LIST"
+            listSub.Text = "Tap a player to teleport + attack continuously"
+            listNextBtn.Visible = false
+            for i = 1, 8 do
+                local entry = listEntries[i]
+                local row = killList[i]
+                if row then
+                    entry.lbl.Text = string.format("%s  HP %d  [%dm]", trimName(row.name, 14), math.floor(row.hp), math.floor(row.dist or 0))
+                    entry.lbl.TextColor3 = C.text1
+                    entry.button.BackgroundTransparency = 0.05
+                else
+                    entry.lbl.Text = "—"
+                    entry.lbl.TextColor3 = C.text8
+                    entry.button.BackgroundTransparency = 0.35
+                end
+            end
+        else
+            listTitle.Text = string.upper(S.teleMode) .. " TELEPORT LIST"
+            listSub.Text = "Tap a target to teleport"
+            listNextBtn.Visible = true
+            for i = 1, 8 do
+                local entry = listEntries[i]
+                local row = teleList[i]
+                if row then
+                    entry.lbl.Text = string.format("%s  [%dm]", trimName(row.name, 20), math.floor(row.dist or 0))
+                    entry.lbl.TextColor3 = C.text1
+                    entry.button.BackgroundTransparency = 0.05
+                else
+                    entry.lbl.Text = "—"
+                    entry.lbl.TextColor3 = C.text8
+                    entry.button.BackgroundTransparency = 0.35
+                end
+            end
+        end
+    end
+
+    closeListOverlay = function()
+        listMode = nil
+        listOverlay.Visible = false
+    end
+
+    showListOverlay = function(mode)
+        listMode = mode
+        if mode == "kill" then
+            killList = collectKillPlayers()
+        else
+            teleList = collectTeleTargets(S.teleMode)
+        end
+        updateListOverlay()
+        listOverlay.Visible = true
+    end
+
+    for i = 1, 8 do
+        local btn = listEntries[i].button
+        btn.MouseEnter:Connect(function()
+            TweenService:Create(btn, TweenInfo.new(0.12), { BackgroundColor3 = C.rowHover, BackgroundTransparency = 0.02 }):Play()
+        end)
+        btn.MouseLeave:Connect(function()
+            TweenService:Create(btn, TweenInfo.new(0.12), { BackgroundColor3 = C.rowOff, BackgroundTransparency = 0.05 }):Play()
+        end)
+        btn.MouseButton1Click:Connect(function()
+            if clock() < suppressClickUntil then return end
+            if listMode == "kill" then
+                local entry = killList[i]
+                if not entry then S.status = "Kill Player: slot empty"; return end
+                if startKillPlayer(entry.player) then closeListOverlay() end
+            elseif listMode == "tele" then
+                local entry = teleList[i]
+                if not entry then S.status = "Teleport list: slot empty"; return end
+                closeListOverlay()
+                teleportToEntry(entry)
+            end
+        end)
+    end
+    listNextBtn.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
+        local order = { "player", "npc", "fruit" }
+        local idx = 1
+        for i, v in ipairs(order) do if v == S.teleMode then idx = i end end
+        S.teleMode = order[idx % #order + 1]
+        teleList = collectTeleTargets(S.teleMode)
+        updateListOverlay()
+    end)
+    listRefreshBtn.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
+        if listMode == "kill" then
+            killList = collectKillPlayers()
+        else
+            teleList = collectTeleTargets(S.teleMode)
+        end
+        updateListOverlay()
+    end)
+    listCloseBtn.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
+        closeListOverlay()
+    end)
 
     local contentH = cursor + 10
     content.Size = UDim2.new(1, 0, 0, contentH)
@@ -3009,27 +3206,7 @@ local function buildGui()
                 rows.killStop.value.TextColor3 = C.text8
             end
         end
-        if rows.tpMode then
-            rows.tpMode.value.Text = string.upper(teleModeNames[S.teleMode] or "PLAYER") .. "  >"
-        end
-        for i = 1, 8 do
-            local info = rows["tpTarget" .. i]
-            if info then
-                local entry = teleList[i]
-                if entry then
-                    local nm = tostring(entry.name or "?")
-                    if #nm > 16 then nm = string.sub(nm, 1, 15) .. "…" end
-                    info.value.Text = nm
-                    info.value.TextColor3 = C.text1
-                    info.button.BackgroundTransparency = 0.1
-                else
-                    info.value.Text = "—"
-                    info.value.TextColor3 = C.text8
-                    info.button.BackgroundTransparency = 0.35
-                end
-            end
-        end
-        for _, name in ipairs({ "tpPlayer", "tpNpc", "tpFruit", "tpMode", "tpRefresh", "speed", "abandonQuest", "killStop", "rewind", "rejoin", "flyUp", "flyDown" }) do
+        for _, name in ipairs({ "tpPlayer", "tpNpc", "tpFruit", "tpList", "speed", "abandonQuest", "killStop", "killOpen", "rewind", "rejoin", "flyUp", "flyDown" }) do
             local info = rows[name]
             if info and info.button then
                 if not info.hovered then
@@ -3040,72 +3217,18 @@ local function buildGui()
                 end
             end
         end
+        if listMode then updateListOverlay() end
     end
     refresh()
 
-    local function updateTeleListUI()
-        for i = 1, 8 do
-            local info = rows["tpTarget" .. i]
-            if info then
-                local entry = teleList[i]
-                if entry then
-                    local nm = tostring(entry.name or "?")
-                    if #nm > 16 then nm = string.sub(nm, 1, 15) .. "…" end
-                    info.value.Text = nm
-                    info.value.TextColor3 = C.text1
-                    info.button.BackgroundTransparency = 0.1
-                else
-                    info.value.Text = "—"
-                    info.value.TextColor3 = C.text8
-                    info.button.BackgroundTransparency = 0.35
-                end
-            end
-        end
-    end
     local function refreshTeleList()
         teleList = collectTeleTargets(S.teleMode)
-        updateTeleListUI()
-    end
-
-    local function updateKillListUI()
-        for i = 1, 8 do
-            local info = rows["killP" .. i]
-            if info then
-                local entry = killList[i]
-                if entry then
-                    local nm = tostring(entry.name or "?")
-                    if #nm > 12 then nm = string.sub(nm, 1, 11) .. "…" end
-                    info.value.Text = nm .. " " .. tostring(math.floor(entry.hp)) .. "hp"
-                    info.value.TextColor3 = C.text1
-                    info.button.BackgroundTransparency = 0.1
-                    if info.lbl then
-                        info.lbl.Text = "KILL #" .. i
-                        info.lbl.TextColor3 = C.text3
-                    end
-                else
-                    info.value.Text = "—"
-                    info.value.TextColor3 = C.text8
-                    info.button.BackgroundTransparency = 0.35
-                end
-            end
-        end
-        if rows.killStop then
-            if S.killTargetName then
-                local nm = tostring(S.killTargetName)
-                if #nm > 12 then nm = string.sub(nm, 1, 11) .. "…" end
-                rows.killStop.value.Text = "STOP " .. nm
-                rows.killStop.value.TextColor3 = C.badText
-            else
-                rows.killStop.value.Text = "NONE"
-                rows.killStop.value.TextColor3 = C.text8
-            end
-        end
+        if listMode == "tele" then updateListOverlay() end
     end
     local function refreshKillList()
         killList = collectKillPlayers()
-        updateKillListUI()
+        if listMode == "kill" then updateListOverlay() end
     end
-    refreshKillList()
 
     -- ------------------------------------------------------------------
     -- Floating ghost launcher (drag + tap to open)
@@ -3170,6 +3293,7 @@ local function buildGui()
     local function showPanel()
         if panelOpen then return end
         panelOpen = true
+        iconBtn.Visible = false
         panel.Visible = true
         panel.Position = UDim2.new(0, BASE_X - PANEL_W - 10, 0, BASE_Y)
         glow.Visible = true
@@ -3181,6 +3305,8 @@ local function buildGui()
     local function hidePanel()
         if not panelOpen then return end
         panelOpen = false
+        if closeListOverlay then closeListOverlay() end
+        iconBtn.Visible = true
         local tween = TweenService:Create(panel, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
             Position = UDim2.new(0, BASE_X - PANEL_W - 10, 0, BASE_Y),
         })
@@ -3204,7 +3330,7 @@ local function buildGui()
     local iconInput, iconMoved, iconStartUser, iconStartPos = nil, false, nil, nil
 
     header.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
             dragging = true
             dragStart = input.Position
             startPos = panel.Position
@@ -3251,7 +3377,7 @@ local function buildGui()
         scrollTo(body.CanvasPosition.Y + delta)
     end
 
-    local swipeInput, swipeStartY, swipeStartCanvas = nil, 0, 0
+    local swipeInput, swipeStartY, swipeStartX, swipeStartCanvas = nil, 0, 0, 0
     local function touchInBody(pos)
         local ok, ap, as = pcall(function() return body.AbsolutePosition, body.AbsoluteSize end)
         if not ok or not ap or not as then return false end
@@ -3259,20 +3385,25 @@ local function buildGui()
         return pos.X >= ap.X and pos.X <= ap.X + as.X and pos.Y >= ap.Y and pos.Y <= ap.Y + as.Y
     end
     local swipeBegan = UserInputService.InputBegan:Connect(function(input, gpe)
-        if not panelOpen then return end
+        if not panelOpen or listMode then return end
         if input.UserInputType == Enum.UserInputType.Touch and touchInBody(input.Position) then
             swipeInput = input
             swipeStartY = input.Position.Y
+            swipeStartX = input.Position.X
             swipeStartCanvas = body.CanvasPosition.Y
+            swipeMoved = false
         end
     end)
     local swipeEnded = UserInputService.InputEnded:Connect(function(input)
-        if swipeInput and input == swipeInput then swipeInput = nil end
+        if swipeInput and input == swipeInput then
+            if swipeMoved then suppressClickUntil = math.max(suppressClickUntil, clock() + 0.25) end
+            swipeInput = nil
+        end
     end)
 
     local inputConn = UserInputService.InputChanged:Connect(function(input)
         -- header drag
-        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
             local delta = input.Position - dragStart
             panel.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
         end
@@ -3286,12 +3417,20 @@ local function buildGui()
             local y = math.clamp(iconStartPos.Y + delta.Y, 4, math.max(4, vp.Y - 58))
             iconBtn.Position = UDim2.new(0, x, 0, y)
         end
-        -- touch swipe scroll (drag up = scroll down)
-        if swipeInput and input == swipeInput and input.UserInputType == Enum.UserInputType.Touch and panelOpen then
-            scrollTo(swipeStartCanvas - (input.Position.Y - swipeStartY))
+        -- touch swipe scroll (drag up = scroll down); suppress accidental row taps
+        if swipeInput and input == swipeInput and input.UserInputType == Enum.UserInputType.Touch and panelOpen and not listMode then
+            local dx = input.Position.X - swipeStartX
+            local dy = input.Position.Y - swipeStartY
+            if math.abs(dy) > 10 or math.abs(dx) > 10 then
+                swipeMoved = true
+                suppressClickUntil = clock() + 0.35
+            end
+            if swipeMoved then
+                scrollTo(swipeStartCanvas - dy)
+            end
         end
         -- mouse wheel scroll
-        if input.UserInputType == Enum.UserInputType.MouseWheel and panelOpen then
+        if input.UserInputType == Enum.UserInputType.MouseWheel and panelOpen and not listMode then
             scrollBy(-input.Position.Y * 56)
         end
     end)
@@ -3304,7 +3443,7 @@ local function buildGui()
     end)
 
     -- hover status for action rows (value read in refresh)
-    for _, name in ipairs({ "tpPlayer", "tpNpc", "tpFruit", "tpMode", "tpRefresh", "speed", "abandonQuest", "killStop", "rewind", "rejoin", "flyUp", "flyDown" }) do
+    for _, name in ipairs({ "tpPlayer", "tpNpc", "tpFruit", "tpList", "speed", "abandonQuest", "killStop", "killOpen", "rewind", "rejoin", "flyUp", "flyDown" }) do
         local info = rows[name]
         info.button.MouseEnter:Connect(function() info.hovered = true end)
         info.button.MouseLeave:Connect(function() info.hovered = false end)
@@ -3437,10 +3576,12 @@ local function buildGui()
         if not stealthWasOn then print("[RYAN MODS] stopped") end
     end
     closeBtn.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
         flash(closeBtn)
         hidePanel()
     end)
     unloadBtn.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
         flash(unloadBtn)
         stop()
     end)
