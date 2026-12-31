@@ -4,6 +4,174 @@
 
 local function clock() return os.clock() end
 
+-- Vietnamese interface + status translations (English source keys).
+local I18N_VI = {
+    ["FARM"]="FARM", ["QUEST"]="NHIỆM VỤ", ["PVP"]="PVP", ["ESP"]="ESP", ["TP"]="DỊCH CHUYỂN", ["CHAR"]="NHÂN VẬT", ["WORLD"]="THẾ GIỚI", ["SYS"]="HỆ THỐNG",
+    ["F A R M"]="F A R M", ["Q U E S T"]="N H I Ệ M  V Ụ", ["C O M B A T"]="C H I Ế N  Đ Ấ U", ["H I T B O X"]="H I T B O X",
+    ["E S P"]="E S P", ["T E L E P O R T"]="D Ị C H  C H U Y Ể N", ["C H A R A C T E R"]="N H Â N  V Ậ T", ["W O R L D"]="T H Ế  G I Ớ I", ["S Y S T E M"]="H Ệ  T H Ố N G",
+    ["Faction Mode"]="Chế độ phe", ["Auto Farm Level"]="Tự động cày cấp", ["Remote M1 (No Click)"]="Remote M1 (Không click)",
+    ["Auto Chests (No Farm)"]="Tự mở rương (Không farm)", ["Auto Grab Fruit (No Farm)"]="Tự nhặt trái (Không farm)",
+    ["Scan & Kill Living Enemies"]="Quét & giết quái sống", ["Auto Boss Farm"]="Tự động farm Boss", ["Auto Collect Drops"]="Tự thu thập đồ rơi",
+    ["Auto Unstuck / Anti Void"]="Chống kẹt / Chống rơi vực", ["Smart Quest"]="Nhiệm vụ thông minh", ["Multi-Target Farm"]="Farm nhiều mục tiêu",
+    ["Multi Radius"]="Bán kính đa mục tiêu", ["Boss Respawn Timer"]="Hẹn giờ Boss hồi sinh", ["Boss Respawn Time"]="Thời gian Boss hồi sinh",
+    ["Farm Statistics"]="Thống kê farm", ["Reset Statistics"]="Đặt lại thống kê",
+    ["Remote Quest Accept"]="Nhận nhiệm vụ từ xa", ["Abandon Current Quest"]="Hủy nhiệm vụ hiện tại",
+    ["Super Attack (Ultra Fast)"]="Siêu đánh nhanh", ["Fast Attack (No Cooldown)"]="Đánh nhanh (Không hồi)", ["Kill Aura (Nearby)"]="Kill Aura (Gần)",
+    ["Aimbot NPC (Lock + Hit)"]="Aimbot NPC (Khóa + Đánh)", ["Aimbot Player (Lock + Hit)"]="Aimbot người chơi (Khóa + Đánh)",
+    ["POV Aim (First Person)"]="POV Aim (Góc nhìn 1)", ["Auto Combo Skills"]="Tự combo kỹ năng", ["Auto PvE Skills"]="Tự kỹ năng PvE",
+    ["Auto Ken (Observation)"]="Tự Ken (Quan sát)", ["Anti Stun / Ragdoll"]="Chống choáng / Ngã", ["Anti Fling"]="Chống văng",
+    ["No Cooldown (Boost)"]="Không hồi chiêu (Boost)", ["Auto Dash (Near Enemy)"]="Tự lướt (Gần quái)", ["Low HP Escape"]="Trốn khi máu thấp",
+    ["Anti Knockback"]="Chống đẩy lùi", ["Bounty Hunter Auto Target"]="Tự tìm truy nã", ["Auto Dodge (Evade)"]="Tự né đòn",
+    ["Aim Prediction"]="Dự đoán hướng mục tiêu", ["Prediction Strength"]="Độ dự đoán", ["FOV Circle"]="Vòng FOV", ["FOV Size"]="Cỡ FOV",
+    ["Aim Smoothing"]="Độ mượt Aim", ["Aim Max Angle"]="Góc xoay tối đa", ["Combo Preset"]="Bộ combo", ["Combo Delay"]="Độ trễ combo",
+    ["Edit Combo Keys"]="Sửa phím combo", ["Ignore Team"]="Bỏ qua đồng đội", ["Ignore Safe Zone"]="Bỏ qua vùng an toàn",
+    ["Target Priority"]="Ưu tiên mục tiêu", ["Whitelist Player (Add)"]="Thêm Whitelist", ["Blacklist Player (Add)"]="Thêm Blacklist",
+    ["Clear Target Lists"]="Xóa danh sách mục tiêu", ["Hitbox Expander"]="Mở rộng Hitbox", ["Hitbox Size"]="Cỡ Hitbox",
+    ["Stop Kill Player"]="Dừng Kill Player", ["Kill Player (Select)"]="Kill Player (Chọn)",
+    ["ESP Fruit"]="ESP Trái", ["ESP Player"]="ESP Người chơi", ["ESP NPC / Enemy"]="ESP Quái / NPC", ["ESP Chest"]="ESP Rương",
+    ["ESP Tracer"]="Đường chỉ ESP", ["Fruit Alert"]="Báo trái hiếm", ["Fruit Alert Log"]="Lịch sử báo trái",
+    ["Teleport Nearest Player"]="Tới người chơi gần nhất", ["Teleport Nearest NPC"]="Tới NPC gần nhất", ["Teleport Nearest Fruit"]="Tới trái gần nhất",
+    ["Teleport Target List"]="Danh sách dịch chuyển", ["Teleport Island (List)"]="Danh sách đảo", ["Instant Teleport"]="Dịch chuyển tức thì",
+    ["Save Waypoint"]="Lưu Waypoint", ["Waypoint List"]="Danh sách Waypoint", ["Click TP (Tap World)"]="Click TP (Chạm thế giới)",
+    ["Auto Stats"]="Tự cộng điểm", ["Stat Allocation"]="Phân bổ điểm", ["Walk Speed (On/Off)"]="Tốc độ chạy (Bật/Tắt)", ["Speed Value"]="Tốc độ",
+    ["Fly (WASD / Space)"]="Bay (WASD / Space)", ["Fly Up (Mobile)"]="Bay lên (Mobile)", ["Fly Down (Mobile)"]="Bay xuống (Mobile)",
+    ["High Jump"]="Nhảy cao", ["Jump Power"]="Lực nhảy", ["Invisibility (Ghost)"]="Tàng hình (Ma)", ["Auto Haki (Buso)"]="Tự Haki (Buso)",
+    ["Auto Set Spawn"]="Tự đặt điểm hồi sinh", ["Auto Equip Melee"]="Tự trang bị cận chiến",
+    ["Fullbright"]="Sáng toàn màn", ["No Fog"]="Tắt sương mù", ["Low Graphics (FPS)"]="Đồ họa thấp (FPS)", ["Infinite Jump"]="Nhảy vô hạn",
+    ["No Clip"]="Xuyên vật thể", ["Hide Other Players"]="Ẩn người chơi khác", ["Time Stop (Freeze World)"]="Dừng thời gian (Đóng băng)",
+    ["Time Rewind (Back 5s)"]="Tua thời gian (Lùi 5s)", ["Stealth / Anti-Scan"]="Tàng hình / Chống quét", ["Anti AFK"]="Chống AFK", ["Anti Kick"]="Chống kick",
+    ["Auto Rejoin on Death"]="Tự vào lại khi chết", ["Rejoin Server"]="Vào lại server", ["Server Hop (Low Pop)"]="Đổi server (Ít người)",
+    ["Language"]="Ngôn ngữ", ["Config Profile"]="Hồ sơ cấu hình", ["Save Profile"]="Lưu hồ sơ", ["Load Profile"]="Tải hồ sơ",
+    ["Quick Bar"]="Thanh nút nổi", ["Low FX (Auto FPS)"]="Hiệu ứng thấp (Tự FPS)", ["Feature Search"]="Tìm chức năng",
+    ["Capability Diagnostics"]="Chẩn đoán Executor", ["Panic Hide"]="Ẩn khẩn cấp", ["Hotkeys Info"]="Thông tin phím tắt",
+    ["TARGET LIST"]="DANH SÁCH MỤC TIÊU", ["Tap a target to select"]="Chạm mục tiêu để chọn", ["Tap a target to teleport"]="Chạm mục tiêu để dịch chuyển",
+    ["KILL PLAYER LIST"]="DANH SÁCH KILL PLAYER", ["Tap a player to teleport + attack continuously"]="Chạm người chơi để bám và đánh liên tục",
+    ["REFRESH LIST"]="LÀM MỚI DANH SÁCH", ["TYPE"]="LOẠI", ["TELEPORT LIST"]="DANH SÁCH DỊCH CHUYỂN",
+    ["WAYPOINT LIST"]="DANH SÁCH WAYPOINT", ["Tap to teleport / toggle delete"]="Chạm để dịch chuyển / bật xóa",
+    ["DELETE: OFF"]="XÓA: TẮT", ["DELETE: ON"]="XÓA: BẬT", ["SORT: NAME"]="XẾP: TÊN", ["SORT: DIST"]="XẾP: KHOẢNG CÁCH",
+    ["FARM STATS"]="THỐNG KÊ FARM", ["FRUIT ALERT LOG"]="LỊCH SỬ BÁO TRÁI", ["DIAGNOSTICS"]="CHẨN ĐOÁN", ["SEARCH FEATURES"]="TÌM CHỨC NĂNG",
+    ["Type a feature name..."]="Nhập tên chức năng...", ["UNLOAD   //   >_"]="GỠ SCRIPT   //   >_", ["R Y A N  M O D S"]="R Y A N  M O D S",
+    ["// BLOX FRUITS HUB"]="// BLOX FRUITS HUB", ["R Y A N"]="R Y A N",
+    ["Starting..."]="Đang khởi động...", ["Ready — turn on Auto Farm Level"]="Sẵn sàng — bật Tự động cày cấp",
+    ["Waiting for character..."]="Đang chờ nhân vật...", ["Reading level..."]="Đang đọc cấp độ...",
+    ["No quest data for level %s"]="Không có dữ liệu nhiệm vụ cho cấp %s",
+    ["Lv %d [%s]: waiting to accept %s (%s)"]="Cấp %d [%s]: chờ nhận %s (%s)",
+    ["Lv %d [%s]: accepting %s (%s x%d)"]="Cấp %d [%s]: đang nhận %s (%s x%d)",
+    ["Lv %d: accept failed: %s"]="Cấp %d: nhận nhiệm vụ thất bại: %s",
+    ["Lv %d: %s — waiting for %s (%d/%d)"]="Cấp %d: %s — chờ %s (%d/%d)",
+    ["Lv %d: %s — fighting %s (%d/%d)"]="Cấp %d: %s — đang đánh %s (%d/%d)",
+    ["Quest mismatch; re-accepting %s"]="Lệch nhiệm vụ; nhận lại %s", ["Chest"]="Rương", ["Fruit: %s"]="Trái: %s",
+    ["Kill Player: target is dead or missing"]="Kill Player: mục tiêu chết hoặc không có", ["Kill Player -> %s"]="Kill Player -> %s",
+    ["Kill Player: %s dead"]="Kill Player: %s đã chết", ["Kill Player: target left"]="Kill Player: mục tiêu đã rời", ["Kill Player stopped"]="Đã dừng Kill Player",
+    ["LOW HP -> Escape teleport"]="MÁU THẤP -> Dịch chuyển trốn", ["Collect: %s"]="Thu thập: %s",
+    ["Time Rewind: no history yet"]="Tua thời gian: chưa có lịch sử", ["Time Rewind..."]="Đang tua thời gian...", ["Time Rewind done"]="Tua thời gian xong",
+    ["Teleport: no character"]="Dịch chuyển: không có nhân vật", ["Teleport: no %s found"]="Dịch chuyển: không tìm thấy %s",
+    ["Teleport -> %s"]="Dịch chuyển -> %s", ["Teleport: target is gone"]="Dịch chuyển: mục tiêu đã mất", ["Teleport: target is dead"]="Dịch chuyển: mục tiêu đã chết",
+    ["Teleport: target position invalid"]="Dịch chuyển: vị trí mục tiêu không hợp lệ", ["Teleport: island invalid"]="Dịch chuyển: đảo không hợp lệ",
+    ["Died: rejoining server..."]="Đã chết: đang vào lại server...", ["Server hop: searching..."]="Đổi server: đang tìm...",
+    ["Server hop: no server found"]="Đổi server: không tìm thấy server", ["Server hop: %d players..."]="Đổi server: %d người chơi...",
+    ["Server hop failed: %s"]="Đổi server thất bại: %s", ["Farm error: %s"]="Lỗi auto farm: %s",
+    ["Spawn set (%s)"]="Đã đặt điểm hồi sinh (%s)", ["SetSpawnPoint failed"]="Đặt điểm hồi sinh thất bại",
+    ["Boss: %s"]="Boss: %s", ["Boss: none found"]="Boss: không tìm thấy", ["Scan & kill: %s"]="Quét & giết: %s",
+    ["Scan: no living enemies in 350 studs"]="Quét: không có quái sống trong 350 studs",
+    ["Quest abandoned (%s)"]="Đã hủy nhiệm vụ (%s)", ["Abandon failed"]="Hủy nhiệm vụ thất bại", ["Rejoining server..."]="Đang vào lại server...",
+    ["Kill Player: slot empty"]="Kill Player: ô trống", ["Teleport list: slot empty"]="Danh sách dịch chuyển: ô trống",
+    ["Anti-Void: restored to safe point"]="Chống rơi vực: đã đưa về điểm an toàn", ["Auto Unstuck: nudged free"]="Chống kẹt: đã đẩy thoát",
+    ["Boss timer: %s in %ds"]="Hẹn giờ Boss: %s còn %ds", ["Smart Quest: choosing best quest"]="Nhiệm vụ thông minh: đang chọn tối ưu",
+    ["Fruit spawned: %s"]="Trái vừa xuất hiện: %s", ["Waypoint saved: %s"]="Đã lưu waypoint: %s", ["Waypoint removed: %s"]="Đã xóa waypoint: %s",
+    ["Waypoint list empty"]="Danh sách waypoint trống", ["Profile saved: %s"]="Đã lưu hồ sơ: %s", ["Profile loaded: %s"]="Đã tải hồ sơ: %s",
+    ["Profile not found: %s"]="Không có hồ sơ: %s", ["Language: Tiếng Việt"]="Ngôn ngữ: Tiếng Việt", ["Language: English"]="Ngôn ngữ: English",
+    ["Panic stopped all actions"]="Ẩn khẩn cấp: đã dừng mọi hành động", ["Statistics reset"]="Đã đặt lại thống kê",
+    ["Aim blocked: no target"]="Aim: không có mục tiêu", ["Target added to whitelist: %s"]="Đã thêm vào whitelist: %s",
+    ["Target added to blacklist: %s"]="Đã thêm vào blacklist: %s", ["Target lists cleared"]="Đã xóa danh sách mục tiêu",
+    ["Combo keys saved: %s"]="Đã lưu phím combo: %s", ["Search: no match"]="Tìm kiếm: không khớp",
+    ["Minimized"]="Đã thu gọn", ["expand"]="mở rộng", ["stats.kills"]="Quái đã giết", ["stats.quests"]="Nhiệm vụ xong",
+    ["stats.time"]="Thời gian chạy", ["stats.rate"]="Tốc độ (quái/phút)", ["stats.profile"]="Hồ sơ", ["stats.fps"]="FPS ước tính",
+    ["ON"]="BẬT", ["OFF"]="TẮT", ["OK"]="OK", ["NO"]="KHÔNG",
+    ["Unstuck Delay"]="Độ trễ chống kẹt", ["Auto Dodge!"]="Tự né!",
+    ["Tap a player to select"]="Chạm người chơi để chọn", ["Tap a target to select"]="Chạm mục tiêu để chọn",
+    ["Tap to teleport / toggle delete"]="Chạm để dịch chuyển / bật xóa",
+}
+
+local function tr(text, ...)
+    local source = tostring(text)
+    local out = source
+    if S.lang == "vi" then out = I18N_VI[source] or source end
+    if select("#", ...) > 0 then
+        local ok, formatted = pcall(string.format, out, ...)
+        if ok then return formatted end
+    end
+    return out
+end
+
+local function trLabel(text)
+    local v = tr(text)
+    if S.lang == "en" then return string.upper(v) end
+    return v
+end
+
+
+-- ---------------------------------------------------------------------------
+-- v8 persistence helpers (JSON profiles / runtime / waypoints)
+-- ---------------------------------------------------------------------------
+
+local PROFILE_PATH = "ryan_mods_v8_profiles.json"
+local RUNTIME_PATH = "ryan_mods_v8_state.json"
+local WAYPOINT_PATH = "ryan_mods_v8_waypoints.json"
+
+local function httpService()
+    local ok, svc = pcall(function() return game:GetService("HttpService") end)
+    if ok and svc then return svc end
+    return nil
+end
+
+local function jsonEncode(value)
+    local svc = httpService()
+    if svc and type(svc.JSONEncode) == "function" then
+        local ok, raw = pcall(function() return svc:JSONEncode(value) end)
+        if ok and type(raw) == "string" then return raw end
+    end
+    return nil
+end
+
+local function jsonDecode(raw)
+    local svc = httpService()
+    if svc and type(svc.JSONDecode) == "function" then
+        local ok, data = pcall(function() return svc:JSONDecode(raw) end)
+        if ok then return data end
+    end
+    return nil
+end
+
+local function loadJsonFile(path, fallback)
+    if type(isfile) ~= "function" or type(readfile) ~= "function" then return fallback end
+    local okF, exists = pcall(isfile, path)
+    if not okF or not exists then return fallback end
+    local okR, raw = pcall(readfile, path)
+    if not okR or type(raw) ~= "string" or #raw == 0 then return fallback end
+    local data = jsonDecode(raw)
+    if data == nil then return fallback end
+    return data
+end
+
+local function saveJsonFile(path, value)
+    if type(writefile) ~= "function" then return false end
+    local raw = jsonEncode(value)
+    if not raw then return false end
+    local ok = pcall(writefile, path, raw)
+    return ok == true
+end
+
+local function loadWaypoints()
+    local data = loadJsonFile(WAYPOINT_PATH, nil)
+    if type(data) == "table" then return data end
+    return {}
+end
+
+local function persistWaypoints()
+    saveJsonFile(WAYPOINT_PATH, S.waypoints or {})
+end
+
 local function warnThrottled(tag, message, interval)
     local now = clock()
     local last = S.warnAt[tag]
@@ -290,10 +458,15 @@ local function collectHits(target, prof)
     if not root then return nil, {}, nil end
     local myPos = root.Position
     local maxDist = combatRange()
+    local extraRange = maxDist
+    if S.multiTarget and S.autoFarm then
+        extraRange = math.max(maxDist, tonumber(S.multiTargetRadius) or 60, (tonumber(S.hitboxSize) or 35) + 80)
+    end
     local maxExtra = S.hitboxExpand and 18 or M1.maxExtra
-    local function inRange(part)
+    if S.multiTarget and S.autoFarm then maxExtra = math.max(maxExtra, 18) end
+    local function inRange(part, range)
         local ok, pos = pcall(function() return part.Position end)
-        return ok and pos and (pos - myPos).Magnitude <= maxDist
+        return ok and pos and (pos - myPos).Magnitude <= (range or maxDist)
     end
 
     local primary, primaryModel = nil, nil
@@ -320,7 +493,7 @@ local function collectHits(target, prof)
     if prof.allParts then
         for _, enemy in ipairs(enemies) do
             for _, part in ipairs(enemy:GetChildren()) do
-                if part:IsA("BasePart") and inRange(part) then
+                if part:IsA("BasePart") and inRange(part, extraRange) then
                     extras[#extras + 1] = { enemy, part }
                     if #extras >= 60 then break end
                 end
@@ -332,7 +505,7 @@ local function collectHits(target, prof)
             if #extras >= maxExtra then break end
             if enemy ~= primaryModel then
                 local part = enemyHitPart(enemy)
-                if part and inRange(part) then extras[#extras + 1] = { enemy, part } end
+                if part and inRange(part, extraRange) then extras[#extras + 1] = { enemy, part } end
             end
         end
         if prof.primaryInExtras then
@@ -912,25 +1085,66 @@ local function fightEnemy(enemy, keepFn)
     S.fighting = false
     if head then head.restore() end
     local hum = enemy:FindFirstChildOfClass("Humanoid")
-    return (hum == nil) or (hum.Health <= 0)
+    local killed = (hum == nil) or (hum.Health <= 0)
+    if killed and S.stats then
+        S.stats.kills = (tonumber(S.stats.kills) or 0) + 1
+        S.stats.lastKillAt = clock()
+    end
+    return killed
 end
 
 -- ---------------------------------------------------------------------------
 -- Auto Farm Level loop
 -- ---------------------------------------------------------------------------
 
-local farm = { key = nil, kills = 0, accepted = false, lastAcceptAt = -1e9, staleKills = 0, forceAbandon = false, graceUntil = 0 }
+local farm = { key = nil, kills = 0, accepted = false, lastAcceptAt = -1e9, staleKills = 0, forceAbandon = false, graceUntil = 0, rewardCounted = false }
+
+-- Smart quest picks the best unlocked quest in the current sea: fewer kills,
+-- closer spawn, living enemies already nearby, and higher-level reward.
+local function smartQuestKey(sea, level, team)
+    if sea == 1 and level < 10 then return selectQuestKey(sea, level, team) end
+    local list = LevelRanges[sea]
+    if not list then return selectQuestKey(sea, level, team) end
+    local root = getRoot()
+    local myPos = root and root.Position or Vector3.new(0, 0, 0)
+    local bestKey, bestScore = nil, math.huge
+    for _, row in ipairs(list) do
+        local key = row[3]
+        local info = QuestMob[key]
+        if info and QuestGiver[key] and level >= row[1] and (level - row[1]) <= 120 then
+            local mob, kills = info[1], math.max(1, tonumber(info[2]) or 8)
+            local spot = farmPos(key) or spawnCentroid(mob)
+            local hasSpot = spot ~= nil and validPos(spot)
+            local dist = hasSpot and (spot - myPos).Magnitude or 5000
+            local nearby = #scanLivingEnemies(mob)
+            local estTime = kills * 0.55 + dist / 220 + (nearby == 0 and 5 or 0) - math.min(nearby, 5) * 0.35
+            local reward = math.max(1, (tonumber(row[2]) or level + 10) / 5)
+            local score = estTime / reward
+            if score < bestScore then bestScore = score; bestKey = key end
+        end
+    end
+    return bestKey or selectQuestKey(sea, level, team)
+end
 
 local function farmStep()
     local root = getRoot()
-    if not root then S.status = "Waiting for character..."; task.wait(0.3); return end
+    if not root then S.status = tr("Waiting for character..."); task.wait(0.3); return end
     local level = readLevel()
-    if not level then S.status = "Reading level..."; task.wait(0.3); return end
+    if not level then S.status = tr("Reading level..."); task.wait(0.3); return end
     S.level = level
     S.sea = detectSea()
     local team = currentFaction()
-    local key = selectQuestKey(S.sea, level, team)
-    if not key then S.status = "No quest data for level " .. tostring(level); task.wait(1); return end
+    local key
+    if S.smartQuest then
+        if farm.key and farm.accepted and QuestMob[farm.key] then
+            local activeMatch = trackerMatchesMob(QuestMob[farm.key][1])
+            if activeMatch ~= false then key = farm.key end
+        end
+        key = key or smartQuestKey(S.sea, level, team)
+    else
+        key = selectQuestKey(S.sea, level, team)
+    end
+    if not key then S.status = tr("No quest data for level %s", tostring(level)); task.wait(1); return end
     local info = QuestMob[key]
     local mob, need = info[1], info[2]
 
@@ -941,6 +1155,7 @@ local function farmStep()
         farm.kills = 0
         farm.accepted = false
         farm.staleKills = 0
+        farm.rewardCounted = false
     end
 
     local tmatch = trackerMatchesMob(mob)
@@ -966,25 +1181,30 @@ local function farmStep()
     end
 
     local completed = farm.accepted and farm.kills >= need
+    if completed and not farm.rewardCounted then
+        farm.rewardCounted = true
+        if S.stats then S.stats.quests = (tonumber(S.stats.quests) or 0) + 1 end
+    end
     if (not farm.accepted) or completed then
         local now = clock()
         if now - farm.lastAcceptAt < 3 then
-            S.status = string.format("Lv %d [%s]: waiting to accept %s (%s)", level, string.upper(tostring(team or "?")), key, mob)
+            S.status = tr("Lv %d [%s]: waiting to accept %s (%s)", level, string.upper(tostring(team or "?")), key, mob)
             task.wait(0.25)
             return
         end
         farm.lastAcceptAt = now
         local abandonFirst = (not completed) and (farm.forceAbandon or (prevAccepted and prevKey ~= nil and prevKey ~= key))
-        S.status = string.format("Lv %d [%s]: accepting %s (%s x%d)", level, string.upper(tostring(team or "?")), key, mob, need)
+        S.status = tr("Lv %d [%s]: accepting %s (%s x%d)", level, string.upper(tostring(team or "?")), key, mob, need)
         local ok, why = acceptQuest(key, abandonFirst)
         if ok then
             farm.accepted = true
             farm.kills = 0
             farm.staleKills = 0
             farm.forceAbandon = false
+            farm.rewardCounted = false
             farm.graceUntil = clock() + 1.5
         else
-            S.status = string.format("Lv %d: accept failed: %s", level, tostring(why))
+            S.status = tr("Lv %d: accept failed: %s", level, tr(tostring(why)))
             task.wait(1)
         end
         return
@@ -992,6 +1212,21 @@ local function farmStep()
 
     local living = scanLivingEnemies(mob)
     local target = living[1] and living[1].model or nil
+    if S.multiTarget and #living > 1 then
+        local radius = tonumber(S.multiTargetRadius) or 60
+        local bestRow, bestScore = living[1], math.huge
+        for i, row in ipairs(living) do
+            local count = 0
+            for j, other in ipairs(living) do
+                if i ~= j and validPos(row.pos) and validPos(other.pos) and (row.pos - other.pos).Magnitude <= radius then
+                    count = count + 1
+                end
+            end
+            local score = (row.dist or 0) - count * radius * 0.65
+            if score < bestScore then bestScore = score; bestRow = row end
+        end
+        target = bestRow.model
+    end
     local spot = spawnCentroid(mob) or farmPos(key)
     if not target and spot then
         -- Fallback for localized/renamed enemy models: pick the nearest living
@@ -1007,7 +1242,7 @@ local function farmStep()
         target = best
     end
     if not target then
-        S.status = string.format("Lv %d: %s — waiting for %s (%d/%d)", level, key, mob, farm.kills, need)
+        S.status = tr("Lv %d: %s — waiting for %s (%d/%d)", level, key, mob, farm.kills, need)
         if spot then
             tweenTo(spot, S.speed, function()
                 return S.autoFarm and farm.key == key and selectQuestKey(detectSea(), readLevel() or level, currentFaction()) == key
@@ -1017,7 +1252,7 @@ local function farmStep()
         return
     end
 
-    S.status = string.format("Lv %d: %s — fighting %s (%d/%d)", level, key, target.Name, farm.kills, need)
+    S.status = tr("Lv %d: %s — fighting %s (%d/%d)", level, key, target.Name, farm.kills, need)
     local killed = fightEnemy(target)
     if killed then
         farm.kills = farm.kills + 1
@@ -1038,7 +1273,7 @@ local function farmStep()
                 farm.staleKills = 0
                 farm.forceAbandon = true
                 farm.lastAcceptAt = -1e9
-                S.status = "Quest mismatch; re-accepting " .. tostring(key)
+                S.status = tr("Quest mismatch; re-accepting %s", tostring(key))
             end
         else
             farm.staleKills = 0
@@ -1048,50 +1283,162 @@ local function farmStep()
 end
 
 -- ---------------------------------------------------------------------------
+-- v8: Auto Unstuck / Anti Void (relative to the last safe point, so deep
+-- areas such as Submerged at Y = -2058 are not mistaken for the void)
+-- ---------------------------------------------------------------------------
+
+local unstuck = { lastPos = nil, lastMoveAt = 0, safePos = nil, lastSafeAt = -1e9, lastFixAt = -1e9 }
+
+local function fallbackSafePos()
+    if farm.key then
+        local p = farmPos(farm.key)
+        if validPos(p) then return p end
+    end
+    if Pos then
+        for _, k in ipairs({ "submerged" .. "", "pirateStarter", "sea1First", "jungle" }) do
+            local p = Pos[k]
+            if validPos(p) then return p end
+        end
+        for _, name in ipairs({ "Submerged1Spot", "pirateStarter", "sea1First", "jungle", "desert" }) do
+            local p = Pos[name]
+            if validPos(p) then return p end
+        end
+    end
+    return nil
+end
+
+local function unstuckTick()
+    if not S.autoUnstuck then
+        unstuck.lastPos = nil
+        unstuck.lastMoveAt = clock()
+        return
+    end
+    local root, hum = getRoot()
+    if not root then return end
+    local now = clock()
+    local okP, p = pcall(function() return root.Position end)
+    local valid = okP and validPos(p)
+
+    -- remember a safe point only while not falling fast
+    if valid then
+        local vy = 0
+        pcall(function() vy = (root.AssemblyLinearVelocity or root.Velocity).Y or 0 end)
+        if (not unstuck.safePos or now - unstuck.lastSafeAt > 0.8) and vy > -35 then
+            unstuck.safePos = p
+            unstuck.lastSafeAt = now
+        end
+    end
+
+    -- void / NaN / far below the last safe Y
+    local tooLow = (not valid) or (unstuck.safePos and p.Y < unstuck.safePos.Y - 800) or (valid and p.Y < -12000)
+    if tooLow and now - unstuck.lastFixAt > 1.2 then
+        local dest = unstuck.safePos or fallbackSafePos()
+        if dest then
+            unstuck.lastFixAt = now
+            placeRoot(root, dest + Vector3.new(0, 5, 0))
+            pcall(function() if root.Anchored then root.Anchored = false end end)
+            S.status = tr("Anti-Void: restored to safe point")
+            unstuck.lastPos = dest
+            unstuck.lastMoveAt = now
+            return
+        end
+    end
+
+    local active = S.autoFarm or S.autoBoss or S.autoScanKill or S.autoChest or S.autoFruit or S.autoCollect
+    if not active or S.fighting or S.killTargetName or S.fly or S.quiet or S.panic then
+        unstuck.lastPos = valid and p or nil
+        unstuck.lastMoveAt = now
+        return
+    end
+    pcall(function() if root.Anchored then root.Anchored = false end end)
+    if not valid then return end
+
+    local moveMag = 0
+    if hum then
+        pcall(function() moveMag = hum.MoveDirection.Magnitude end)
+    end
+    local speed = 0
+    pcall(function() speed = (root.AssemblyLinearVelocity or root.Velocity).Magnitude end)
+    if not unstuck.lastPos then unstuck.lastPos = p; unstuck.lastMoveAt = now end
+    local moved = (p - unstuck.lastPos).Magnitude
+    if moved > 1.2 or speed > 3 or moveMag < 0.05 then
+        unstuck.lastPos = p
+        unstuck.lastMoveAt = now
+        return
+    end
+    local delay = tonumber(S.unstuckDelay) or 2
+    if now - unstuck.lastMoveAt >= delay and now - unstuck.lastFixAt > 2.5 then
+        unstuck.lastFixAt = now
+        local dest = p + Vector3.new(6, 8, 0)
+        if unstuck.safePos and (p - unstuck.safePos).Magnitude > 12 then
+            dest = unstuck.safePos + Vector3.new(0, 6, 0)
+        end
+        placeRoot(root, dest)
+        S.status = tr("Auto Unstuck: nudged free")
+        unstuck.lastPos = dest
+        unstuck.lastMoveAt = now
+    end
+end
+
+-- ---------------------------------------------------------------------------
 -- Secondary loops
 -- ---------------------------------------------------------------------------
 
+-- Smart chests: nearest chest first, remember failed/stuck chests longer.
 local function chestTick()
     local root = getRoot()
     if not root then return end
     local now = clock()
+    local myPos = root.Position
+    local candidates, seen = {}, {}
+    local function consider(chest, part)
+        if not chest or not part then return end
+        local k = instKey(chest)
+        if seen[k] then return end
+        if now - (S.chestHandled[k] or -1e9) <= 4 then return end
+        local ok, pos = pcall(function() return part.Position end)
+        if not ok or not validPos(pos) then return end
+        local dist = (pos - myPos).Magnitude
+        if dist > 2600 then return end
+        seen[k] = true
+        candidates[#candidates + 1] = { key = k, obj = chest, pos = pos, dist = dist }
+    end
     local chestModels = Workspace:FindFirstChild("ChestModels")
     if chestModels then
         for _, chest in ipairs(chestModels:GetChildren()) do
             local part = chest:FindFirstChild("RootPart") or chest:FindFirstChildWhichIsA("BasePart")
-            if part then
-                local k = instKey(chest)
-                if now - (S.chestHandled[k] or -1e9) > 4 then
-                    local ok, pos = pcall(function() return part.Position end)
-                    if ok and pos then
-                        S.chestHandled[k] = now
-                        S.status = "Chest"
-                        tweenTo(pos + Vector3.new(0, 3, 0), S.speed, function() return S.autoChest and S.running and not S.autoFarm end)
-                        holdAt(pos + Vector3.new(0, 3, 0), 0.15)
-                        return
-                    end
-                end
-            end
+            consider(chest, part)
         end
     end
     for _, inst in ipairs(Workspace:GetChildren()) do
         if inst:IsA("BasePart") and (inst.Name == "Chest1" or inst.Name == "Chest2" or inst.Name == "Chest3") and inst.Transparency < 1 then
-            local k = instKey(inst)
-            if now - (S.chestHandled[k] or -1e9) > 4 then
-                S.chestHandled[k] = now
-                S.status = "Chest"
-                tweenTo(inst.Position + Vector3.new(0, 3, 0), S.speed, function() return S.autoChest and S.running and not S.autoFarm end)
-                holdAt(inst.Position + Vector3.new(0, 3, 0), 0.15)
-                return
-            end
+            consider(inst, inst)
+        end
+    end
+    table.sort(candidates, function(a, b) return a.dist < b.dist end)
+    for i = 1, math.min(3, #candidates) do
+        local c = candidates[i]
+        S.status = tr("Chest")
+        local dest = c.pos + Vector3.new(0, 3, 0)
+        local keep = function() return S.autoChest and S.running and not S.autoFarm end
+        local arrived = tweenTo(dest, S.speed, keep)
+        if arrived and keep() then
+            S.chestHandled[c.key] = clock()
+            holdAt(dest, 0.15)
+            return
+        elseif keep() then
+            S.chestHandled[c.key] = clock() + 25
         end
     end
 end
 
+-- Smart fruits: nearest fruit first; unreachable ones are skipped for a while.
 local function fruitTick()
     local root = getRoot()
     if not root then return end
     local now = clock()
+    local myPos = root.Position
+    local candidates = {}
     for _, inst in ipairs(Workspace:GetChildren()) do
         if (inst:IsA("Tool") or inst:IsA("Model")) and string.find(string.lower(inst.Name), "fruit", 1, true) then
             local handle = inst:FindFirstChild("Handle") or inst:FindFirstChildWhichIsA("BasePart")
@@ -1099,20 +1446,96 @@ local function fruitTick()
                 local k = instKey(handle)
                 if now - (S.fruitBlock[k] or -1e9) > 60 then
                     local ok, pos = pcall(function() return handle.Position end)
-                    if ok and pos then
-                        S.status = "Fruit: " .. inst.Name
-                        tweenTo(pos + Vector3.new(0, 3, 0), S.speed, function() return S.autoFruit and S.running and not S.autoFarm end)
-                        task.wait(0.3)
-                        if handle.Parent then
-                            holdAt(pos + Vector3.new(0, 3, 0), 0.5, function() return S.autoFruit and S.running end)
-                            if handle.Parent then S.fruitBlock[k] = clock() + 60 end
-                        end
-                        return
+                    if ok and validPos(pos) and (pos - myPos).Magnitude <= 2600 then
+                        candidates[#candidates + 1] = { key = k, obj = inst, handle = handle, pos = pos, dist = (pos - myPos).Magnitude }
                     end
                 end
             end
         end
     end
+    table.sort(candidates, function(a, b) return a.dist < b.dist end)
+    for i = 1, math.min(3, #candidates) do
+        local c = candidates[i]
+        S.status = tr("Fruit: %s", c.obj.Name)
+        local dest = c.pos + Vector3.new(0, 3, 0)
+        local keep = function() return S.autoFruit and S.running and not S.autoFarm end
+        local arrived = tweenTo(dest, S.speed, keep)
+        if arrived and keep() then
+            task.wait(0.3)
+            if c.handle.Parent then
+                holdAt(dest, 0.5, function() return S.autoFruit and S.running end)
+                if c.handle.Parent then S.fruitBlock[c.key] = clock() + 60 end
+            end
+            return
+        elseif keep() then
+            S.fruitBlock[c.key] = clock() + 30
+        end
+    end
+end
+
+-- Fruit Alert: notify when a new fruit appears, keep recent history.
+local fruitAlertHistory = {}
+local fruitAlertSeen = {}
+local fruitAlertPrimed = false
+
+local function fruitAlertScan()
+    if not S.fruitAlert and not fruitAlertPrimed then return end
+    local now = clock()
+    local current = {}
+    for _, inst in ipairs(Workspace:GetChildren()) do
+        if (inst:IsA("Tool") or inst:IsA("Model")) and string.find(string.lower(inst.Name), "fruit", 1, true) then
+            local handle = inst:FindFirstChild("Handle") or inst:FindFirstChildWhichIsA("BasePart")
+            if handle then
+                local k = instKey(inst)
+                current[k] = { key = k, name = inst.Name, at = now }
+            end
+        end
+    end
+    if not fruitAlertPrimed then
+        for k in pairs(current) do fruitAlertSeen[k] = true end
+        fruitAlertPrimed = true
+        return
+    end
+    for k, row in pairs(current) do
+        if not fruitAlertSeen[k] then
+            fruitAlertSeen[k] = true
+            if S.fruitAlert then
+                table.insert(fruitAlertHistory, 1, { name = row.name, at = now })
+                while #fruitAlertHistory > 20 do table.remove(fruitAlertHistory) end
+                S.status = tr("Fruit spawned: %s", row.name)
+                if type(S.notify) == "function" then pcall(S.notify, tr("Fruit spawned: %s", row.name)) end
+                pcall(function()
+                    local SoundService = game:GetService("SoundService")
+                    local sound = Instance.new("Sound")
+                    sound.SoundId = "rbxasset://sounds/electronicpingshort.wav"
+                    sound.Volume = 0.5
+                    sound.Parent = SoundService
+                    sound:Play()
+                    task.delay(1.5, function() pcall(function() sound:Destroy() end) end)
+                end)
+            end
+        end
+    end
+    for k in pairs(fruitAlertSeen) do
+        if not current[k] then fruitAlertSeen[k] = nil end
+    end
+end
+
+local BOSS_KEYS = {
+    "gorilla king", "chief petty officer", "bobby", "brontes", "cyborg", "saber expert",
+    "the saw", "pirate lord", "obama", "thunder god", "fajita", "don swan", "rip indra",
+    "stone", "captain elephant", "darkbeard", "cursed captain", "greybeard", "ice admiral",
+    "awakened ice admiral", "long", "tusk", "hydra", "soul reaper", "crypt master",
+    "nightmare", "ancient one", "kitsune", "leviathan", "order", "awakened",
+}
+
+local function isBossModel(model)
+    local low = string.lower(tostring(model and model.Name or ""))
+    for _, key in ipairs(BOSS_KEYS) do
+        if string.find(low, key, 1, true) then return true end
+    end
+    local okA, attr = pcall(function() return model:GetAttribute("IsBoss") or model:GetAttribute("Boss") end)
+    return okA and attr == true
 end
 
 -- ---------------------------------------------------------------------------
@@ -1120,8 +1543,7 @@ end
 -- ---------------------------------------------------------------------------
 
 local espGui = nil
-local espEntries = {}
-local aim = { target = nil, lastAttack = 0, lastEquip = 0 }
+local aim = { target = nil, part = nil, pos = nil, lastAttack = 0, lastEquip = 0 }
 
 local function ensureEspGui()
     if espGui and espGui.Parent then return espGui end
@@ -1141,47 +1563,100 @@ local function ensureEspGui()
 end
 
 local function removeEsp(key)
-    local entry = espEntries[key]
+    local entry = S.espEntries[key]
     if not entry then return end
     pcall(function() if entry.highlight then entry.highlight:Destroy() end end)
     pcall(function() if entry.billboard then entry.billboard:Destroy() end end)
-    espEntries[key] = nil
+    pcall(function() if entry.tracer then entry.tracer:Destroy() end end)
+    S.espEntries[key] = nil
 end
 
 local function cleanupEsp()
-    for key in pairs(espEntries) do removeEsp(key) end
+    for key in pairs(S.espEntries) do removeEsp(key) end
     if espGui then pcall(function() espGui:Destroy() end); espGui = nil end
 end
 
 local function espColor(kind)
     if kind == "fruit" then return Color3.fromRGB(247, 188, 80) end
     if kind == "player" then return Color3.fromRGB(255, 100, 95) end
+    if kind == "boss" then return Color3.fromRGB(214, 120, 255) end
     if kind == "chest" then return Color3.fromRGB(102, 218, 133) end
     return Color3.fromRGB(237, 237, 237)
 end
 
+local function espStateText(plr, hum, enemy)
+    if plr then
+        if S.killTargetName == plr.Name then return "FIGHT" end
+        local okSafe, safe = pcall(function() return plr:GetAttribute("InSafeZone") or plr:GetAttribute("SafeZone") end)
+        if okSafe and safe == true then return "SAFE" end
+        local okCombat, combat = pcall(function() return plr:GetAttribute("InCombat") end)
+        if okCombat and combat == true then return "COMBAT" end
+    end
+    if hum then
+        local okSt, st = pcall(function() return hum:GetState() end)
+        if okSt and st then
+            local name = tostring(st):match("%.([%w]+)$") or tostring(st)
+            if name == "Seated" or name == "PlatformStanding" or name == "Ragdoll" or name == "FallingDown" then return "DOWN" end
+            if name == "Jumping" or name == "Freefall" then return "AIR" end
+        end
+        if hum.Sit then return "SIT" end
+    end
+    if enemy then return "ENEMY" end
+    return "IDLE"
+end
+
+local function updateEspTracer(entry, cam, vp)
+    local tracer = entry.tracer
+    if not tracer then return end
+    if not S.espTracer or not entry.part or not entry.part.Parent or not cam or type(cam.WorldToViewportPoint) ~= "function" then
+        tracer.Visible = false
+        return
+    end
+    local ok, sp, onScreen = pcall(function() return cam:WorldToViewportPoint(entry.part.Position) end)
+    if not ok or not sp or onScreen == false then
+        tracer.Visible = false
+        return
+    end
+    local cx, cy = vp.X * 0.5, vp.Y
+    local dx, dy = sp.X - cx, sp.Y - cy
+    local len = math.sqrt(dx * dx + dy * dy)
+    if len < 4 then tracer.Visible = false; return end
+    tracer.Visible = true
+    tracer.Position = UDim2.fromOffset(cx + dx * 0.5, cy + dy * 0.5)
+    tracer.Size = UDim2.fromOffset(len, 1)
+    tracer.Rotation = math.deg(math.atan2(dy, dx))
+    tracer.BackgroundColor3 = espColor(entry.kind)
+end
+
 local function espTick()
-    local any = S.espFruit or S.espPlayer or S.espNpc or S.espChest
+    local any = S.espFruit or S.espPlayer or S.espNpc or S.espChest or S.espTracer
     if not any then
-        if next(espEntries) ~= nil or espGui then cleanupEsp() end
+        if next(S.espEntries) ~= nil or espGui then cleanupEsp() end
         return
     end
     local gui = ensureEspGui()
     local root = getRoot()
     local myPos = root and root.Position or Vector3.new(0, 0, 0)
     local seen = {}
+    local showTracers = S.espTracer and (S.espFruit or S.espPlayer or S.espNpc or S.espChest)
 
-    local function add(obj, kind, part, label)
+    local function add(obj, kind, part, label, hum, status)
         if not obj or not part or not part.Parent then return end
         local key = kind .. ":" .. instKey(obj)
         seen[key] = true
         local dist = root and (part.Position - myPos).Magnitude or 0
+        local hp, maxHp = 100, 100
+        if hum then
+            hp = tonumber(hum.Health) or 0
+            maxHp = math.max(1, tonumber(hum.MaxHealth) or 100)
+        end
         local text = string.format("%s  [%dm]", label, math.floor(dist))
-        local entry = espEntries[key]
+        local entry = S.espEntries[key]
         if not entry or entry.part ~= part or not entry.highlight or not entry.highlight.Parent or not entry.billboard or not entry.billboard.Parent then
             if entry then
                 pcall(function() entry.highlight:Destroy() end)
                 pcall(function() entry.billboard:Destroy() end)
+                pcall(function() if entry.tracer then entry.tracer:Destroy() end end)
             end
             local color = espColor(kind)
             local highlight = Instance.new("Highlight")
@@ -1198,8 +1673,8 @@ local function espTick()
             billboard.Name = "RyanESP_Tag"
             billboard.Adornee = part
             billboard.AlwaysOnTop = true
-            billboard.Size = UDim2.fromOffset(150, 22)
-            billboard.StudsOffset = Vector3.new(0, 2.6, 0)
+            billboard.Size = UDim2.fromOffset(170, 34)
+            billboard.StudsOffset = Vector3.new(0, 3.0, 0)
             billboard.MaxDistance = 2000
             billboard.Parent = part
 
@@ -1207,20 +1682,77 @@ local function espTick()
             tag.BackgroundTransparency = 0.35
             tag.BackgroundColor3 = Color3.fromRGB(7, 7, 8)
             tag.BorderSizePixel = 0
-            tag.Size = UDim2.fromScale(1, 1)
+            tag.Size = UDim2.new(1, 0, 0, 15)
             tag.Text = text
             tag.Font = Enum.Font.Code
-            tag.TextSize = 11
+            tag.TextSize = 10
             tag.TextColor3 = color
             tag.TextXAlignment = Enum.TextXAlignment.Center
             tag.Parent = billboard
 
-            espEntries[key] = { highlight = highlight, billboard = billboard, tag = tag, part = part, kind = kind }
+            local hpBg = Instance.new("Frame")
+            hpBg.Name = "HPBack"
+            hpBg.Position = UDim2.new(0, 5, 0, 18)
+            hpBg.Size = UDim2.new(1, -10, 0, 5)
+            hpBg.BackgroundColor3 = Color3.fromRGB(24, 24, 28)
+            hpBg.BorderSizePixel = 0
+            hpBg.Parent = billboard
+
+            local hpFill = Instance.new("Frame")
+            hpFill.Name = "HPFill"
+            hpFill.Position = UDim2.fromOffset(0, 0)
+            hpFill.Size = UDim2.fromScale(1, 1)
+            hpFill.BackgroundColor3 = Color3.fromRGB(102, 218, 133)
+            hpFill.BorderSizePixel = 0
+            hpFill.Parent = hpBg
+
+            local stateLbl = Instance.new("TextLabel")
+            stateLbl.Name = "State"
+            stateLbl.Position = UDim2.new(0, 0, 0, 23)
+            stateLbl.Size = UDim2.new(1, 0, 0, 11)
+            stateLbl.BackgroundTransparency = 1
+            stateLbl.Text = string.format("%s  HP %d/%d", status or "", math.floor(hp), math.floor(maxHp))
+            stateLbl.Font = Enum.Font.Code
+            stateLbl.TextSize = 9
+            stateLbl.TextColor3 = color
+            stateLbl.TextXAlignment = Enum.TextXAlignment.Center
+            stateLbl.Parent = billboard
+
+            local tracer = Instance.new("Frame")
+            tracer.Name = "RyanESP_Tracer"
+            tracer.AnchorPoint = Vector2.new(0.5, 0.5)
+            tracer.BackgroundColor3 = color
+            tracer.BackgroundTransparency = 0.35
+            tracer.BorderSizePixel = 0
+            tracer.Visible = false
+            tracer.ZIndex = 2
+            tracer.Parent = gui
+
+            S.espEntries[key] = {
+                highlight = highlight, billboard = billboard, tag = tag, part = part, kind = kind,
+                hpFill = hpFill, stateLbl = stateLbl, tracer = tracer,
+            }
         else
             entry.tag.Text = text
             entry.highlight.FillColor = espColor(kind)
             entry.highlight.OutlineColor = espColor(kind)
             entry.highlight.Adornee = obj
+            entry.highlight.FillTransparency = 0.72
+            entry.kind = kind
+        end
+        local live = S.espEntries[key]
+        if live then
+            local ratio = math.clamp(hp / maxHp, 0, 1)
+            if live.hpFill then
+                live.hpFill.Size = UDim2.fromScale(ratio, 1)
+                if ratio > 0.55 then live.hpFill.BackgroundColor3 = Color3.fromRGB(102, 218, 133)
+                elseif ratio > 0.25 then live.hpFill.BackgroundColor3 = Color3.fromRGB(247, 188, 80)
+                else live.hpFill.BackgroundColor3 = Color3.fromRGB(255, 100, 95) end
+            end
+            if live.stateLbl then
+                live.stateLbl.Text = string.format("%s  HP %d/%d", status or "", math.floor(hp), math.floor(maxHp))
+            end
+            live.tracer.Visible = showTracers
         end
     end
 
@@ -1228,7 +1760,7 @@ local function espTick()
         for _, inst in ipairs(Workspace:GetChildren()) do
             if (inst:IsA("Tool") or inst:IsA("Model")) and string.find(string.lower(inst.Name), "fruit", 1, true) then
                 local handle = inst:FindFirstChild("Handle") or inst:FindFirstChildWhichIsA("BasePart")
-                add(inst, "fruit", handle, inst.Name)
+                add(inst, "fruit", handle, inst.Name, nil, "FRUIT")
             end
         end
     end
@@ -1238,7 +1770,7 @@ local function espTick()
                 local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
                 local hum = plr.Character:FindFirstChildOfClass("Humanoid")
                 if hrp and hum and hum.Health > 0 then
-                    add(plr.Character, "player", hrp, plr.Name .. " " .. tostring(math.floor(hum.Health)) .. "hp")
+                    add(plr.Character, "player", hrp, plr.Name .. " " .. tostring(math.floor(hum.Health)) .. "hp", hum, espStateText(plr, hum, nil))
                 end
             end
         end
@@ -1249,7 +1781,9 @@ local function espTick()
             for _, enemy in ipairs(folder:GetChildren()) do
                 if enemyAlive(enemy) then
                     local hrp = enemy:FindFirstChild("HumanoidRootPart")
-                    add(enemy, "npc", hrp, enemy.Name)
+                    local hum = enemy:FindFirstChildOfClass("Humanoid")
+                    local kind = isBossModel and isBossModel(enemy) and "boss" or "npc"
+                    add(enemy, kind, hrp, (kind == "boss" and "[BOSS] " or "") .. enemy.Name, hum, espStateText(nil, hum, true))
                 end
             end
         end
@@ -1259,40 +1793,142 @@ local function espTick()
         if chestModels then
             for _, chest in ipairs(chestModels:GetChildren()) do
                 local part = chest:FindFirstChild("RootPart") or chest:FindFirstChildWhichIsA("BasePart")
-                add(chest, "chest", part, "Chest")
+                add(chest, "chest", part, "Chest", nil, "LOOT")
             end
         end
         for _, inst in ipairs(Workspace:GetChildren()) do
             if inst:IsA("BasePart") and (inst.Name == "Chest1" or inst.Name == "Chest2" or inst.Name == "Chest3") and inst.Transparency < 1 then
-                add(inst, "chest", inst, inst.Name)
+                add(inst, "chest", inst, inst.Name, nil, "LOOT")
             end
         end
     end
 
-    for key, entry in pairs(espEntries) do
+    for key, entry in pairs(S.espEntries) do
         if not seen[key] or not entry.part or not entry.part.Parent then removeEsp(key) end
     end
+
+    local cam = Workspace.CurrentCamera
+    local vp = cam and cam.ViewportSize or viewportSize()
+    for _, entry in pairs(S.espEntries) do updateEspTracer(entry, cam, vp) end
 end
 
 -- ---------------------------------------------------------------------------
 -- Aimbot (Player / NPC camera lock + swing when in reach)
 -- ---------------------------------------------------------------------------
 
+local function playerBountyValue(plr)
+    local bounty = 0
+    pcall(function()
+        local ls = plr:FindFirstChild("leaderstats")
+        local b = ls and (ls:FindFirstChild("Bounty") or ls:FindFirstChild("PirateBounty"))
+        bounty = b and tonumber(b.Value) or 0
+    end)
+    return bounty or 0
+end
+
+local function targetAllowed(plr)
+    if not plr or plr == LocalPlayer then return false end
+    local nm = string.lower(tostring(plr.Name))
+    local bl = S.targetBlacklist
+    if type(bl) == "table" and (bl[nm] or bl[tostring(plr.Name)]) then return false end
+    local wl = S.targetWhitelist
+    if type(wl) == "table" then
+        local has = false
+        for k, v in pairs(wl) do
+            if v then has = true; break end
+        end
+        if has then
+            local found = false
+            for k, v in pairs(wl) do
+                if v and string.lower(tostring(k)) == nm then found = true; break end
+            end
+            if not found then return false end
+        end
+    end
+    if S.targetIgnoreTeam then
+        local okP, pt = pcall(function() return plr.Team end)
+        local okL, lt = pcall(function() return LocalPlayer.Team end)
+        if okP and okL and pt ~= nil and lt ~= nil and pt == lt then return false end
+    end
+    if S.targetIgnoreSafe then
+        local okA, safe = pcall(function() return plr:GetAttribute("InSafeZone") or plr:GetAttribute("SafeZone") end)
+        if okA and safe == true then return false end
+        local okF, ff = pcall(function()
+            local ch = plr.Character
+            return ch and ch:FindFirstChild("ForceField") ~= nil
+        end)
+        if okF and ff then return false end
+    end
+    return true
+end
+
+local function targetRank(row)
+    local priority = S.targetPriority or "nearest"
+    if priority == "lowhp" then return (row.hp or 0) / math.max(1, row.maxHp or 100) end
+    if priority == "bounty" then return -(row.bounty or 0) end
+    return row.dist or 0
+end
+
+local function smoothCameraLook(camera, camPos, targetPos)
+    local goal = CFrame.lookAt(camPos, targetPos)
+    local smooth = math.clamp(tonumber(S.aimSmooth) or 0.35, 0, 1)
+    local alpha = math.clamp(1 - smooth * 0.85, 0.08, 1)
+    if alpha >= 0.999 then camera.CFrame = goal; return end
+    local ok, mixed = pcall(function() return camera.CFrame:Lerp(goal, alpha) end)
+    if ok and mixed then camera.CFrame = mixed else camera.CFrame = goal end
+end
+
+local function predictedPos(model, part)
+    local pos = part.Position
+    if not S.aimPredictOn then return pos end
+    local hrp = model and model:FindFirstChild("HumanoidRootPart")
+    local vel = Vector3.new(0, 0, 0)
+    pcall(function()
+        vel = (hrp and (hrp.AssemblyLinearVelocity or hrp.Velocity))
+            or ((part.AssemblyLinearVelocity or part.Velocity))
+            or Vector3.new(0, 0, 0)
+    end)
+    return pos + vel * (tonumber(S.aimPredict) or 0.2)
+end
+
 local function aimPick()
     local root = getRoot()
-    if not root then return nil, nil end
-    local best, bestPart, bestDist = nil, nil, math.huge
-    local function consider(model, part)
+    if not root then return nil, nil, nil end
+    local camera = Workspace.CurrentCamera
+    local vp = camera and camera.ViewportSize
+    local camPos = camera and camera.CFrame and camera.CFrame.Position
+    local look = camera and camera.CFrame and camera.CFrame.LookVector
+    local best, bestPart, bestPos, bestDist = nil, nil, nil, math.huge
+    local function consider(model, part, plr)
         if not model or not part or not part.Parent then return end
+        if plr and not targetAllowed(plr) then return end
         local hum = model:FindFirstChildOfClass("Humanoid")
         if hum and hum.Health <= 0 then return end
-        local d = (part.Position - root.Position).Magnitude
-        if d < bestDist then best, bestPart, bestDist = model, part, d end
+        local pos = predictedPos(model, part)
+        if S.aimFovOn and camera and vp and type(camera.WorldToViewportPoint) == "function" then
+            local ok, sp, onScreen = pcall(function() return camera:WorldToViewportPoint(pos) end)
+            if ok and sp then
+                if onScreen == false then return end
+                local dx, dy = sp.X - vp.X * 0.5, sp.Y - vp.Y * 0.5
+                local radius = (tonumber(S.aimFovSize) or 220) * 0.5
+                if dx * dx + dy * dy > radius * radius then return end
+            end
+        end
+        if camera and camPos and look and (tonumber(S.aimMaxAngle) or 120) < 359 then
+            local dir = pos - camPos
+            if dir.Magnitude > 0.01 then
+                local dot = math.clamp(look:Dot(dir.Unit), -1, 1)
+                local angle = math.deg(math.acos(dot))
+                if angle > (tonumber(S.aimMaxAngle) or 120) * 0.5 then return end
+            end
+        end
+        local d = (pos - root.Position).Magnitude
+        if d < bestDist then best, bestPart, bestPos, bestDist = model, part, pos, d end
     end
     if S.aimbotPlayer then
         for _, plr in ipairs(Players:GetPlayers()) do
             if plr ~= LocalPlayer and plr.Character then
-                consider(plr.Character, plr.Character:FindFirstChild("Head") or plr.Character:FindFirstChild("HumanoidRootPart"))
+                consider(plr.Character, plr.Character:FindFirstChild("Head") or plr.Character:FindFirstChild("HumanoidRootPart"), plr)
             end
         end
     end
@@ -1306,7 +1942,7 @@ local function aimPick()
             end
         end
     end
-    return best, bestPart
+    return best, bestPart, bestPos
 end
 
 local function restorePov()
@@ -1333,15 +1969,20 @@ end
 local function aimbotTick()
     if not (S.aimbotNpc or S.aimbotPlayer) then
         aim.target = nil
+        aim.part = nil
+        aim.pos = nil
         restorePov()
         return
     end
     local camera = Workspace.CurrentCamera
     local root = getRoot()
-    if not camera or not root then aim.target = nil; restorePov(); return end
-    local target, part = aimPick()
+    if not camera or not root then aim.target = nil; aim.part = nil; aim.pos = nil; restorePov(); return end
+    local target, part, tpos = aimPick()
     aim.target = target
+    aim.part = part
+    aim.pos = tpos
     if not target or not part then restorePov(); return end
+    tpos = tpos or part.Position
 
     if S.povAim then
         local char = getChar()
@@ -1359,10 +2000,10 @@ local function aimbotTick()
             end
             aim.povHidden = true
         end
-        pcall(function() camera.CFrame = CFrame.lookAt(camPos, part.Position) end)
+        pcall(function() smoothCameraLook(camera, camPos, tpos) end)
     else
         restorePov()
-        pcall(function() camera.CFrame = CFrame.lookAt(camera.CFrame.Position, part.Position) end)
+        pcall(function() smoothCameraLook(camera, camera.CFrame.Position, tpos) end)
     end
 
     local dist = (part.Position - root.Position).Magnitude
@@ -1426,7 +2067,7 @@ local function startKillPlayer(player)
     local hum = char and char:FindFirstChildOfClass("Humanoid")
     local hrp = char and char:FindFirstChild("HumanoidRootPart")
     if not hum or hum.Health <= 0 or not hrp then
-        S.status = "Kill Player: target is dead or missing"
+        S.status = tr("Kill Player: target is dead or missing")
         return false
     end
     kill.target = player
@@ -1436,7 +2077,7 @@ local function startKillPlayer(player)
     kill.lastEquip = 0
     kill.lastClick = 0
     kill.startedAt = clock()
-    S.status = "Kill Player -> " .. player.Name
+    S.status = tr("Kill Player -> %s", player.Name)
     return true
 end
 
@@ -1445,42 +2086,34 @@ local function collectKillPlayers()
     local root = getRoot()
     local myPos = root and root.Position or Vector3.new(0, 0, 0)
     for _, plr in ipairs(Players:GetPlayers()) do
-        if plr ~= LocalPlayer and plr.Character then
+        if plr ~= LocalPlayer and plr.Character and targetAllowed(plr) then
             local hum = plr.Character:FindFirstChildOfClass("Humanoid")
             local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
             if hum and hum.Health > 0 and hrp and validPos(hrp.Position) then
                 out[#out + 1] = {
                     player = plr, model = plr.Character, name = plr.Name,
                     hp = hum.Health, maxHp = hum.MaxHealth or 100,
+                    bounty = playerBountyValue(plr),
                     dist = (hrp.Position - myPos).Magnitude, pos = hrp.Position,
                 }
             end
         end
     end
-    table.sort(out, function(a, b) return a.dist < b.dist end)
+    table.sort(out, function(a, b)
+        local ra, rb = targetRank(a), targetRank(b)
+        if ra == rb then return (a.dist or 0) < (b.dist or 0) end
+        return ra < rb
+    end)
     return out
 end
 
 local function killPlayerTick()
-    -- auto bounty hunter: acquire nearest player with positive bounty
+    -- auto bounty hunter: filtered candidates, priority nearest / low HP / bounty
     if S.bountyHunter and not S.killTargetName then
-        local best, bestDist = nil, math.huge
-        local root = getRoot()
-        for _, plr in ipairs(Players:GetPlayers()) do
-            if plr ~= LocalPlayer and plr.Character then
-                local hum = plr.Character:FindFirstChildOfClass("Humanoid")
-                local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
-                local bounty = 0
-                pcall(function()
-                    local ls = plr:FindFirstChild("leaderstats")
-                    local b = ls and (ls:FindFirstChild("Bounty") or ls:FindFirstChild("PirateBounty"))
-                    bounty = b and tonumber(b.Value) or 0
-                end)
-                if hum and hum.Health > 0 and hrp and bounty > 0 and root then
-                    local d = (hrp.Position - root.Position).Magnitude
-                    if d < bestDist then best, bestDist = plr, d end
-                end
-            end
+        local list = collectKillPlayers()
+        local best = nil
+        for _, row in ipairs(list) do
+            if (row.bounty or 0) > 0 then best = row.player; break end
         end
         if best then startKillPlayer(best) end
     end
@@ -1491,13 +2124,13 @@ local function killPlayerTick()
         plr = Players:FindFirstChild(S.killTargetName or "")
         kill.target = plr
     end
-    if not plr then stopKillPlayer("Kill Player: target left"); return end
+    if not plr then stopKillPlayer(tr("Kill Player: target left")); return end
     S.killTargetName = plr.Name
     local char = plr.Character
     local hum = char and char:FindFirstChildOfClass("Humanoid")
     local hrp = char and char:FindFirstChild("HumanoidRootPart")
     if not char or not hum or hum.Health <= 0 or not hrp then
-        stopKillPlayer("Kill Player: " .. plr.Name .. " dead")
+        stopKillPlayer(tr("Kill Player: %s dead", plr.Name))
         return
     end
     local epos = hrp.Position
@@ -1518,9 +2151,10 @@ local function killPlayerTick()
         local chi = getChar()
         local head = chi and chi:FindFirstChild("Head")
         local camPos = head and (head.Position + Vector3.new(0, 0.4, 0)) or camera.CFrame.Position
+        local aimPoint = predictedPos(char, hrp) + Vector3.new(0, 1, 0)
         pcall(function()
             camera.CameraType = Enum.CameraType.Scriptable
-            camera.CFrame = CFrame.lookAt(camPos, epos + Vector3.new(0, 1, 0))
+            smoothCameraLook(camera, camPos, aimPoint)
         end)
     end
 
@@ -1543,10 +2177,36 @@ local function killPlayerTick()
 end
 
 local comboKeys = { "Z", "X", "C", "V" }
+local COMBO_PRESETS = {
+    { name = "DEFAULT", keys = { "Z", "X", "C", "V" } },
+    { name = "FRUIT", keys = { "Z", "X", "C", "V", "X" } },
+    { name = "SWORD", keys = { "Z", "X", "C" } },
+    { name = "CUSTOM", keys = { "Z", "X", "C", "V" } },
+}
+
+local function parseComboKeys(text)
+    local keys = {}
+    for token in string.gmatch(tostring(text or ""), "[^,%s]+") do
+        local keyName = string.upper(token)
+        if Enum.KeyCode[keyName] then keys[#keys + 1] = keyName end
+        if #keys >= 10 then break end
+    end
+    if #keys == 0 then keys = { "Z", "X", "C", "V" } end
+    return keys
+end
+
+local function activeCombo()
+    local idx = tonumber(S.comboPreset) or 1
+    local preset = COMBO_PRESETS[((idx - 1) % #COMBO_PRESETS) + 1]
+    if preset.name == "CUSTOM" then return preset, parseComboKeys(S.customCombo) end
+    return preset, preset.keys
+end
+
 local function autoComboTick()
     if not S.autoCombo then return end
     local now = clock()
-    if now - (kill.lastCombo or -1e9) < 0.12 then return end
+    local delay = math.clamp(tonumber(S.comboDelay) or 0.15, 0.05, 1)
+    if now - (kill.lastCombo or -1e9) < delay then return end
     kill.lastCombo = now
     local target = kill.target
     if not target or not target.Parent then
@@ -1560,8 +2220,10 @@ local function autoComboTick()
     local thrp = tchar and tchar:FindFirstChild("HumanoidRootPart")
     if not char or not root or not thrp then return end
     if (thrp.Position - root.Position).Magnitude > 30 then return end
-    S.comboIndex = (S.comboIndex % #comboKeys) + 1
-    local keyName = comboKeys[S.comboIndex]
+    local _, keys = activeCombo()
+    if #keys == 0 then return end
+    S.comboIndex = ((tonumber(S.comboIndex) or 0) % #keys) + 1
+    local keyName = keys[S.comboIndex]
     local key = Enum.KeyCode[keyName]
     local held = char:FindFirstChildOfClass("Tool")
     if held then pcall(function() held:Activate() end) end
@@ -1575,6 +2237,41 @@ local function autoComboTick()
     end)
 end
 
+local function autoDodgeTick()
+    if not S.autoDodge then return end
+    local root = getRoot()
+    if not root or S.fly then return end
+    local now = clock()
+    if now - (S.dodgeLastAt or -1e9) < 1.25 then return end
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer and plr.Character and targetAllowed(plr) then
+            local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+            local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+            if hrp and hum and hum.Health > 0 then
+                local delta = root.Position - hrp.Position
+                local dist = delta.Magnitude
+                if dist > 0.1 and dist <= 38 then
+                    local vel = Vector3.new(0, 0, 0)
+                    pcall(function() vel = hrp.AssemblyLinearVelocity or hrp.Velocity or Vector3.new(0, 0, 0) end)
+                    local approaching = (vel.Magnitude > 4 and (delta:Dot(vel) > 0)) or dist <= 16
+                    if approaching then
+                        local flat = Vector3.new(delta.X, 0, delta.Z)
+                        if flat.Magnitude < 0.1 then flat = Vector3.new(1, 0, 0) end
+                        flat = flat.Unit
+                        local side = Vector3.new(-flat.Z, 0, flat.X)
+                        S.dodgeLastAt = now
+                        pcall(function()
+                            root.AssemblyLinearVelocity = side * 120 + Vector3.new(0, 32, 0)
+                        end)
+                        S.status = tr("Auto Dodge!")
+                        return
+                    end
+                end
+            end
+        end
+    end
+end
+
 local function autoKenTick()
     if not S.autoKen then return end
     local now = clock()
@@ -1583,7 +2280,7 @@ local function autoKenTick()
     if not root then return end
     local near = false
     for _, plr in ipairs(Players:GetPlayers()) do
-        if plr ~= LocalPlayer and plr.Character then
+        if plr ~= LocalPlayer and plr.Character and targetAllowed(plr) then
             local h = plr.Character:FindFirstChild("HumanoidRootPart")
             if h and (h.Position - root.Position).Magnitude <= 45 then near = true; break end
         end
@@ -1606,7 +2303,7 @@ local function lowHpEscapeTick()
     kill.lastEscape = now
     local dest = root.Position + Vector3.new(0, 140, 0)
     placeRoot(root, dest)
-    S.status = "LOW HP -> Escape teleport"
+    S.status = tr("LOW HP -> Escape teleport")
 end
 
 local function antiKnockbackTick()
@@ -1626,27 +2323,11 @@ end
 -- Boss farm / Auto collect / Fly / Invisibility / Time Stop / Rewind
 -- ---------------------------------------------------------------------------
 
-local BOSS_KEYS = {
-    "gorilla king", "chief petty officer", "bobby", "brontes", "cyborg", "saber expert",
-    "the saw", "pirate lord", "obama", "thunder god", "fajita", "don swan", "rip indra",
-    "stone", "captain elephant", "darkbeard", "cursed captain", "greybeard", "ice admiral",
-    "awakened ice admiral", "long", "tusk", "hydra", "soul reaper", "crypt master",
-    "nightmare", "ancient one", "kitsune", "leviathan", "order", "awakened",
-}
-
-local function isBossModel(model)
-    local low = string.lower(tostring(model and model.Name or ""))
-    for _, key in ipairs(BOSS_KEYS) do
-        if string.find(low, key, 1, true) then return true end
-    end
-    local okA, attr = pcall(function() return model:GetAttribute("IsBoss") or model:GetAttribute("Boss") end)
-    return okA and attr == true
-end
-
 local function scanBosses()
     local out = {}
     local root = getRoot()
     local myPos = root and root.Position or Vector3.new(0, 0, 0)
+    local myLevel = tonumber(S.level) or 0
     local folders = { Workspace:FindFirstChild("Enemies"), Workspace:FindFirstChild("Bosses") }
     for _, folder in ipairs(folders) do
         if folder then
@@ -1656,14 +2337,26 @@ local function scanBosses()
                     if hrp then
                         local okP, pos = pcall(function() return hrp.Position end)
                         if okP and validPos(pos) then
-                            out[#out + 1] = { model = model, pos = pos, dist = (pos - myPos).Magnitude }
+                            local okLv, lv = pcall(function()
+                                local n = tonumber(string.match(tostring(model.Name), "[Ll][Vv]%.?%s*(%d+)"))
+                                if n then return n end
+                                local hm = model:FindFirstChildOfClass("Humanoid")
+                                if hm and (hm.MaxHealth or 0) > 0 then return math.floor(hm.MaxHealth / 50) end
+                                return nil
+                            end)
+                            if not okLv then lv = nil end
+                            local diff = lv and myLevel > 0 and math.abs(lv - myLevel) or 0
+                            out[#out + 1] = { model = model, pos = pos, dist = (pos - myPos).Magnitude, level = lv, diff = diff }
                         end
                     end
                 end
             end
         end
     end
-    table.sort(out, function(a, b) return a.dist < b.dist end)
+    table.sort(out, function(a, b)
+        if a.diff == b.diff then return a.dist < b.dist end
+        return a.diff < b.diff
+    end)
     return out
 end
 
@@ -1686,7 +2379,7 @@ local function collectTick()
                         local okP, pos = pcall(function() return part.Position end)
                         if okP and validPos(pos) and (pos - root.Position).Magnitude <= 800 then
                             collectSeen[k] = now
-                            S.status = "Collect: " .. inst.Name
+                            S.status = tr("Collect: %s", inst.Name)
                             tweenTo(pos + Vector3.new(0, 3, 0), S.speed, function()
                                 return S.autoCollect and S.running and not S.autoFarm
                             end)
@@ -1858,14 +2551,14 @@ end
 
 local function rewindAction()
     if #moveHistory < 2 then
-        S.status = "Time Rewind: no history yet"
+        S.status = tr("Time Rewind: no history yet")
         return
     end
     local snapshots = {}
     for i = 1, #moveHistory do snapshots[i] = moveHistory[i] end
     table.clear(moveHistory)
     histLastPos = nil
-    S.status = "Time Rewind..."
+    S.status = tr("Time Rewind...")
     task.spawn(function()
         for i = #snapshots, 1, -1 do
             if not S.running then break end
@@ -1874,7 +2567,7 @@ local function rewindAction()
             placeRoot(root, snapshots[i])
             task.wait(0.018)
         end
-        S.status = "Time Rewind done"
+        S.status = tr("Time Rewind done")
     end)
 end
 
@@ -1900,7 +2593,7 @@ end
 
 local function teleportAction(kind)
     local root = getRoot()
-    if not root then S.status = "Teleport: no character"; return end
+    if not root then S.status = tr("Teleport: no character"); return end
     local targetPos, label = nil, nil
     if kind == "player" then
         local bestDist = math.huge
@@ -1933,11 +2626,11 @@ local function teleportAction(kind)
         if handle then targetPos, label = handle.Position, inst.Name end
     end
     if not targetPos then
-        S.status = "Teleport: no " .. kind .. " found"
+        S.status = tr("Teleport: no %s found", kind)
         return
     end
     local dest = targetPos + Vector3.new(0, 3, 0)
-    S.status = "Teleport -> " .. tostring(label)
+    S.status = tr("Teleport -> %s", tostring(label))
     tweenTo(dest, S.speed, function() return S.running end)
     holdAt(dest, 0.2)
 end
@@ -1986,7 +2679,7 @@ end
 
 local function teleportToEntry(entry)
     if not entry then
-        S.status = "Teleport: target is gone"
+        S.status = tr("Teleport: target is gone")
         return
     end
     if entry.kind == "island" then
@@ -1994,7 +2687,7 @@ local function teleportToEntry(entry)
         return
     end
     if not entry.model or not entry.model.Parent then
-        S.status = "Teleport: target is gone"
+        S.status = tr("Teleport: target is gone")
         return
     end
     local part
@@ -2002,16 +2695,16 @@ local function teleportToEntry(entry)
         part = entry.model:FindFirstChild("Handle") or entry.model:FindFirstChildWhichIsA("BasePart")
     else
         local hum = entry.model:FindFirstChildOfClass("Humanoid")
-        if hum and hum.Health <= 0 then S.status = "Teleport: target is dead"; return end
+        if hum and hum.Health <= 0 then S.status = tr("Teleport: target is dead"); return end
         part = entry.model:FindFirstChild("HumanoidRootPart") or entry.model:FindFirstChild("Head")
     end
     local ok, pos = pcall(function() return part and part.Position end)
     if not part or not ok or not validPos(pos) then
-        S.status = "Teleport: target position invalid"
+        S.status = tr("Teleport: target position invalid")
         return
     end
     local dest = pos + Vector3.new(0, 3, 0)
-    S.status = "Teleport -> " .. tostring(entry.name)
+    S.status = tr("Teleport -> %s", tostring(entry.name))
     tweenTo(dest, S.speed, function() return S.running end)
     holdAt(dest, 0.2)
 end
@@ -2020,7 +2713,7 @@ end
 -- Extra toggles: Fullbright / No Fog / Low Graphics / Hide Players / NoClip
 -- ---------------------------------------------------------------------------
 
-local savedEnv = { fullbright = nil, noFog = nil, lowGraphics = nil }
+local savedEnv = { fullbright = nil, noFog = nil, lowGraphics = nil, lowFx = nil }
 local permCollide = {}
 local invisSaved = {}
 local speedSaved = { hum = nil, val = 16 }
@@ -2075,6 +2768,34 @@ local function applyExtras()
             local q = savedEnv.lowGraphics.QualityLevel
             if q then pcall(function() settings().Rendering.QualityLevel = q end) end
             savedEnv.lowGraphics = nil
+        end
+        if S.lowFx then
+            if not savedEnv.lowFx then
+                savedEnv.lowFx = { GlobalShadows = Lighting.GlobalShadows, list = {} }
+                Lighting.GlobalShadows = false
+                local effects = {}
+                for _, d in ipairs(Workspace:GetDescendants()) do
+                    if d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail")
+                        or d:IsA("Smoke") or d:IsA("Fire") or d:IsA("Sparkles") then
+                        effects[#effects + 1] = d
+                        if #effects >= 350 then break end
+                    end
+                end
+                for _, d in ipairs(effects) do
+                    local okE, en = pcall(function() return d.Enabled end)
+                    if okE then
+                        savedEnv.lowFx.list[#savedEnv.lowFx.list + 1] = { obj = d, enabled = en }
+                        pcall(function() d.Enabled = false end)
+                    end
+                end
+            end
+        elseif savedEnv.lowFx then
+            local sv = savedEnv.lowFx
+            for _, row in ipairs(sv.list or {}) do
+                pcall(function() if row.obj and row.obj.Parent then row.obj.Enabled = row.enabled end end)
+            end
+            Lighting.GlobalShadows = sv.GlobalShadows
+            savedEnv.lowFx = nil
         end
     end
 
@@ -2317,7 +3038,7 @@ local function autoRejoinDeathTick()
     local now = clock()
     if now - lastDeathRejoinAt < 8 then return end
     lastDeathRejoinAt = now
-    S.status = "Died: rejoining server..."
+    S.status = tr("Died: rejoining server...")
     pcall(function()
         game:GetService("TeleportService"):Teleport(game.PlaceId, LocalPlayer)
     end)
@@ -2376,16 +3097,16 @@ end
 
 teleportToIsland = function(entry)
     if not entry or not validPos(entry.pos) then
-        S.status = "Teleport: island invalid"
+        S.status = tr("Teleport: island invalid")
         return
     end
-    S.status = "Teleport -> " .. tostring(entry.name)
+    S.status = tr("Teleport -> %s", tostring(entry.name))
     tweenTo(entry.pos, S.speed, function() return S.running end)
     holdAt(entry.pos, 0.15)
 end
 
 local function serverHop()
-    S.status = "Server hop: searching..."
+    S.status = tr("Server hop: searching...")
     task.spawn(function()
         local ok, err = pcall(function()
             local placeId = game.PlaceId
@@ -2404,13 +3125,13 @@ local function serverHop()
                 end
             end
             if not pick then
-                S.status = "Server hop: no server found"
+                S.status = tr("Server hop: no server found")
                 return
             end
-            S.status = string.format("Server hop: %d players...", low)
+            S.status = tr("Server hop: %d players...", low)
             game:GetService("TeleportService"):TeleportToPlaceInstance(placeId, pick, LocalPlayer)
         end)
-        if not ok then S.status = "Server hop failed: " .. tostring(err) end
+        if not ok then S.status = tr("Server hop failed: %s", tostring(err)) end
     end)
 end
 
@@ -2437,6 +3158,80 @@ local function ensureAntiKickHook()
     end)
 end
 
+S.cleanupAimFov = function()
+    local st = S.aimFovState
+    if st then
+        if st.ring then pcall(function() st.ring:Destroy() end) end
+        if st.gui then pcall(function() st.gui:Destroy() end) end
+    end
+    S.aimFovState = nil
+end
+
+S.updateAimFov = function()
+    if not S.aimFovOn then
+        if S.aimFovState then S.cleanupAimFov() end
+        return
+    end
+    local camera = Workspace.CurrentCamera
+    local vp = camera and camera.ViewportSize or viewportSize and viewportSize()
+    if not vp then vp = Vector2.new(1080, 1920) end
+    if not S.aimFovState or not S.aimFovState.gui or not S.aimFovState.gui.Parent then
+        local okHidden, hidden = pcall(function() return gethui and gethui() end)
+        local parent = (okHidden and hidden) or LocalPlayer:WaitForChild("PlayerGui")
+        local gui = Instance.new("ScreenGui")
+        gui.Name = "RyanBF_FOV"
+        gui.ResetOnSpawn = false
+        gui.DisplayOrder = 9997
+        gui.IgnoreGuiInset = true
+        gui.Parent = parent
+        protectInstance(gui)
+        local ring = Instance.new("Frame")
+        ring.Name = "FovRing"
+        ring.AnchorPoint = Vector2.new(0.5, 0.5)
+        ring.Position = UDim2.fromScale(0.5, 0.5)
+        ring.BackgroundTransparency = 1
+        ring.BorderSizePixel = 0
+        local corner = Instance.new("UICorner")
+        corner.CornerRadius = UDim.new(1, 0)
+        corner.Parent = ring
+        local outline = Instance.new("UIStroke")
+        outline.Thickness = 1.5
+        outline.Color = Color3.fromRGB(237, 237, 237)
+        outline.Transparency = 0.25
+        outline.Parent = ring
+        ring.Parent = gui
+        S.aimFovState = { gui = gui, ring = ring }
+    end
+    local size = math.max(24, tonumber(S.aimFovSize) or 220)
+    S.aimFovState.ring.Size = UDim2.fromOffset(size, size)
+    S.aimFovState.ring.Position = UDim2.new(0, vp.X * 0.5, 0, vp.Y * 0.5)
+end
+
+S.startClickTp = function()
+    if S.clickTpConn then return end
+    local uis = game:GetService("UserInputService")
+    S.clickTpConn = uis.InputBegan:Connect(function(input, processed)
+        if processed or not S.running or S.panic or not S.clickTp then return end
+        if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
+        local camera = Workspace.CurrentCamera
+        local root = getRoot()
+        if not camera or not root then return end
+        local ok, ray = pcall(function() return camera:ScreenPointToRay(input.Position.X, input.Position.Y) end)
+        if not ok or not ray then return end
+        local params = RaycastParams.new()
+        params.FilterType = Enum.RaycastFilterType.Exclude
+        local filter = {}
+        local char = getChar()
+        if char then filter[#filter + 1] = char end
+        params.FilterDescendantsInstances = filter
+        local okR, hit = pcall(function() return Workspace:Raycast(ray.Origin, ray.Direction * 2000, params) end)
+        if okR and hit and hit.Position and validPos(hit.Position) then
+            placeRoot(root, hit.Position + Vector3.new(0, 3.5, 0))
+            S.status = tr("Teleport -> %s", "Click TP")
+        end
+    end)
+end
+
 local function startThreads()
     -- main farm loop
     task.spawn(function()
@@ -2452,7 +3247,7 @@ local function startThreads()
             end)
             if not ok then
                 S.fighting = false
-                S.status = "Farm error: " .. tostring(err)
+                S.status = tr("Farm error: %s", tostring(err))
                 warnThrottled("farmErr", tostring(err), 10)
                 task.wait(0.5)
             end
@@ -2470,7 +3265,7 @@ local function startThreads()
                 if S.autoSpawn and not S.spawnDone then
                     S.spawnDone = true
                     local okSpawn, res = quietInvoke("SetSpawnPoint")
-                    S.status = okSpawn and ("Spawn set (" .. tostring(res) .. ")") or "SetSpawnPoint failed"
+                    S.status = okSpawn and tr("Spawn set (%s)", tostring(res)) or tr("SetSpawnPoint failed")
                 end
                 if S.autoStats then
                     local points = 0
@@ -2485,6 +3280,8 @@ local function startThreads()
                 espTick()
                 applyExtras()
                 autoKenTick()
+                fruitAlertScan()
+                S.updateAimFov()
                 if S.stealth and type(S.stealthHook) == "function" then pcall(S.stealthHook) end
             end)
             if not ok then warnThrottled("sideErr", tostring(err), 15) end
@@ -2505,6 +3302,8 @@ local function startThreads()
             task.wait(0.25)
         end
     end)
+
+    S.startClickTp()
 
     -- aimbot camera lock + swing
     S.aimConn = RunService.Heartbeat:Connect(function()
@@ -2533,6 +3332,8 @@ local function startThreads()
         pcall(autoRejoinDeathTick)
         pcall(autoSkillPveTick)
         pcall(recordHistory)
+        pcall(unstuckTick)
+        pcall(autoDodgeTick)
     end)
 
     -- boss farm (independent of quest, yields to Kill Player and Auto Farm)
@@ -2543,13 +3344,34 @@ local function startThreads()
                     local list = scanBosses()
                     local pick = list[1]
                     if pick then
-                        S.status = "Boss: " .. pick.model.Name
-                        fightEnemy(pick.model, function()
+                        local bname = pick.model.Name
+                        S.status = tr("Boss: %s", bname)
+                        local killed = fightEnemy(pick.model, function()
                             return S.running and S.autoBoss and not S.autoFarm and not S.killTargetName
                         end)
+                        if killed then
+                            local waitSec = tonumber(S.bossRespawnSec) or 120
+                            S.bossRespawn[bname] = clock() + waitSec
+                        end
                     else
-                        S.status = "Boss: none found"
-                        task.wait(1)
+                        if S.bossTimer then
+                            local soonName, soonAt = nil, math.huge
+                            local now = clock()
+                            for name, at in pairs(S.bossRespawn) do
+                                if at > now - 5 and at < soonAt then soonName, soonAt = name, at end
+                            end
+                            if soonName then
+                                local remain = math.max(0, math.ceil(soonAt - now))
+                                S.status = tr("Boss timer: %s in %ds", soonName, remain)
+                                task.wait(remain > 0 and 0.5 or 0.2)
+                            else
+                                S.status = tr("Boss: none found")
+                                task.wait(1)
+                            end
+                        else
+                            S.status = tr("Boss: none found")
+                            task.wait(1)
+                        end
                     end
                 else
                     task.wait(0.4)
@@ -2570,10 +3392,10 @@ local function startThreads()
                         if row.dist <= 350 then pick = row.model; break end
                     end
                     if pick then
-                        S.status = "Scan & kill: " .. pick.Name
+                        S.status = tr("Scan & kill: %s", pick.Name)
                         fightEnemy(pick, function() return S.running and S.autoScanKill and not S.autoFarm end)
                     else
-                        S.status = "Scan: no living enemies in 350 studs"
+                        S.status = tr("Scan: no living enemies in 350 studs")
                         task.wait(0.5)
                     end
                 else
@@ -2616,11 +3438,11 @@ end
 -- GUI
 -- ---------------------------------------------------------------------------
 
-local PREVIEW_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/preview.png?v=7"
+local PREVIEW_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/preview.png?v=8"
 local previewAsset = ""
 pcall(function()
     if type(getcustomasset) ~= "function" then return end
-    local path = "ryan_mods_preview_v7.png"
+    local path = "ryan_mods_preview_v8.png"
     local have = false
     if type(isfile) == "function" then
         local okF, exists = pcall(isfile, path)
@@ -2644,6 +3466,82 @@ pcall(function()
         end
     end
 end)
+
+S.collectSelectablePlayers = function()
+    local out = {}
+    local root = getRoot()
+    local myPos = root and root.Position or Vector3.new(0, 0, 0)
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer and plr.Character then
+            local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+            local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+            if hum and hum.Health > 0 and hrp and validPos(hrp.Position) then
+                out[#out + 1] = {
+                    player = plr, name = plr.Name,
+                    hp = hum.Health, maxHp = hum.MaxHealth or 100,
+                    dist = (hrp.Position - myPos).Magnitude,
+                }
+            end
+        end
+    end
+    table.sort(out, function(a, b) return a.dist < b.dist end)
+    return out
+end
+
+S.capabilities = function()
+    local caps = {}
+    local function has(name, checker)
+        local ok, res = pcall(checker)
+        caps[#caps + 1] = { name = name, ok = ok and res == true }
+    end
+    has("writefile", function() return type(writefile) == "function" end)
+    has("readfile", function() return type(readfile) == "function" end)
+    has("isfile", function() return type(isfile) == "function" end)
+    has("getcustomasset", function() return type(getcustomasset) == "function" end)
+    has("gethui", function() return type(gethui) == "function" end)
+    has("keypress", function() return type(keypress) == "function" end)
+    has("hookmetamethod", function() return type(hookmetamethod) == "function" end)
+    has("firesignal", function() return type(firesignal) == "function" end)
+    has("setclipboard", function() return type(setclipboard) == "function" end)
+    has("cloneref", function() return type(cloneref) == "function" end)
+    has("HttpGet", function() return type(game.HttpGet) == "function" end)
+    has("HttpService", function() return type(game:GetService("HttpService")) ~= nil end)
+    return caps
+end
+
+S.diagLines = function()
+    local caps = S.capabilities()
+    local lines = {}
+    for _, row in ipairs(caps) do
+        lines[#lines + 1] = { text = string.format("%-16s  %s", row.name, row.ok and tr("OK") or tr("NO")), good = row.ok }
+    end
+    lines[#lines + 1] = { text = string.format("%-16s  %s", "Runtime", tostring(env and env.RyanBF ~= nil)), good = true }
+    return lines
+end
+
+S.profileFields = {}
+do
+    local chunks = {
+        {
+            "factionMode", "autoFarm", "remoteM1", "autoChest", "autoFruit", "autoScanKill", "autoBoss", "autoCollect",
+            "autoUnstuck", "unstuckDelay", "smartQuest", "multiTarget", "multiTargetRadius", "bossTimer", "bossRespawnSec",
+            "remoteQuest", "superAttack", "fastAttack", "killAura", "aimbotNpc", "aimbotPlayer", "povAim", "autoCombo",
+            "autoSkillPve", "autoKen", "antiStun", "antiFling", "noCooldown", "autoDash", "lowHpEscape", "antiKnockback",
+            "bountyHunter", "autoDodge", "aimPredictOn", "aimPredict", "aimFovOn", "aimFovSize", "aimSmooth", "aimMaxAngle",
+            "comboPreset", "comboDelay", "customCombo", "targetIgnoreTeam", "targetIgnoreSafe", "targetPriority",
+        },
+        {
+            "hitboxExpand", "hitboxSize", "espFruit", "espPlayer", "espNpc", "espChest", "espTracer", "fruitAlert",
+            "instantTp", "clickTp", "autoStats", "statIndex", "walkSpeedOn", "speed", "speedIndex", "fly", "highJump",
+            "jumpPower", "invisible", "autoHaki", "autoSpawn", "autoEquipMelee", "fullbright", "noFog", "lowGraphics",
+            "lowFx", "infJump", "noClip", "hidePlayers", "timeStop", "stealth", "antiAfk", "antiKick", "autoRejoinDeath",
+            "quickBar", "lang",
+        },
+    }
+    for _, chunk in ipairs(chunks) do
+        for _, name in ipairs(chunk) do S.profileFields[#S.profileFields + 1] = name end
+    end
+end
 
 local function buildGui()
     local okHidden, hidden = pcall(function() return gethui and gethui() end)
@@ -3039,12 +3937,20 @@ local function buildGui()
     local suppressClickUntil = 0
     local swipeMoved = false
     local showListOverlay, closeListOverlay, updateListOverlay, switchTab
+    local showPrompt, showSearch, closeSearch
+    local showToast
     local scrollTo
     local contentH = 0
     local pages = {}
     local pageH = {}
     local currentPage, currentTab = content, "farm"
     local activeTab = "farm"
+    local labelEntries = {}
+    local rowCatalog = {}
+    local fpsEstimate = 0
+    local function rememberLabel(obj, text, prefix, upper)
+        labelEntries[#labelEntries + 1] = { obj = obj, text = text, prefix = prefix or "", upper = upper == true }
+    end
 
     local function beginTab(id)
         currentTab = id
@@ -3112,7 +4018,7 @@ local function buildGui()
             BackgroundColor3 = C.rowOff,
             BackgroundTransparency = 0.15,
             BorderSizePixel = 0,
-            Text = tab.label,
+            Text = tr(tab.label),
             Font = FONT_MONO,
             TextSize = L.compact and 8 or 9,
             TextColor3 = C.text6,
@@ -3121,7 +4027,7 @@ local function buildGui()
         }, tabBar)
         round(btn, 3)
         local st = stroke(btn, C.line2, 0.45, 1)
-        tabButtons[tab.id] = { button = btn, stroke = st }
+        tabButtons[tab.id] = { button = btn, stroke = st, label = tab.label }
         btn.MouseButton1Click:Connect(function()
             if clock() < suppressClickUntil then return end
             if closeListOverlay then closeListOverlay() end
@@ -3137,17 +4043,18 @@ local function buildGui()
             BorderSizePixel = 0,
             ZIndex = 4,
         }, currentPage)
-        make("TextLabel", {
+        local secLbl = make("TextLabel", {
             Position = UDim2.fromOffset(0, 0),
             Size = UDim2.new(0, 150, 1, 0),
             BackgroundTransparency = 1,
-            Text = ">_  " .. text,
+            Text = ">_  " .. tr(text),
             Font = FONT_MONO,
             TextSize = 10,
             TextColor3 = C.text6,
             TextXAlignment = Enum.TextXAlignment.Left,
             ZIndex = 5,
         }, row)
+        rememberLabel(secLbl, text, ">_  ", false)
         make("Frame", {
             Position = UDim2.new(0, 96, 0.5, 0),
             Size = UDim2.new(1, -96, 0, 1),
@@ -3204,13 +4111,14 @@ local function buildGui()
             Position = UDim2.fromOffset(12, 0),
             Size = UDim2.new(1, -92, 1, 0),
             BackgroundTransparency = 1,
-            Text = string.upper(labelText),
+            Text = trLabel(labelText),
             Font = FONT_DISPLAY,
             TextSize = 11,
             TextColor3 = C.text3,
             TextXAlignment = Enum.TextXAlignment.Left,
             ZIndex = 6,
         }, row)
+        rememberLabel(lbl, labelText, "", true)
 
         local stateLbl = make("TextLabel", {
             Position = UDim2.new(1, -62, 0, 0),
@@ -3255,17 +4163,23 @@ local function buildGui()
         row.MouseLeave:Connect(function()
             refresh()
         end)
-        row.MouseButton1Click:Connect(function()
-        if clock() < suppressClickUntil then return end
+        local function activate()
             S[key] = not S[key]
             if key == "autoSpawn" and not S[key] then S.spawnDone = false end
             if key == "autoFarm" then
                 farm.key = nil; farm.kills = 0; farm.accepted = false; farm.lastAcceptAt = -1e9
                 if not S.autoFarm then S.fighting = false end
             end
+            if key == "fruitAlert" and S.fruitAlert then fruitAlertPrimed = true end
             flash(row)
             refresh()
+            if S.saveRuntime then pcall(S.saveRuntime) end
+        end
+        row.MouseButton1Click:Connect(function()
+            if clock() < suppressClickUntil then return end
+            activate()
         end)
+        rowCatalog[#rowCatalog + 1] = { key = key, label = labelText, row = row, tab = currentTab, isToggle = true, activate = activate }
 
         cursor = cursor + ROW_H + ROW_GAP
         return row
@@ -3296,13 +4210,14 @@ local function buildGui()
             Position = UDim2.fromOffset(12, 0),
             Size = UDim2.new(1, -112, 1, 0),
             BackgroundTransparency = 1,
-            Text = string.upper(labelText),
+            Text = trLabel(labelText),
             Font = FONT_DISPLAY,
             TextSize = 11,
             TextColor3 = C.text3,
             TextXAlignment = Enum.TextXAlignment.Left,
             ZIndex = 6,
         }, row)
+        rememberLabel(lbl, labelText, "", true)
         local value = make("TextLabel", {
             Position = UDim2.new(1, -102, 0, 0),
             Size = UDim2.new(0, 92, 1, 0),
@@ -3327,8 +4242,38 @@ local function buildGui()
                 TweenService:Create(value, TweenInfo.new(0.14), { TextColor3 = C.text1 }):Play()
             end)
         end
+        rowCatalog[#rowCatalog + 1] = { key = name, label = labelText, row = row, tab = currentTab, isToggle = false }
         cursor = cursor + ROW_H + ROW_GAP
         return row, value, lbl, bar, rowStroke
+    end
+
+    local function cycleAction(name, labelText, field, values, suffix, formatFn)
+        local row, value, _, bar = actionRow(name, labelText, "", nil)
+        rows[name] = { button = row, value = value, bar = bar, isAction = true }
+        row.MouseButton1Click:Connect(function()
+            if clock() < suppressClickUntil then return end
+            local cur = S[field]
+            local idx = 1
+            for i, v in ipairs(values) do if v == cur then idx = i end end
+            S[field] = values[idx % #values + 1]
+            flash(row)
+            refresh()
+            if S.saveRuntime then pcall(S.saveRuntime) end
+        end)
+        return row
+    end
+
+    local function overlayAction(name, labelText, valueText, onClick)
+        local row, value, _, bar = actionRow(name, labelText, valueText or "GO  >", function(r, on)
+            if not on and rows[name] then rows[name].bar.BackgroundTransparency = 1 end
+        end)
+        rows[name] = { button = row, value = value, bar = bar, isAction = true }
+        row.MouseButton1Click:Connect(function()
+            if clock() < suppressClickUntil then return end
+            flash(row)
+            onClick(row, value)
+        end)
+        return row, value
     end
 
     -- FARM
@@ -3353,11 +4298,21 @@ local function buildGui()
     toggleRow("autoScanKill", "Scan & Kill Living Enemies")
     toggleRow("autoBoss", "Auto Boss Farm")
     toggleRow("autoCollect", "Auto Collect Drops")
+    toggleRow("autoUnstuck", "Auto Unstuck / Anti Void")
+    cycleAction("unstuckDelay", "Unstuck Delay", "unstuckDelay", { 1, 2, 3, 5, 8 }, "s")
+    toggleRow("multiTarget", "Multi-Target Farm")
+    cycleAction("multiTargetRadius", "Multi Radius", "multiTargetRadius", { 40, 60, 80, 120, 160 }, "")
+    toggleRow("bossTimer", "Boss Respawn Timer")
+    cycleAction("bossRespawnSec", "Boss Respawn Time", "bossRespawnSec", { 60, 90, 120, 180, 300 }, "s")
+    overlayAction("statsOpen", "Farm Statistics", "OPEN  >", function()
+        showListOverlay("stats")
+    end)
     endTab()
 
     -- QUEST
     beginTab("quest")
     sectionTitle("Q U E S T")
+    toggleRow("smartQuest", "Smart Quest")
     toggleRow("remoteQuest", "Remote Quest Accept")
     local abandonRow, abandonValue, _, abandonBar = actionRow("abandonQuest", "Abandon Current Quest", "GO  >", function(r, on)
         if not on and rows.abandonQuest then rows.abandonQuest.bar.BackgroundTransparency = 1 end
@@ -3367,7 +4322,7 @@ local function buildGui()
         if clock() < suppressClickUntil then return end
         flash(abandonRow)
         local okA, res = quietInvoke("AbandonQuest")
-        S.status = okA and ("Quest abandoned (" .. tostring(res) .. ")") or "Abandon failed"
+        S.status = okA and tr("Quest abandoned (%s)", tostring(res)) or tr("Abandon failed")
         refresh()
     end)
     endTab()
@@ -3391,6 +4346,41 @@ local function buildGui()
     toggleRow("lowHpEscape", "Low HP Escape")
     toggleRow("antiKnockback", "Anti Knockback")
     toggleRow("bountyHunter", "Bounty Hunter Auto Target")
+    toggleRow("autoDodge", "Auto Dodge (Evade)")
+    toggleRow("aimPredictOn", "Aim Prediction")
+    cycleAction("aimPredict", "Prediction Strength", "aimPredict", { 0.05, 0.1, 0.2, 0.3, 0.5 }, "s")
+    toggleRow("aimFovOn", "FOV Circle")
+    cycleAction("aimFovSize", "FOV Size", "aimFovSize", { 120, 180, 220, 300, 400 }, "")
+    cycleAction("aimSmooth", "Aim Smoothing", "aimSmooth", { 0, 0.2, 0.35, 0.5, 0.7 }, "")
+    cycleAction("aimMaxAngle", "Aim Max Angle", "aimMaxAngle", { 30, 60, 90, 120, 180, 359 }, "°")
+    cycleAction("comboPreset", "Combo Preset", "comboPreset", { 1, 2, 3, 4 }, "")
+    cycleAction("comboDelay", "Combo Delay", "comboDelay", { 0.08, 0.12, 0.15, 0.2, 0.3 }, "s")
+    overlayAction("editCombo", "Edit Combo Keys", "EDIT  >", function(row, value)
+        if type(showPrompt) ~= "function" then return end
+        showPrompt(tr("Edit Combo Keys"), tostring(S.customCombo or "Z,X,C,V"), function(text)
+            local parsed = parseComboKeys(text)
+            S.customCombo = table.concat(parsed, ",")
+            S.comboPreset = 4
+            S.status = tr("Combo keys saved: %s", S.customCombo)
+            refresh()
+        end)
+    end)
+    toggleRow("targetIgnoreTeam", "Ignore Team")
+    toggleRow("targetIgnoreSafe", "Ignore Safe Zone")
+    cycleAction("targetPriority", "Target Priority", "targetPriority", { "nearest", "lowhp", "bounty" }, "")
+    overlayAction("addWhite", "Whitelist Player (Add)", "ADD  >", function()
+        showListOverlay("white")
+    end)
+    overlayAction("addBlack", "Blacklist Player (Add)", "ADD  >", function()
+        showListOverlay("black")
+    end)
+    overlayAction("clearTargets", "Clear Target Lists", "CLEAR  >", function()
+        S.targetWhitelist = {}
+        S.targetBlacklist = {}
+        S.status = tr("Target lists cleared")
+        refresh()
+        if S.saveRuntime then pcall(S.saveRuntime) end
+    end)
     cursor = cursor + 3
 
     sectionTitle("H I T B O X")
@@ -3417,7 +4407,7 @@ local function buildGui()
     rows.killStop = { button = killStopRow, value = killStopValue, bar = killStopBar, isAction = true }
     killStopRow.MouseButton1Click:Connect(function()
         if clock() < suppressClickUntil then return end
-        stopKillPlayer("Kill Player stopped")
+        stopKillPlayer(tr("Kill Player stopped"))
         flash(killStopRow)
         refresh()
     end)
@@ -3439,6 +4429,12 @@ local function buildGui()
     toggleRow("espPlayer", "ESP Player")
     toggleRow("espNpc", "ESP NPC / Enemy")
     toggleRow("espChest", "ESP Chest")
+    toggleRow("espTracer", "ESP Tracer")
+    toggleRow("fruitAlert", "Fruit Alert")
+    overlayAction("fruitLog", "Fruit Alert Log", "OPEN  >", function()
+        if S.fruitAlert then fruitAlertPrimed = true end
+        showListOverlay("fruitlog")
+    end)
     endTab()
 
     -- TELEPORT
@@ -3493,6 +4489,31 @@ local function buildGui()
         showListOverlay("tele")
     end)
     toggleRow("instantTp", "Instant Teleport")
+    toggleRow("clickTp", "Click TP (Tap World)")
+    overlayAction("saveWp", "Save Waypoint", "SAVE  >", function()
+        if type(showPrompt) ~= "function" then return end
+        local root = getRoot()
+        if not root then S.status = tr("Teleport: no character"); return end
+        local suggested = "WP " .. tostring(#(S.waypoints or {}) + 1)
+        showPrompt(tr("Save Waypoint"), suggested, function(text)
+            local name = tostring(text or ""):match("^%s*(.-)%s*$")
+            if name == "" then name = suggested end
+            local pos = root.Position
+            local list = S.waypoints or {}
+            local found = false
+            for _, wp in ipairs(list) do
+                if wp.name == name then wp.x, wp.y, wp.z = pos.X, pos.Y, pos.Z; found = true; break end
+            end
+            if not found then table.insert(list, { name = name, x = pos.X, y = pos.Y, z = pos.Z }) end
+            S.waypoints = list
+            if persistWaypoints then pcall(persistWaypoints) end
+            S.status = tr("Waypoint saved: %s", name)
+            refresh()
+        end)
+    end)
+    overlayAction("wpList", "Waypoint List", "OPEN  >", function()
+        showListOverlay("waypoints")
+    end)
     endTab()
 
     -- CHARACTER
@@ -3574,6 +4595,7 @@ local function buildGui()
     toggleRow("fullbright", "Fullbright")
     toggleRow("noFog", "No Fog")
     toggleRow("lowGraphics", "Low Graphics (FPS)")
+    toggleRow("lowFx", "Low FX (Auto FPS)")
     toggleRow("infJump", "Infinite Jump")
     toggleRow("noClip", "No Clip")
     toggleRow("hidePlayers", "Hide Other Players")
@@ -3603,7 +4625,7 @@ local function buildGui()
     rejoinRow.MouseButton1Click:Connect(function()
         if clock() < suppressClickUntil then return end
         flash(rejoinRow)
-        S.status = "Rejoining server..."
+        S.status = tr("Rejoining server...")
         pcall(function()
             game:GetService("TeleportService"):Teleport(game.PlaceId, LocalPlayer)
         end)
@@ -3617,12 +4639,61 @@ local function buildGui()
         flash(hopRow)
         serverHop()
     end)
+    cursor = cursor + 3
+    sectionTitle("S Y S T E M")
+    do
+    local langRow, langValue, _, langBar = actionRow("language", "Language", "VI  >", function(r, on)
+        if not on and rows.language then rows.language.bar.BackgroundTransparency = 1 end
+    end)
+    rows.language = { button = langRow, value = langValue, bar = langBar, isAction = true }
+    langRow.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
+        S.lang = (S.lang == "vi") and "en" or "vi"
+        flash(langRow)
+        refresh()
+        if S.saveRuntime then pcall(S.saveRuntime) end
+    end)
+    end
+    overlayAction("profileName", "Config Profile", "DEFAULT  >", function()
+        if type(showPrompt) ~= "function" then return end
+        showPrompt(tr("Config Profile"), tostring(S.profile or "DEFAULT"), function(text)
+            local name = tostring(text or ""):match("^%s*(.-)%s*$")
+            if name ~= "" then S.profile = name end
+            refresh()
+            if S.saveRuntime then pcall(S.saveRuntime) end
+        end)
+    end)
+    overlayAction("saveProfile", "Save Profile", "SAVE  >", function()
+        pcall(function() if S.saveProfile then S.saveProfile() end end)
+        refresh()
+    end)
+    overlayAction("loadProfile", "Load Profile", "LOAD  >", function()
+        pcall(function() if S.loadProfile then S.loadProfile() end end)
+        refresh()
+    end)
+    toggleRow("quickBar", "Quick Bar")
+    overlayAction("searchOpen", "Feature Search", "OPEN  >", function()
+        if type(showPrompt) ~= "function" then return end
+        showPrompt(tr("Search Features"), "", function(text)
+            showSearch(text)
+        end)
+    end)
+    overlayAction("diagOpen", "Capability Diagnostics", "OPEN  >", function()
+        showListOverlay("diagnostics")
+    end)
+    overlayAction("hotkeysInfo", "Hotkeys Info", "OPEN  >", function()
+        showListOverlay("hotkeys")
+    end)
+    overlayAction("panicHide", "Panic Hide", "PANIC  >", function()
+        pcall(function() if S.panicAction then S.panicAction() end end)
+    end)
     endTab()
 
     -- ------------------------------------------------------------------
-    -- Shared popup list box (Teleport targets / Kill Player targets)
+    -- Shared popup list box (targets / stats / waypoints / diagnostics / search)
     -- ------------------------------------------------------------------
     local listMode = nil
+    local ovState = { wpDelete = false, wpSortDist = false, searchResults = {}, pickPlayers = {} }
     local listOverlay = make("Frame", {
         Name = "TargetListOverlay",
         Position = UDim2.fromOffset(6, 6),
@@ -3659,13 +4730,13 @@ local function buildGui()
         ZIndex = 63,
     }, listOverlay)
     local listNextBtn = make("TextButton", {
-        Position = UDim2.new(1, -82, 0, 7),
-        Size = UDim2.fromOffset(38, 22),
+        Position = UDim2.new(1, -92, 0, 7),
+        Size = UDim2.fromOffset(48, 22),
         BackgroundColor3 = C.rowOff,
         BorderSizePixel = 0,
         Text = "TYPE",
         Font = FONT_MONO,
-        TextSize = 8,
+        TextSize = 7,
         TextColor3 = C.text3,
         AutoButtonColor = false,
         ZIndex = 64,
@@ -3738,39 +4809,140 @@ local function buildGui()
 
     updateListOverlay = function()
         if not listMode then return end
+        local items = {}
+        local clickable = true
+        listNextBtn.Visible = false
+        listRefreshBtn.Text = tr("REFRESH LIST")
         if listMode == "kill" then
-            listTitle.Text = "KILL PLAYER LIST"
-            listSub.Text = "Tap a player to teleport + attack continuously"
-            listNextBtn.Visible = false
-            for i = 1, 8 do
-                local entry = listEntries[i]
-                local row = killList[i]
-                if row then
-                    entry.lbl.Text = string.format("%s  HP %d  [%dm]", trimName(row.name, 14), math.floor(row.hp), math.floor(row.dist or 0))
-                    entry.lbl.TextColor3 = C.text1
-                    entry.button.BackgroundTransparency = 0.05
-                else
-                    entry.lbl.Text = "—"
-                    entry.lbl.TextColor3 = C.text8
-                    entry.button.BackgroundTransparency = 0.35
-                end
+            listTitle.Text = tr("KILL PLAYER LIST")
+            listSub.Text = tr("Tap a player to teleport + attack continuously")
+            for _, row in ipairs(killList) do
+                items[#items + 1] = { text = string.format("%s  HP %d  [%dm]", trimName(row.name, 14), math.floor(row.hp), math.floor(row.dist or 0)) }
             end
-        else
-            listTitle.Text = string.upper(S.teleMode) .. " TELEPORT LIST"
-            listSub.Text = "Tap a target to teleport"
+        elseif listMode == "tele" then
+            listTitle.Text = string.upper(S.teleMode) .. " " .. tr("TELEPORT LIST")
+            listSub.Text = tr("Tap a target to teleport")
             listNextBtn.Visible = true
-            for i = 1, 8 do
-                local entry = listEntries[i]
-                local row = teleList[i]
-                if row then
-                    entry.lbl.Text = string.format("%s  [%dm]", trimName(row.name, 20), math.floor(row.dist or 0))
+            listNextBtn.Text = tr("TYPE")
+            for _, row in ipairs(teleList) do
+                items[#items + 1] = { text = string.format("%s  [%dm]", trimName(row.name, 20), math.floor(row.dist or 0)) }
+            end
+        elseif listMode == "white" or listMode == "black" then
+            local isWhite = listMode == "white"
+            listTitle.Text = isWhite and tr("Whitelist Player (Add)") or tr("Blacklist Player (Add)")
+            listSub.Text = tr("Tap a player to select")
+            for _, row in ipairs(ovState.pickPlayers) do
+                local mark = ""
+                if isWhite and S.targetWhitelist and S.targetWhitelist[string.lower(row.name)] then mark = "  [WL]" end
+                if (not isWhite) and S.targetBlacklist and S.targetBlacklist[string.lower(row.name)] then mark = "  [BL]" end
+                items[#items + 1] = { text = string.format("%s  HP %d  [%dm]%s", trimName(row.name, 14), math.floor(row.hp), math.floor(row.dist or 0), mark) }
+            end
+        elseif listMode == "stats" then
+            local st = S.stats or {}
+            local elapsed = math.max(0, clock() - (tonumber(st.startedAt) or clock()))
+            local mins = elapsed / 60
+            local rate = mins > 0.05 and ((tonumber(st.kills) or 0) / mins) or 0
+            local mm = math.floor(elapsed / 60)
+            local ss = math.floor(elapsed % 60)
+            listTitle.Text = tr("FARM STATS")
+            listSub.Text = tr("Tap a target to select")
+            local lines = {
+                string.format("%s: %d", tr("stats.kills"), math.floor(tonumber(st.kills) or 0)),
+                string.format("%s: %d", tr("stats.quests"), math.floor(tonumber(st.quests) or 0)),
+                string.format("%s: %02d:%02d", tr("stats.time"), mm, ss),
+                string.format("%s: %.1f", tr("stats.rate"), rate),
+                string.format("%s: %s", tr("stats.profile"), tostring(S.profile or "DEFAULT")),
+                string.format("%s: %d", tr("stats.fps"), math.floor(tonumber(fpsEstimate) or 0)),
+                string.format("Sea: %d   Level: %s", tonumber(S.sea) or 0, tostring(S.level or "?")),
+                string.format("Farm: %s   Quest: %s", S.autoFarm and tr("ON") or tr("OFF"), tostring(S.lastQuestResult or "-")),
+            }
+            for _, line in ipairs(lines) do items[#items + 1] = { text = line, good = true } end
+            clickable = false
+            listRefreshBtn.Text = tr("Reset Statistics")
+        elseif listMode == "fruitlog" then
+            listTitle.Text = tr("FRUIT ALERT LOG")
+            listSub.Text = tr("Tap a target to select")
+            local now = clock()
+            for _, row in ipairs(fruitAlertHistory or {}) do
+                items[#items + 1] = { text = string.format("%s  (%ds)", trimName(row.name, 24), math.floor(math.max(0, now - (row.at or now)))), good = true }
+            end
+            if #items == 0 then items[1] = { text = "—", good = false } end
+            clickable = false
+        elseif listMode == "waypoints" then
+            listTitle.Text = tr("WAYPOINT LIST")
+            listSub.Text = tr("Tap to teleport / toggle delete")
+            listNextBtn.Visible = true
+            listNextBtn.Text = ovState.wpDelete and tr("DELETE: ON") or tr("DELETE: OFF")
+            listRefreshBtn.Text = ovState.wpSortDist and tr("SORT: DIST") or tr("SORT: NAME")
+            local root = getRoot()
+            local myPos = root and root.Position or Vector3.new(0, 0, 0)
+            local list = {}
+            for _, wp in ipairs(S.waypoints or {}) do
+                local pos = Vector3.new(tonumber(wp.x) or 0, tonumber(wp.y) or 0, tonumber(wp.z) or 0)
+                list[#list + 1] = { name = wp.name, x = wp.x, y = wp.y, z = wp.z, dist = (pos - myPos).Magnitude }
+            end
+            if ovState.wpSortDist then
+                table.sort(list, function(a, b) return a.dist < b.dist end)
+            else
+                table.sort(list, function(a, b) return string.lower(tostring(a.name)) < string.lower(tostring(b.name)) end)
+            end
+            for _, row in ipairs(list) do
+                items[#items + 1] = { text = string.format("%s  [%dm]", trimName(row.name, 20), math.floor(row.dist or 0)) }
+            end
+            if #items == 0 then items[1] = { text = "—", good = false } end
+        elseif listMode == "diagnostics" then
+            listTitle.Text = tr("DIAGNOSTICS")
+            listSub.Text = tr("Tap a target to select")
+            for _, row in ipairs(S.diagLines()) do
+                items[#items + 1] = { text = row.text, good = row.good }
+            end
+            clickable = false
+            listRefreshBtn.Text = tr("REFRESH LIST")
+        elseif listMode == "search" then
+            listTitle.Text = tr("SEARCH FEATURES")
+            listSub.Text = tr("Tap a target to select")
+            for _, entry in ipairs(ovState.searchResults) do
+                local scope = string.upper(tostring(entry.tab or ""))
+                items[#items + 1] = { text = string.format("[%s] %s", scope, tr(entry.label)), good = true }
+            end
+            if #items == 0 then items[1] = { text = tr("Search: no match"), good = false } end
+            clickable = false
+        elseif listMode == "hotkeys" then
+            listTitle.Text = tr("Hotkeys Info")
+            listSub.Text = tr("Tap a target to select")
+            local lines = {
+                "RightCtrl  : Open / Close panel",
+                "RightShift : Panic Hide / Restore",
+                "F2         : Toggle Quick Bar",
+                "Click TP   : Tap world to move",
+                "Panic      : stops actions + hides UI",
+                "Quick Bar  : floating shortcuts",
+            }
+            for _, line in ipairs(lines) do items[#items + 1] = { text = line, good = true } end
+            clickable = false
+        else
+            listTitle.Text = tr("TARGET LIST")
+            listSub.Text = tr("Tap a target to select")
+        end
+
+        for i = 1, 8 do
+            local entry = listEntries[i]
+            local item = items[i]
+            if item then
+                entry.lbl.Text = item.text
+                if item.good == true then
                     entry.lbl.TextColor3 = C.text1
-                    entry.button.BackgroundTransparency = 0.05
-                else
-                    entry.lbl.Text = "—"
+                elseif item.good == false and not clickable then
                     entry.lbl.TextColor3 = C.text8
-                    entry.button.BackgroundTransparency = 0.35
+                else
+                    entry.lbl.TextColor3 = C.text1
                 end
+                entry.button.BackgroundTransparency = 0.05
+                entry.button.AutoButtonColor = clickable
+            else
+                entry.lbl.Text = "—"
+                entry.lbl.TextColor3 = C.text8
+                entry.button.BackgroundTransparency = 0.35
             end
         end
     end
@@ -3784,9 +4956,30 @@ local function buildGui()
         listMode = mode
         if mode == "kill" then
             killList = collectKillPlayers()
-        else
+        elseif mode == "tele" then
             teleList = collectTeleTargets(S.teleMode)
+        elseif mode == "white" or mode == "black" then
+            ovState.pickPlayers = S.collectSelectablePlayers()
+        elseif mode == "waypoints" then
+            ovState.wpDelete = false
         end
+        updateListOverlay()
+        listOverlay.Visible = true
+    end
+
+    showSearch = function(query)
+        local q = string.lower(tostring(query or ""):match("^%s*(.-)%s*$") or "")
+        ovState.searchResults = {}
+        for _, entry in ipairs(rowCatalog) do
+            local hay = string.lower(tostring(entry.label or "") .. " " .. tostring(entry.key or "") .. " " .. tostring(entry.tab or ""))
+            local vi = I18N_VI[entry.label]
+            if vi then hay = hay .. " " .. string.lower(vi) end
+            if q == "" or string.find(hay, q, 1, true) then
+                ovState.searchResults[#ovState.searchResults + 1] = entry
+                if #ovState.searchResults >= 8 then break end
+            end
+        end
+        listMode = "search"
         updateListOverlay()
         listOverlay.Visible = true
     end
@@ -3803,38 +4996,225 @@ local function buildGui()
             if clock() < suppressClickUntil then return end
             if listMode == "kill" then
                 local entry = killList[i]
-                if not entry then S.status = "Kill Player: slot empty"; return end
+                if not entry then S.status = tr("Kill Player: slot empty"); return end
                 if startKillPlayer(entry.player) then closeListOverlay() end
             elseif listMode == "tele" then
                 local entry = teleList[i]
-                if not entry then S.status = "Teleport list: slot empty"; return end
+                if not entry then S.status = tr("Teleport list: slot empty"); return end
                 closeListOverlay()
                 teleportToEntry(entry)
+            elseif listMode == "white" or listMode == "black" then
+                local entry = ovState.pickPlayers[i]
+                if not entry then return end
+                local key = string.lower(tostring(entry.name))
+                if listMode == "white" then
+                    S.targetWhitelist = S.targetWhitelist or {}
+                    S.targetWhitelist[key] = true
+                    if S.targetBlacklist then S.targetBlacklist[key] = nil end
+                    S.status = tr("Target added to whitelist: %s", entry.name)
+                else
+                    S.targetBlacklist = S.targetBlacklist or {}
+                    S.targetBlacklist[key] = true
+                    if S.targetWhitelist then S.targetWhitelist[key] = nil end
+                    S.status = tr("Target added to blacklist: %s", entry.name)
+                end
+                if S.saveRuntime then pcall(S.saveRuntime) end
+                updateListOverlay()
+                refresh()
+            elseif listMode == "waypoints" then
+                local list = {}
+                local root = getRoot()
+                local myPos = root and root.Position or Vector3.new(0, 0, 0)
+                for _, wp in ipairs(S.waypoints or {}) do
+                    local pos = Vector3.new(tonumber(wp.x) or 0, tonumber(wp.y) or 0, tonumber(wp.z) or 0)
+                    list[#list + 1] = { wp = wp, name = wp.name, dist = (pos - myPos).Magnitude }
+                end
+                if ovState.wpSortDist then
+                    table.sort(list, function(a, b) return a.dist < b.dist end)
+                else
+                    table.sort(list, function(a, b) return string.lower(tostring(a.name)) < string.lower(tostring(b.name)) end)
+                end
+                local row = list[i]
+                if not row then return end
+                if ovState.wpDelete then
+                    for idx, wp in ipairs(S.waypoints or {}) do
+                        if wp == row.wp then table.remove(S.waypoints, idx); break end
+                    end
+                    if persistWaypoints then pcall(persistWaypoints) end
+                    S.status = tr("Waypoint removed: %s", row.name)
+                    updateListOverlay()
+                else
+                    local root2 = getRoot()
+                    if not root2 then S.status = tr("Teleport: no character"); return end
+                    local dest = Vector3.new(tonumber(row.wp.x) or 0, tonumber(row.wp.y) or 0, tonumber(row.wp.z) or 0) + Vector3.new(0, 3, 0)
+                    placeRoot(root2, dest)
+                    S.status = tr("Teleport -> %s", tostring(row.name))
+                    closeListOverlay()
+                end
+            elseif listMode == "search" then
+                local entry = ovState.searchResults[i]
+                if not entry then return end
+                closeListOverlay()
+                if entry.tab then pcall(switchTab, entry.tab) end
+                if entry.isToggle and type(entry.activate) == "function" then
+                    entry.activate()
+                elseif entry.row then
+                    flash(entry.row)
+                end
             end
         end)
     end
     listNextBtn.MouseButton1Click:Connect(function()
         if clock() < suppressClickUntil then return end
-        local order = { "player", "npc", "fruit", "island" }
-        local idx = 1
-        for i, v in ipairs(order) do if v == S.teleMode then idx = i end end
-        S.teleMode = order[idx % #order + 1]
-        teleList = collectTeleTargets(S.teleMode)
-        updateListOverlay()
+        if listMode == "tele" then
+            local order = { "player", "npc", "fruit", "island" }
+            local idx = 1
+            for i, v in ipairs(order) do if v == S.teleMode then idx = i end end
+            S.teleMode = order[idx % #order + 1]
+            teleList = collectTeleTargets(S.teleMode)
+            updateListOverlay()
+        elseif listMode == "waypoints" then
+            ovState.wpDelete = not ovState.wpDelete
+            updateListOverlay()
+        end
     end)
     listRefreshBtn.MouseButton1Click:Connect(function()
         if clock() < suppressClickUntil then return end
         if listMode == "kill" then
             killList = collectKillPlayers()
-        else
+            updateListOverlay()
+        elseif listMode == "tele" then
             teleList = collectTeleTargets(S.teleMode)
+            updateListOverlay()
+        elseif listMode == "white" or listMode == "black" then
+            ovState.pickPlayers = S.collectSelectablePlayers()
+            updateListOverlay()
+        elseif listMode == "stats" then
+            S.stats = { kills = 0, quests = 0, startedAt = clock(), lastKillAt = 0 }
+            S.status = tr("Statistics reset")
+            updateListOverlay()
+            refresh()
+        elseif listMode == "waypoints" then
+            ovState.wpSortDist = not ovState.wpSortDist
+            updateListOverlay()
+        elseif listMode == "diagnostics" or listMode == "fruitlog" then
+            updateListOverlay()
+        elseif listMode == "search" then
+            updateListOverlay()
         end
-        updateListOverlay()
     end)
     listCloseBtn.MouseButton1Click:Connect(function()
         if clock() < suppressClickUntil then return end
         closeListOverlay()
     end)
+
+    -- ------------------------------------------------------------------
+    -- Text prompt overlay (search / profile name / combo keys / waypoint)
+    -- ------------------------------------------------------------------
+    do
+    local promptCallback = nil
+    local promptOverlay = make("Frame", {
+        Name = "PromptOverlay",
+        Position = UDim2.fromOffset(24, math.floor(L.listOverlayH * 0.26)),
+        Size = UDim2.fromOffset(L.PANEL_W - 48, 128),
+        BackgroundColor3 = C.surface1,
+        BackgroundTransparency = 0.01,
+        BorderSizePixel = 0,
+        Active = true,
+        Visible = false,
+        ZIndex = 80,
+    }, panel)
+    round(promptOverlay, 5)
+    stroke(promptOverlay, C.accent, 0.4, 1.2)
+    local promptTitle = make("TextLabel", {
+        Position = UDim2.fromOffset(12, 8),
+        Size = UDim2.new(1, -24, 0, 18),
+        BackgroundTransparency = 1,
+        Text = "",
+        Font = FONT_MONO,
+        TextSize = 11,
+        TextColor3 = C.text1,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 82,
+    }, promptOverlay)
+    local promptBox = make("TextBox", {
+        Position = UDim2.fromOffset(12, 34),
+        Size = UDim2.new(1, -24, 0, 32),
+        BackgroundColor3 = C.rowOff,
+        BorderSizePixel = 0,
+        Text = "",
+        PlaceholderText = tr("Type a feature name..."),
+        Font = FONT_MONO,
+        TextSize = 12,
+        TextColor3 = C.text1,
+        PlaceholderColor3 = C.text6,
+        ClearTextOnFocus = false,
+        ZIndex = 82,
+    }, promptOverlay)
+    round(promptBox, 3)
+    stroke(promptBox, C.line2, 0.2, 1)
+    local promptOk = make("TextButton", {
+        Position = UDim2.fromOffset(12, 78),
+        Size = UDim2.new(0.5, -16, 0, 28),
+        BackgroundColor3 = C.rowOn,
+        BorderSizePixel = 0,
+        Text = "OK",
+        Font = FONT_MONO,
+        TextSize = 10,
+        TextColor3 = C.accent,
+        AutoButtonColor = false,
+        ZIndex = 82,
+    }, promptOverlay)
+    round(promptOk, 3)
+    stroke(promptOk, C.accent, 0.5, 1)
+    local promptCancel = make("TextButton", {
+        Position = UDim2.new(0.5, 4, 0, 78),
+        Size = UDim2.new(0.5, -16, 0, 28),
+        BackgroundColor3 = C.rowOff,
+        BorderSizePixel = 0,
+        Text = "CANCEL",
+        Font = FONT_MONO,
+        TextSize = 10,
+        TextColor3 = C.text3,
+        AutoButtonColor = false,
+        ZIndex = 82,
+    }, promptOverlay)
+    round(promptCancel, 3)
+    stroke(promptCancel, C.line2, 0.35, 1)
+
+    local function closePrompt()
+        promptOverlay.Visible = false
+        promptCallback = nil
+    end
+
+    showPrompt = function(title, defaultText, callback)
+        promptTitle.Text = tostring(title or "")
+        promptBox.Text = tostring(defaultText or "")
+        promptCallback = callback
+        promptOverlay.Visible = true
+        pcall(function() promptBox:CaptureFocus() end)
+    end
+    promptOk.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
+        local text = tostring(promptBox.Text or "")
+        local cb = promptCallback
+        closePrompt()
+        if cb then pcall(cb, text) end
+    end)
+    promptCancel.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
+        closePrompt()
+    end)
+    promptBox.FocusLost:Connect(function(enterPressed)
+        if enterPressed and promptOverlay.Visible then
+            local text = tostring(promptBox.Text or "")
+            local cb = promptCallback
+            closePrompt()
+            if cb then pcall(cb, text) end
+        end
+    end)
+    closeSearch = closePrompt
+    end
 
     local function applyPageHeight()
         contentH = pageH[activeTab] or 0
@@ -3973,7 +5353,7 @@ local function buildGui()
         for key, info in pairs(rows) do
             if key ~= "stat" and type(info) == "table" and info.button and info.label then
                 local on = S[key] and true or false
-                info.lbl.Text = string.upper(info.label)
+                info.lbl.Text = trLabel(info.label)
                 info.lbl.TextColor3 = on and C.text1 or C.text3
                 info.button.BackgroundColor3 = on and C.rowOn or C.rowOff
                 info.button.BackgroundTransparency = 0.05
@@ -3982,7 +5362,7 @@ local function buildGui()
                     info.stroke.Transparency = on and 0.45 or 0.35
                 end
                 info.bar.BackgroundTransparency = on and 0 or 1
-                info.state.Text = on and "ON" or "OFF"
+                info.state.Text = on and tr("ON") or tr("OFF")
                 info.state.TextColor3 = on and C.accent or C.text8
                 info.track.BackgroundColor3 = on and C.accent or C.trackOff
                 info.knob.BackgroundColor3 = on and C.accentInk or C.text8
@@ -3994,7 +5374,7 @@ local function buildGui()
             rows.stat.value.Text = string.upper(STAT_LIST[S.statIndex]) .. "  >"
             local statOn = S.autoStats and true or false
             rows.stat.lbl.TextColor3 = statOn and C.text1 or C.text3
-            rows.stat.lbl.Text = "STAT ALLOCATION"
+            rows.stat.lbl.Text = trLabel("Stat Allocation")
             rows.stat.bar.BackgroundTransparency = statOn and 0 or 1
             rows.stat.stroke.Color = statOn and C.accent or C.line2
             rows.stat.stroke.Transparency = statOn and 0.45 or 0.35
@@ -4011,6 +5391,21 @@ local function buildGui()
         if rows.jumpPower then
             rows.jumpPower.value.Text = tostring(S.jumpPower or 100) .. "  >"
         end
+        if rows.unstuckDelay then rows.unstuckDelay.value.Text = tostring(S.unstuckDelay or 2) .. "s  >" end
+        if rows.multiTargetRadius then rows.multiTargetRadius.value.Text = tostring(S.multiTargetRadius or 60) .. "  >" end
+        if rows.bossRespawnSec then rows.bossRespawnSec.value.Text = tostring(S.bossRespawnSec or 120) .. "s  >" end
+        if rows.aimPredict then rows.aimPredict.value.Text = tostring(S.aimPredict or 0.2) .. "s  >" end
+        if rows.aimFovSize then rows.aimFovSize.value.Text = tostring(S.aimFovSize or 220) .. "  >" end
+        if rows.aimSmooth then rows.aimSmooth.value.Text = string.format("%.2f  >", tonumber(S.aimSmooth) or 0.35) end
+        if rows.aimMaxAngle then rows.aimMaxAngle.value.Text = tostring(S.aimMaxAngle or 120) .. "°  >" end
+        if rows.comboPreset then
+            local preset = COMBO_PRESETS[((tonumber(S.comboPreset) or 1) - 1) % #COMBO_PRESETS + 1]
+            rows.comboPreset.value.Text = tostring(preset.name) .. "  >"
+        end
+        if rows.comboDelay then rows.comboDelay.value.Text = tostring(S.comboDelay or 0.15) .. "s  >" end
+        if rows.targetPriority then rows.targetPriority.value.Text = string.upper(tostring(S.targetPriority or "nearest")) .. "  >" end
+        if rows.language then rows.language.value.Text = (S.lang == "vi" and "VI" or "EN") .. "  >" end
+        if rows.profileName then rows.profileName.value.Text = string.upper(tostring(S.profile or "DEFAULT")) .. "  >" end
         if rows.killStop then
             if S.killTargetName then
                 local nm = tostring(S.killTargetName)
@@ -4022,7 +5417,7 @@ local function buildGui()
                 rows.killStop.value.TextColor3 = C.text8
             end
         end
-        for _, name in ipairs({ "tpPlayer", "tpNpc", "tpFruit", "tpList", "tpIsland", "speed", "abandonQuest", "killStop", "killOpen", "rewind", "rejoin", "flyUp", "flyDown", "factionMode", "hitboxSize", "jumpPower", "serverHop" }) do
+        for _, name in ipairs({ "tpPlayer", "tpNpc", "tpFruit", "tpList", "tpIsland", "speed", "abandonQuest", "killStop", "killOpen", "rewind", "rejoin", "flyUp", "flyDown", "factionMode", "hitboxSize", "jumpPower", "serverHop", "unstuckDelay", "multiTargetRadius", "bossRespawnSec", "statsOpen", "aimPredict", "aimFovSize", "aimSmooth", "aimMaxAngle", "comboPreset", "comboDelay", "editCombo", "targetPriority", "addWhite", "addBlack", "clearTargets", "fruitLog", "saveWp", "wpList", "language", "profileName", "saveProfile", "loadProfile", "searchOpen", "diagOpen", "hotkeysInfo", "panicHide" }) do
             local info = rows[name]
             if info and info.button then
                 if not info.hovered then
@@ -4032,6 +5427,16 @@ local function buildGui()
                     if info.value then info.value.TextColor3 = C.text1 end
                 end
             end
+        end
+        for _, entry in ipairs(labelEntries) do
+            if entry.obj and entry.obj.Parent then
+                local text = tr(entry.text)
+                if entry.upper and S.lang == "en" then text = string.upper(text) end
+                entry.obj.Text = entry.prefix .. text
+            end
+        end
+        for pid, info in pairs(tabButtons) do
+            if info.label and info.button then info.button.Text = tr(info.label) end
         end
         if listMode then updateListOverlay() end
     end
@@ -4157,6 +5562,191 @@ local function buildGui()
         if panelOpen then hidePanel() else showPanel() end
     end
 
+    -- v8 persistence: runtime state and config profiles
+    do
+    S.saveRuntime = function()
+        local data = {
+            lang = S.lang, quickBar = S.quickBar, profile = S.profile,
+            whitelist = S.targetWhitelist or {}, blacklist = S.targetBlacklist or {},
+        }
+        pcall(saveJsonFile, RUNTIME_PATH, data)
+    end
+
+    local function profileSnapshot()
+        local snap = {}
+        for _, field in ipairs(S.profileFields) do
+            local v = S[field]
+            if type(v) == "table" then
+                local copy = {}
+                for k, val in pairs(v) do copy[k] = val end
+                snap[field] = copy
+            elseif type(v) == "string" or type(v) == "number" or type(v) == "boolean" then
+                snap[field] = v
+            end
+        end
+        return snap
+    end
+
+    S.saveProfile = function()
+        local name = tostring(S.profile or "DEFAULT")
+        local store = loadJsonFile(PROFILE_PATH, {})
+        if type(store) ~= "table" then store = {} end
+        store[name] = profileSnapshot()
+        if saveJsonFile(PROFILE_PATH, store) then
+            S.status = tr("Profile saved: %s", name)
+        else
+            S.status = tr("Profile not found: %s", name)
+        end
+        S.saveRuntime()
+    end
+
+    S.loadProfile = function()
+        local name = tostring(S.profile or "DEFAULT")
+        local store = loadJsonFile(PROFILE_PATH, nil)
+        if type(store) ~= "table" or type(store[name]) ~= "table" then
+            S.status = tr("Profile not found: %s", name)
+            return
+        end
+        local snap = store[name]
+        for _, field in ipairs(S.profileFields) do
+            if snap[field] ~= nil then
+                if type(snap[field]) == "table" then
+                    local copy = {}
+                    for k, val in pairs(snap[field]) do copy[k] = val end
+                    S[field] = copy
+                else
+                    S[field] = snap[field]
+                end
+            end
+        end
+        S.status = tr("Profile loaded: %s", name)
+        S.saveRuntime()
+    end
+
+    -- Quick Bar (floating shortcuts when panel is collapsed)
+    local qb = {}
+    L.qb = qb
+    qb.frame = make("Frame", {
+        Name = "QuickBar",
+        Position = UDim2.new(1, -164, 0.64, 0),
+        Size = UDim2.fromOffset(144, 58),
+        BackgroundColor3 = C.surface1,
+        BackgroundTransparency = 0.08,
+        BorderSizePixel = 0,
+        Active = true,
+        Visible = false,
+        ZIndex = 28,
+    }, gui)
+    round(qb.frame, 5)
+    stroke(qb.frame, C.accent, 0.55, 1)
+    local function qbButton(text, pos, cb)
+        local b = make("TextButton", {
+            Position = pos,
+            Size = UDim2.fromOffset(66, 24),
+            BackgroundColor3 = C.rowOff,
+            BackgroundTransparency = 0.05,
+            BorderSizePixel = 0,
+            Text = text,
+            Font = FONT_MONO,
+            TextSize = 8,
+            TextColor3 = C.text3,
+            AutoButtonColor = false,
+            ZIndex = 30,
+        }, qb.frame)
+        round(b, 3)
+        stroke(b, C.line2, 0.4, 1)
+        b.MouseButton1Click:Connect(function()
+            if clock() < suppressClickUntil then return end
+            cb(b)
+            refresh()
+            if S.saveRuntime then pcall(S.saveRuntime) end
+        end)
+        return b
+    end
+    qb.farm = qbButton("FARM", UDim2.fromOffset(4, 4), function()
+        S.autoFarm = not S.autoFarm
+        if not S.autoFarm then S.fighting = false end
+    end)
+    qb.aim = qbButton("AIM", UDim2.fromOffset(74, 4), function()
+        S.aimbotNpc = not S.aimbotNpc
+    end)
+    qb.esp = qbButton("ESP", UDim2.fromOffset(4, 30), function()
+        local on = not (S.espNpc or S.espPlayer)
+        S.espNpc = on; S.espPlayer = on
+    end)
+    qb.panicBtn = qbButton("PANIC", UDim2.fromOffset(74, 30), function()
+        if type(S.panicAction) == "function" then S.panicAction() end
+    end)
+    qb.restore = make("TextButton", {
+        Name = "PanicRestore",
+        Position = UDim2.new(0, 8, 0.5, -14),
+        Size = UDim2.fromOffset(44, 26),
+        BackgroundColor3 = C.surface1,
+        BackgroundTransparency = 0.1,
+        BorderSizePixel = 0,
+        Text = ">_",
+        Font = FONT_MONO,
+        TextSize = 10,
+        TextColor3 = C.accent,
+        AutoButtonColor = false,
+        Visible = false,
+        ZIndex = 40,
+    }, gui)
+    round(qb.restore, 4)
+    stroke(qb.restore, C.accent, 0.5, 1)
+
+    local PANIC_OFF = {
+        "autoFarm", "autoBoss", "autoScanKill", "autoChest", "autoFruit", "autoCollect", "remoteM1",
+        "aimbotNpc", "aimbotPlayer", "killAura", "autoCombo", "autoSkillPve", "autoKen", "superAttack",
+        "fastAttack", "noCooldown", "hitboxExpand", "autoDash", "lowHpEscape", "bountyHunter",
+        "autoDodge", "aimFovOn", "espFruit", "espPlayer", "espNpc", "espChest", "espTracer",
+        "fly", "invisible", "timeStop", "noClip", "infJump", "autoUnstuck", "clickTp",
+    }
+    S.panicAction = function()
+        S.panic = true
+        for _, key in ipairs(PANIC_OFF) do S[key] = false end
+        pcall(stopKillPlayer)
+        pcall(cleanupEsp)
+        pcall(restorePov)
+        pcall(restoreTimeStop)
+        pcall(cleanupFly)
+        pcall(function() if closeListOverlay then closeListOverlay() end end)
+        pcall(function() if closeSearch then closeSearch() end end)
+        hidePanel()
+        qb.frame.Visible = false
+        iconBtn.Visible = false
+        qb.restore.Visible = true
+        S.status = tr("Panic stopped all actions")
+        refresh()
+    end
+    qb.restore.MouseButton1Click:Connect(function()
+        if clock() < suppressClickUntil then return end
+        S.panic = false
+        qb.restore.Visible = false
+        iconBtn.Visible = true
+        refresh()
+    end)
+
+    local keysConn = UserInputService.InputBegan:Connect(function(input, processed)
+        if processed then return end
+        if input.KeyCode == Enum.KeyCode.RightControl then
+            if not S.panic then togglePanel() end
+        elseif input.KeyCode == Enum.KeyCode.RightShift then
+            if S.panic then
+                S.panic = false
+                qb.restore.Visible = false
+                iconBtn.Visible = true
+            else
+                S.panicAction()
+            end
+        elseif input.KeyCode == Enum.KeyCode.F2 then
+            S.quickBar = not S.quickBar
+            refresh()
+        end
+    end)
+    S.keysConn = keysConn
+    end
+
     -- dragging state
     local dragging, dragStart, startPos = false, nil, nil
     local iconInput, iconMoved, iconStartUser, iconStartPos = nil, false, nil, nil
@@ -4249,6 +5839,8 @@ local function buildGui()
 
     local t0 = clock()
     local lastStatus = 0
+    local lastFrame = clock()
+    local dt = 0.016
     local lastTele = -10
     local statusConn
     statusConn = RunService.Heartbeat:Connect(function()
@@ -4256,7 +5848,10 @@ local function buildGui()
             if statusConn then statusConn:Disconnect() end
             return
         end
-        local now = clock() - t0
+        local realNow = clock()
+        dt = math.max(0.001, realNow - lastFrame)
+        lastFrame = realNow
+        local now = realNow - t0
 
         -- shimmer sweep (clipped by the panel)
         local period = 4.4
@@ -4285,6 +5880,23 @@ local function buildGui()
         end
         iconStroke.Transparency = 0.42 + math.sin(now * 2.6) * 0.2
         iconBtn.BackgroundTransparency = 0.04 + math.sin(now * 1.5) * 0.03
+
+        -- quick bar visibility
+        local qbUI = L.qb
+        if qbUI and qbUI.frame then
+            local qbWant = S.quickBar and not panelOpen and not S.panic
+            if qbUI.frame.Visible ~= qbWant then qbUI.frame.Visible = qbWant end
+            if qbWant then
+                qbUI.farm.BackgroundColor3 = S.autoFarm and C.rowOn or C.rowOff
+                qbUI.farm.TextColor3 = S.autoFarm and C.accent or C.text3
+                qbUI.aim.BackgroundColor3 = S.aimbotNpc and C.rowOn or C.rowOff
+                qbUI.aim.TextColor3 = S.aimbotNpc and C.accent or C.text3
+                local espOn = S.espNpc or S.espPlayer
+                qbUI.esp.BackgroundColor3 = espOn and C.rowOn or C.rowOff
+                qbUI.esp.TextColor3 = espOn and C.accent or C.text3
+            end
+        end
+        fpsEstimate = math.floor(1 / math.max(0.001, dt or 0.016))
 
         -- glow pulse follows panel
         glow.Position = panel.Position
@@ -4373,6 +5985,14 @@ local function buildGui()
         S.infJump = false
         S.noClip = false
         S.hidePlayers = false
+        S.espTracer = false
+        S.aimPredictOn = false
+        S.aimFovOn = false
+        S.autoDodge = false
+        S.autoUnstuck = false
+        S.clickTp = false
+        S.lowFx = false
+        pcall(function() if S.keysConn then S.keysConn:Disconnect() end end)
         pcall(function() if statusConn then statusConn:Disconnect() end end)
         pcall(function() if inputConn then inputConn:Disconnect() end end)
         pcall(function() if swipeBegan then swipeBegan:Disconnect() end end)
@@ -4384,6 +6004,8 @@ local function buildGui()
         pcall(function() cleanupFly() end)
         pcall(function() restoreTimeStop() end)
         pcall(function() cleanupEsp() end)
+        pcall(function() S.cleanupAimFov() end)
+        pcall(function() if S.clickTpConn then S.clickTpConn:Disconnect() end end)
         pcall(function() restorePov() end)
         pcall(function() restoreHitboxes() end)
         pcall(function() applyExtras() end)
@@ -4412,7 +6034,21 @@ end
 
 S.sea = detectSea()
 S.level = readLevel() or 0
-S.status = "Ready — turn on Auto Farm Level"
+S.waypoints = loadWaypoints()
+local savedRuntime = loadJsonFile(RUNTIME_PATH, nil)
+if type(savedRuntime) == "table" then
+    local rt = savedRuntime
+    if rt.lang == "vi" or rt.lang == "en" then S.lang = rt.lang end
+    if type(rt.quickBar) == "boolean" then S.quickBar = rt.quickBar end
+    if type(rt.whitelist) == "table" then S.targetWhitelist = rt.whitelist end
+    if type(rt.blacklist) == "table" then S.targetBlacklist = rt.blacklist end
+    if type(rt.profile) == "string" then S.profile = rt.profile end
+end
+S.stats = S.stats or { kills = 0, quests = 0, startedAt = 0, lastKillAt = 0 }
+S.stats.kills = tonumber(S.stats.kills) or 0
+S.stats.quests = tonumber(S.stats.quests) or 0
+S.stats.startedAt = clock()
+S.status = tr("Ready — turn on Auto Farm Level")
 
 local stop = buildGui()
 startThreads()

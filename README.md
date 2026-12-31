@@ -5,7 +5,7 @@ Giao diện phong cách PHANTOM (tông đen `#070708`, accent trắng `#ededed`,
 ## Loader
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=7"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=8"))()
 ```
 
 File chính: `blox_fruits_ryan.lua`. Raw URL có thể bị cache vài phút sau mỗi lần push.
@@ -26,6 +26,15 @@ File chính: `blox_fruits_ryan.lua`. Raw URL có thể bị cache vài phút sau
 - **Tiện ích**: Fullbright, No Fog, Low Graphics (FPS), Infinite Jump, No Clip, Hide Other Players, chọn Walk Speed (120/220/320/480/650).
 - **Icon nổi (preview.png)**: khởi động chỉ hiện icon, kéo để di chuyển tự do, chạm để mở/ẩn menu; menu cuộn dọc bằng **vuốt lên/xuống** (cảm ứng) hoặc con lăn chuột, có thanh cuộn riêng. Vuốt có ngưỡng phân biệt tap/kéo để không vô tình bật/tắt hàng khi đang cuộn; kéo panel chỉ bằng chuột trên thanh tiêu đề.
 - Tắt: nút `X` (ẩn menu), `UNLOAD` hoặc `getgenv().RyanBF.stop()`.
+
+## Cập nhật v8 — Trợ thủ farm/PVP thông minh, ESP nâng cao, waypoint, hồ sơ & giao diện đa ngôn ngữ
+
+- **Farm bền bỉ**: **Auto Unstuck / Anti Void** tự kéo nhân vật khỏi tường kẹt hoặc rơi vực về điểm an toàn gần nhất (ngưỡng tương đối, không phá vùng Submerged); **Smart Quest** tự chọn quest ít quái/gần/hiệu quả nhất trong biển hiện tại; **Multi-Target Farm** ưu tiên cụm quái đông trong bán kính chọn trước (40/60/80/120/160) và đánh kèm mục tiêu phụ; **Boss Timer** đếm ngược hồi sinh boss (mặc định 120 giây, đổi được) sau khi hạ boss; **Thống kê Farm** hiện số quái đã hạ, quest hoàn thành, thời gian chạy và có nút đặt lại.
+- **Chiến đấu / PVP**: **Aim Prediction** với hệ số dự đoán, **FOV Circle** (bật/tắt, đổi kích thước 24–600), **Aim Smoothing**, **Max Angle** giới hạn góc khóa mục tiêu; **Auto Dodge** né đòn khi địch sắp đánh; **Auto Ken** (Observation); **Combo Sequencer** với preset có sẵn, độ trễ giữa skill và ô nhập chuỗi phím tùy chỉnh (`Z,X,V,...`); **Target Filter** bỏ qua đồng đội / vùng an toàn và ưu tiên mục tiêu (gần nhất / HP thấp / boss); danh sách trắng/đen tên mục tiêu.
+- **ESP nâng cao**: Highlight + billboard cho Player/NPC/Boss/Chest/Fruit, thanh HP, trạng thái (sống/chết/HP thấp), khoảng cách, **Tracer** nối từ tâm màn hình tới mục tiêu, màu riêng cho player/NPC/boss/chest; **Fruit Alert** báo tên trái mới xuất hiện kèm lịch sử và âm thanh; **Auto Chest / Auto Fruit thông minh** ưu tiên theo khoảng cách và giá trị.
+- **Dịch chuyển & tiện ích**: **Waypoint System** lưu danh sách tọa độ theo tên (lưu ra file JSON), teleport tới waypoint hoặc xóa; **Click TP** chạm vào thế giới để dịch chuyển tới điểm raycast; **Capability Diagnostics** kiểm tra nhanh executor (writefile/readfile, HTTP, mouse, keypress, getcustomasset…); **Low FX** tự giảm hiệu ứng khi FPS thấp.
+- **Giao diện & điều khiển**: chuyển ngôn ngữ **Tiếng Việt / English** ngay trong menu; **Config Profiles** lưu/đọc cấu hình theo tên (file JSON); lưu trạng thái runtime và waypoint giữa các lần chạy; **Quick Bar** nút nổi nhanh bật/tắt các chức năng thường dùng khi ẩn menu; **Panic Hide** (RightShift hoặc nút Panic) tắt ngay mọi hành động, ẩn menu/icon và hiện nút khôi phục; **Tìm kiếm chức năng** theo tên; phím tắt **RightCtrl** bật/tắt menu, **RightShift** panic, **F2** bật/tắt Quick Bar; bảng **Hotkeys** và **Diagnostics**.
+- **Lưu ý trung thực**: các file lưu cần executor hỗ trợ `writefile`/`readfile`; nếu không, cấu hình chỉ tồn tại trong phiên. Các chức năng client (Anti Void/Unstuck, Aim Prediction, Auto Dodge, Auto Ken, Combo Sequencer, Click TP, ESP/Tracer, Fruit Alert, Anti Stun/Fling, No Cooldown, Instant TP, Anti Kick, Super Attack/Hitbox) có thể bị server ghi đè hoặc anti-cheat phát hiện; không có gì đảm bảo bypass anti-cheat server-side. v8 đã kiểm tra bằng `luac -p` và mock Roblox (layout 5 kích thước màn hình, có/không `getcustomasset`, farm hồi quy v7 + Smart Quest/Multi-Target, ngôn ngữ, tìm kiếm, waypoint, thống kê, profile, ESP/FOV, Anti Void, Click TP, Quick Bar/Panic, Fruit Alert), **chưa test trong Roblox thật**.
 
 ## Cập nhật v7 — Sửa farm, căn giữa menu, icon sáng và vuốt mượt
 
@@ -76,5 +85,7 @@ cat source/head.lua source/data.lua source/body.lua > blox_fruits_ryan.lua
 ## Giới hạn
 
 - Chưa test trong Roblox thật; mọi thứ mới chỉ kiểm tra bằng `luac -p` và mock Roblox. Tên remote, cấu trúc tracker và tên quái có thể đổi theo bản cập nhật game.
+- Chức năng phía client (Anti Stun/Fling, No Cooldown, Instant TP, Anti Kick, Super Attack/Hitbox, Aim Prediction, Auto Dodge, Auto Ken, Click TP, ESP/Tracer, Fruit Alert, Anti Void/Unstuck) có thể bị server ghi đè hoặc anti-cheat phát hiện; script không đảm bảo bypass anti-cheat server-side.
+- Lưu profile/waypoint/runtime cần executor có `writefile`/`readfile`; nếu thiếu, dữ liệu chỉ giữ trong phiên hiện tại.
 - Với Matcha Hybrid nên tắt "Remote Quest Accept" (từng gây crash client dưới Matcha).
 - Quest Submerged (lv 2600+) chỉ có toạ độ chỗ đánh quái, dùng remote accept cho vùng này.
