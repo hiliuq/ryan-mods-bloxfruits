@@ -5,7 +5,7 @@ Giao diện phong cách PHANTOM (tông đen `#070708`, accent trắng `#ededed`,
 ## Loader
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=3"))()
 ```
 
 File chính: `blox_fruits_ryan.lua`. Raw URL có thể bị cache vài phút sau mỗi lần push.
@@ -16,12 +16,29 @@ File chính: `blox_fruits_ryan.lua`. Raw URL có thể bị cache vài phút sau
 - Remote quest accept (`CommF_:InvokeServer("StartQuest", ...)`) hoặc click hội thoại NPC.
 - Remote M1 qua `Modules.Net` (`RE/RegisterAttack` / `RE/RegisterHit`), tự equip vũ khí melee, hoặc click/`VirtualUser` fallback.
 - Auto Stats, Auto Haki (Buso), Auto Set Spawn, Auto Chests, Auto Grab Fruit, Anti AFK.
-- **Đánh nhanh** (Fast Attack): tăng nhịp remote M1 lên ~42 lần/giây và boost CombatFramework cho click fallback.
+- **Đánh nhanh** (Fast Attack): nhịp remote M1 lên ~55 lần/giây, bỏ delay giữa attack/hit, boost CombatFramework mạnh hơn cho click fallback.
+- **Quét quái sống**: quét toàn bộ `Workspace.Enemies`, chỉ nhận quái còn `Humanoid.Health > 0`, có `HumanoidRootPart` và toạ độ hợp lệ; bỏ qua quái chết/không có; tự chọn quái gần nhất theo quest hoặc quét & giết độc lập (350 studs).
+- **Sửa vị trí quái**: dùng toạ độ sống của quái, lọc toạ độ rác (0/NaN/quá xa), khi chưa có quái thì đứng tại tâm `Workspace._WorldOrigin.EnemySpawns` thay vì toạ độ cứng cũ.
 - **ESP**: Fruit, Player, NPC/Enemy, Chest (Highlight + tag tên/khoảng cách).
-- **Teleport**: tới Player gần nhất, NPC gần nhất, Fruit gần nhất.
-- **Aimbot**: khóa camera vào Player/NPC gần nhất và tự đánh khi trong tầm.
-- **Icon ma 👻 nổi**: khởi động chỉ hiện icon, kéo để di chuyển tự do, chạm để mở/ẩn menu; menu có cuộn dọc (vuốt hoặc con lăn chuột).
+- **Teleport**: tới Player/NPC/Fruit gần nhất, kèm **danh sách mục tiêu chọn được** (Player / NPC / Fruit, 8 dòng gần nhất, tự làm mới, chạm để tele).
+- **Aimbot + POV Aim**: khóa camera vào Player/NPC gần nhất và tự đánh khi trong tầm; bật **POV Aim** để nhìn góc nhìn thứ nhất từ đầu nhân vật vào mục tiêu, ẩn thân để không che camera.
+- **Kill Aura**: tự đánh mọi quái sống trong bán kính 60 studs.
+- **Tiện ích**: Fullbright, No Fog, Low Graphics (FPS), Infinite Jump, No Clip, Hide Other Players, chọn Walk Speed (120/220/320/480/650).
+- **Icon ma 👻 nổi**: khởi động chỉ hiện icon, kéo để di chuyển tự do, chạm để mở/ẩn menu; menu cuộn dọc bằng **vuốt lên/xuống** (cảm ứng) hoặc con lăn chuột, có thanh cuộn riêng.
 - Tắt: nút `X` (ẩn menu), `UNLOAD` hoặc `getgenv().RyanBF.stop()`.
+
+## 10 ý tưởng tính năng tiếp theo
+
+1. Auto Boss (tự tìm và đánh boss theo lịch spawn).
+2. Auto Raid / Auto Awakening (tự vào raid, chọn đội, đánh boss raid).
+3. Auto Buy / Upgrade (tự mua kiếm, fruit, nâng cấp gear theo ngân sách).
+4. Auto Skill / Fruit Combo (tự xoay chiêu thức theo combo cấu hình).
+5. Auto Sail / Teleport Island (tự lái thuyền hoặc dịch chuyển tới đảo theo tên).
+6. Server Hop (tự chuyển server khi gặp boss/đảo mong muốn).
+7. Auto Rejoin (tự vào lại khi bị kick/disconnect).
+8. Bảng thống kê realtime (level, tiền, fruit, XP/giờ, số quái đã giết).
+9. Auto Race / Auto Trial (tự hoàn thành race và thử thách).
+10. Hệ thống macro & lưu cấu hình (lưu/bật nhanh tổ hợp toggle, phím tắt).
 
 ## Build lại file chính
 
@@ -33,6 +50,6 @@ cat source/head.lua source/data.lua source/body.lua > blox_fruits_ryan.lua
 
 ## Giới hạn
 
-- Chưa test trong Roblox thật; tên remote, cấu trúc tracker và tên quái có thể đổi theo bản cập nhật game.
+- Chưa test trong Roblox thật; mọi thứ mới chỉ kiểm tra bằng `luac -p` và mock Roblox. Tên remote, cấu trúc tracker và tên quái có thể đổi theo bản cập nhật game.
 - Với Matcha Hybrid nên tắt "Remote Quest Accept" (từng gây crash client dưới Matcha).
 - Quest Submerged (lv 2600+) chỉ có toạ độ chỗ đánh quái, dùng remote accept cho vùng này.

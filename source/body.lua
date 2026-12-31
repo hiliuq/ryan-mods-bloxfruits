@@ -277,7 +277,8 @@ end
 local function remoteSwing(target)
     if S.invokeBusy then return false end
     local now = clock()
-    local rate = S.fastAttack and 42 or S.attackRate
+    local rate = S.attackRate
+    if S.fastAttack then rate = 55 elseif S.killAura then rate = 22 end
     if now - M1.lastFire < 1 / math.max(2, rate) then return false end
     if not ensureNet() then
         warnThrottled("net", "Modules.Net attack remotes not found; using click fallback", 20)
@@ -297,7 +298,6 @@ local function remoteSwing(target)
             M1.regAttack:FireServer(prof.attackLen)
         end
     end)
-    task.wait(1 / 60)
     if not primary.Parent then return false end
     local fresh = {}
     for _, pair in ipairs(extras) do
@@ -314,20 +314,31 @@ local function remoteSwing(target)
 end
 
 local function boostCombatFramework()
-    pcall(function()
-        local scripts = LocalPlayer:FindFirstChild("PlayerScripts")
-        local module = scripts and scripts:FindFirstChild("CombatFramework")
-        if not module then return end
-        local cf = require(module)
-        local controller = cf and (cf.activeController or (cf.controllers and cf.controllers[1]))
-        if not controller then return end
-        controller.attacking = false
-        controller.blocking = false
-        controller.timeToNextAttack = 0
-        controller.timeToNextBlock = 0
-        controller.increment = 3
-        controller.hitboxMagnitude = 120
-    end)
+    local scripts = LocalPlayer:FindFirstChild("PlayerScripts")
+    if not scripts then return end
+    local candidates = { "CombatFramework", "CombatFrameworkClient", "CombatFrameworkRework" }
+    for _, modName in ipairs(candidates) do
+        local module = scripts:FindFirstChild(modName)
+        if module then
+            pcall(function()
+                local cf = require(module)
+                local controller = cf and (cf.activeController or (cf.controllers and cf.controllers[1]))
+                if not controller then return end
+                local nowTick = tick and tick() or clock()
+                controller.attacking = false
+                controller.blocking = false
+                controller.timeToNextAttack = nowTick - 1
+                controller.timeToNextBlock = nowTick - 1
+                controller.increment = 3
+                controller.hitboxMagnitude = 120
+                if controller.attackType ~= nil then controller.attackType = 1 end
+                if type(controller.attack) == "function" then
+                    pcall(controller.attack, controller)
+                end
+            end)
+            return
+        end
+    end
 end
 
 local function clickAttack()
@@ -498,24 +509,75 @@ local function farmPos(key)
     return pickSpot(FarmSpots[key]) or pickSpot(GiverSpots[key])
 end
 
-local function nearestEnemy(mob)
+local function validPos(pos)
+    if type(pos) ~= "table" and typeof and typeof(pos) ~= "Vector3" then return false end
+    if not pos or type(pos.X) ~= "number" then return false end
+    if pos.X ~= pos.X or pos.Y ~= pos.Y or pos.Z ~= pos.Z then return false end
+    local ax, ay, az = math.abs(pos.X), math.abs(pos.Y), math.abs(pos.Z)
+    if ax + ay + az < 1 then return false end
+    if ax > 100000 or ay > 100000 or az > 100000 then return false end
+    return true
+end
+
+local function enemyNameMatches(enemyName, mob)
+    local name = string.lower(tostring(enemyName or ""))
+    local target = string.lower(tostring(mob or ""))
+    if target == "" then return true end
+    if name == target then return true end
+    local n = #target
+    if string.sub(name, 1, n + 2) == target .. " [" then return true end
+    if string.sub(name, 1, n + 2) == target .. " (" then return true end
+    return false
+end
+
+-- Scan every enemy model in Workspace.Enemies, keep only living ones with a
+-- usable HumanoidRootPart position, sorted nearest-first. Dead, missing and
+-- stale/zeroed models are skipped.
+local function scanLivingEnemies(mob)
     local folder = Workspace:FindFirstChild("Enemies")
-    if not folder or not mob then return nil end
+    if not folder then return {} end
     local root = getRoot()
-    if not root then return nil end
-    local target = string.lower(mob)
-    local best, bestDist = nil, math.huge
+    local myPos = root and root.Position or Vector3.new(0, 0, 0)
+    local list = {}
     for _, enemy in ipairs(folder:GetChildren()) do
-        local name = string.lower(enemy.Name)
-        if enemyAlive(enemy) and (name == target or string.sub(name, 1, #target + 2) == target .. " [") then
+        if enemy:IsA("Model") and enemyAlive(enemy) then
             local hrp = enemy:FindFirstChild("HumanoidRootPart")
-            if hrp then
-                local dist = (hrp.Position - root.Position).Magnitude
-                if dist < bestDist then best, bestDist = enemy, dist end
+            local okPos, pos = pcall(function() return hrp and hrp.Position end)
+            if hrp and okPos and validPos(pos) and (mob == nil or enemyNameMatches(enemy.Name, mob)) then
+                list[#list + 1] = { model = enemy, dist = (pos - myPos).Magnitude, pos = pos }
             end
         end
     end
-    return best
+    table.sort(list, function(a, b) return a.dist < b.dist end)
+    return list
+end
+
+local function nearestEnemy(mob)
+    local list = scanLivingEnemies(mob)
+    return list[1] and list[1].model or nil
+end
+
+-- Live spawn anchor from Workspace._WorldOrigin.EnemySpawns, used when no
+-- enemy is spawned yet so the character waits at the real spawn area instead
+-- of a stale hard-coded coordinate.
+local function spawnCentroid(mob)
+    local origin = Workspace:FindFirstChild("_WorldOrigin")
+    local spawns = origin and origin:FindFirstChild("EnemySpawns")
+    if not spawns or not mob then return nil end
+    local prefix = string.lower(mob) .. " ["
+    local sx, sy, sz, n = 0, 0, 0, 0
+    for _, part in ipairs(spawns:GetChildren()) do
+        local lower = string.lower(tostring(part.Name))
+        local match = string.sub(lower, 1, #prefix) == prefix or lower == string.lower(mob)
+        if match then
+            local ok, pos = pcall(function() return part.Position end)
+            if ok and validPos(pos) then
+                sx, sy, sz, n = sx + pos.X, sy + pos.Y, sz + pos.Z, n + 1
+            end
+        end
+    end
+    if n > 0 then return Vector3.new(sx / n, sy / n, sz / n) end
+    return nil
 end
 
 -- ---------------------------------------------------------------------------
@@ -669,8 +731,8 @@ end
 -- Fight loop for one enemy
 -- ---------------------------------------------------------------------------
 
-local function fightEnemy(enemy)
-    local keep = function() return S.autoFarm and S.running end
+local function fightEnemy(enemy, keepFn)
+    local keep = keepFn or function() return S.autoFarm and S.running end
     local started = clock()
     local useRemote = S.remoteM1 and ensureNet()
     local head = (not useRemote) and makeHeadExpander(enemy) or nil
@@ -678,13 +740,15 @@ local function fightEnemy(enemy)
     local lastClick, lastEquip = 0, -10
     local reached = false
     S.fighting = true
-    while S.running and S.autoFarm and enemyAlive(enemy) and enemy.Parent do
+    while S.running and keep() and enemyAlive(enemy) and enemy.Parent do
         if clock() - started > 45 then break end
         local root = getRoot()
         if not root then break end
         local ehrp = enemy:FindFirstChild("HumanoidRootPart")
         if not ehrp then break end
-        local dest = ehrp.Position + (useRemote and Vector3.new(0, 23, 0) or Vector3.new(0, 3, 0))
+        local epos = ehrp.Position
+        if not validPos(epos) then break end
+        local dest = epos + (useRemote and Vector3.new(0, 23, 0) or Vector3.new(0, 3, 0))
         if not reached then
             tweenTo(dest, S.speed, function() return keep() and enemyAlive(enemy) end)
             reached = true
@@ -696,12 +760,15 @@ local function fightEnemy(enemy)
             local clickGap = S.fastAttack and 0.02 or 0.06
             if now - lastClick >= clickGap then
                 lastClick = now
+                if S.fastAttack then boostCombatFramework() end
                 if head then head.apply() end
                 clickAttack()
             end
         else
             local now = clock()
-            if now - lastEquip > 1.5 then lastEquip = now; ensureWeapon() end
+            local equipGap = S.fastAttack and 0.5 or 1.5
+            if now - lastEquip > equipGap then lastEquip = now; ensureWeapon() end
+            if S.fastAttack then boostCombatFramework() end
             remoteSwing(enemy)
             local hum = enemy:FindFirstChildOfClass("Humanoid")
             local hp = hum and hum.Health or 0
@@ -785,9 +852,10 @@ local function farmStep()
         return
     end
 
-    local target = nearestEnemy(mob)
+    local living = scanLivingEnemies(mob)
+    local target = living[1] and living[1].model or nil
     if not target then
-        local spot = farmPos(key)
+        local spot = spawnCentroid(mob) or farmPos(key)
         S.status = string.format("Lv %d: %s — waiting for %s (%d/%d)", level, key, mob, farm.kills, need)
         if spot then
             tweenTo(spot, S.speed, function()
@@ -1067,18 +1135,62 @@ local function aimPick()
     return best, bestPart
 end
 
+local function restorePov()
+    if not aim.povActive then return end
+    local camera = Workspace.CurrentCamera
+    if camera then
+        pcall(function() camera.CameraType = Enum.CameraType.Custom end)
+        local char = getChar()
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if hum then pcall(function() camera.CameraSubject = hum end) end
+    end
+    if aim.povHidden then
+        local char = getChar()
+        if char then
+            for _, part in ipairs(char:GetDescendants()) do
+                if part:IsA("BasePart") then pcall(function() part.LocalTransparencyModifier = 0 end) end
+            end
+        end
+        aim.povHidden = false
+    end
+    aim.povActive = false
+end
+
 local function aimbotTick()
-    if not (S.aimbotNpc or S.aimbotPlayer) then aim.target = nil; return end
+    if not (S.aimbotNpc or S.aimbotPlayer) then
+        aim.target = nil
+        restorePov()
+        return
+    end
     local camera = Workspace.CurrentCamera
     local root = getRoot()
-    if not camera or not root then aim.target = nil; return end
+    if not camera or not root then aim.target = nil; restorePov(); return end
     local target, part = aimPick()
     aim.target = target
-    if not target or not part then return end
-    local okLook = pcall(function()
-        camera.CFrame = CFrame.lookAt(camera.CFrame.Position, part.Position)
-    end)
-    if not okLook then return end
+    if not target or not part then restorePov(); return end
+
+    if S.povAim then
+        local char = getChar()
+        local head = char and char:FindFirstChild("Head")
+        local camPos = head and (head.Position + Vector3.new(0, 0.4, 0)) or camera.CFrame.Position
+        if not aim.povActive then
+            pcall(function() camera.CameraType = Enum.CameraType.Scriptable end)
+            aim.povActive = true
+        end
+        if char and not aim.povHidden then
+            for _, part2 in ipairs(char:GetDescendants()) do
+                if part2:IsA("BasePart") and part2.Name ~= "Head" then
+                    pcall(function() part2.LocalTransparencyModifier = 1 end)
+                end
+            end
+            aim.povHidden = true
+        end
+        pcall(function() camera.CFrame = CFrame.lookAt(camPos, part.Position) end)
+    else
+        restorePov()
+        pcall(function() camera.CFrame = CFrame.lookAt(camera.CFrame.Position, part.Position) end)
+    end
+
     local dist = (part.Position - root.Position).Magnitude
     local gap = S.fastAttack and 0.02 or 0.09
     if dist <= 48 and clock() - aim.lastAttack >= gap then
@@ -1086,15 +1198,34 @@ local function aimbotTick()
         if hum and hum.Health > 0 then
             aim.lastAttack = clock()
             if S.remoteM1 and ensureNet() then
-                if clock() - aim.lastEquip > 1.5 then
+                if clock() - aim.lastEquip > (S.fastAttack and 0.5 or 1.5) then
                     aim.lastEquip = clock()
                     ensureWeapon()
                 end
+                if S.fastAttack then boostCombatFramework() end
                 remoteSwing(target)
             else
                 clickAttack()
             end
         end
+    end
+end
+
+local function killAuraTick()
+    if not S.killAura or S.invokeBusy then return end
+    local list = scanLivingEnemies(nil)
+    local best = list[1]
+    if not best or best.dist > (S.auraRadius or 60) then return end
+    if clock() - (aim.auraEquip or -10) > 0.8 then
+        aim.auraEquip = clock()
+        ensureWeapon()
+    end
+    if S.fastAttack then boostCombatFramework() end
+    if S.remoteM1 and ensureNet() then
+        remoteSwing(best.model)
+    elseif clock() - (aim.auraClick or -10) > 0.08 then
+        aim.auraClick = clock()
+        clickAttack()
     end
 end
 
@@ -1162,6 +1293,157 @@ local function teleportAction(kind)
     holdAt(dest, 0.2)
 end
 
+local function collectTeleTargets(kind)
+    local out = {}
+    local root = getRoot()
+    local myPos = root and root.Position or Vector3.new(0, 0, 0)
+    local function push(name, model, kindName, pos)
+        out[#out + 1] = { name = name, model = model, kind = kindName, dist = (pos - myPos).Magnitude }
+    end
+    if kind == "player" then
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= LocalPlayer and plr.Character then
+                local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+                local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+                if hrp and hum and hum.Health > 0 and validPos(hrp.Position) then
+                    push(plr.Name, plr.Character, "player", hrp.Position)
+                end
+            end
+        end
+    elseif kind == "npc" then
+        for _, row in ipairs(scanLivingEnemies(nil)) do
+            push(row.model.Name, row.model, "npc", row.pos)
+        end
+    elseif kind == "fruit" then
+        for _, inst in ipairs(Workspace:GetChildren()) do
+            if (inst:IsA("Tool") or inst:IsA("Model")) and string.find(string.lower(inst.Name), "fruit", 1, true) then
+                local handle = inst:FindFirstChild("Handle") or inst:FindFirstChildWhichIsA("BasePart")
+                if handle and validPos(handle.Position) then
+                    push(inst.Name, inst, "fruit", handle.Position)
+                end
+            end
+        end
+    end
+    table.sort(out, function(a, b) return a.dist < b.dist end)
+    return out
+end
+
+local function teleportToEntry(entry)
+    if not entry or not entry.model or not entry.model.Parent then
+        S.status = "Teleport: target is gone"
+        return
+    end
+    local part
+    if entry.kind == "fruit" then
+        part = entry.model:FindFirstChild("Handle") or entry.model:FindFirstChildWhichIsA("BasePart")
+    else
+        local hum = entry.model:FindFirstChildOfClass("Humanoid")
+        if hum and hum.Health <= 0 then S.status = "Teleport: target is dead"; return end
+        part = entry.model:FindFirstChild("HumanoidRootPart") or entry.model:FindFirstChild("Head")
+    end
+    local ok, pos = pcall(function() return part and part.Position end)
+    if not part or not ok or not validPos(pos) then
+        S.status = "Teleport: target position invalid"
+        return
+    end
+    local dest = pos + Vector3.new(0, 3, 0)
+    S.status = "Teleport -> " .. tostring(entry.name)
+    tweenTo(dest, S.speed, function() return S.running end)
+    holdAt(dest, 0.2)
+end
+
+-- ---------------------------------------------------------------------------
+-- Extra toggles: Fullbright / No Fog / Low Graphics / Hide Players / NoClip
+-- ---------------------------------------------------------------------------
+
+local savedEnv = { fullbright = nil, noFog = nil, lowGraphics = nil }
+local permCollide = {}
+
+local function applyExtras()
+    local okL, Lighting = pcall(function() return game:GetService("Lighting") end)
+    if okL and Lighting then
+        if S.fullbright then
+            if not savedEnv.fullbright then
+                savedEnv.fullbright = {
+                    Brightness = Lighting.Brightness, ClockTime = Lighting.ClockTime,
+                    Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient,
+                    GlobalShadows = Lighting.GlobalShadows,
+                }
+            end
+            Lighting.Brightness = 2
+            Lighting.ClockTime = 14
+            Lighting.Ambient = Color3.fromRGB(255, 255, 255)
+            Lighting.OutdoorAmbient = Color3.fromRGB(255, 255, 255)
+            Lighting.GlobalShadows = false
+        elseif savedEnv.fullbright then
+            local sv = savedEnv.fullbright
+            Lighting.Brightness = sv.Brightness
+            Lighting.ClockTime = sv.ClockTime
+            Lighting.Ambient = sv.Ambient
+            Lighting.OutdoorAmbient = sv.OutdoorAmbient
+            Lighting.GlobalShadows = sv.GlobalShadows
+            savedEnv.fullbright = nil
+        end
+        if S.noFog then
+            if not savedEnv.noFog then
+                savedEnv.noFog = { FogEnd = Lighting.FogEnd, FogStart = Lighting.FogStart }
+            end
+            Lighting.FogEnd = 1000000
+            Lighting.FogStart = 0
+        elseif savedEnv.noFog then
+            Lighting.FogEnd = savedEnv.noFog.FogEnd
+            Lighting.FogStart = savedEnv.noFog.FogStart
+            savedEnv.noFog = nil
+        end
+        if S.lowGraphics then
+            if not savedEnv.lowGraphics then
+                local quality
+                pcall(function() quality = settings().Rendering.QualityLevel end)
+                savedEnv.lowGraphics = { GlobalShadows = Lighting.GlobalShadows, QualityLevel = quality }
+            end
+            pcall(function() settings().Rendering.QualityLevel = Enum.QualityLevel.Level01 end)
+            Lighting.GlobalShadows = false
+        elseif savedEnv.lowGraphics then
+            Lighting.GlobalShadows = savedEnv.lowGraphics.GlobalShadows
+            local q = savedEnv.lowGraphics.QualityLevel
+            if q then pcall(function() settings().Rendering.QualityLevel = q end) end
+            savedEnv.lowGraphics = nil
+        end
+    end
+
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer and plr.Character then
+            for _, part in ipairs(plr.Character:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    pcall(function() part.LocalTransparencyModifier = S.hidePlayers and 1 or 0 end)
+                end
+            end
+        end
+    end
+
+    local char = getChar()
+    if char then
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if hum and hum.Health > 0 then
+            pcall(function() hum.WalkSpeed = S.speed end)
+        end
+        for _, part in ipairs(char:GetDescendants()) do
+            if part:IsA("BasePart") then
+                if S.noClip then
+                    if permCollide[part] == nil then permCollide[part] = part.CanCollide end
+                    pcall(function() part.CanCollide = false end)
+                elseif permCollide[part] ~= nil then
+                    local orig = permCollide[part]
+                    pcall(function() part.CanCollide = orig end)
+                    permCollide[part] = nil
+                end
+            end
+        end
+    elseif next(permCollide) ~= nil then
+        table.clear(permCollide)
+    end
+end
+
 local function startThreads()
     -- main farm loop
     task.spawn(function()
@@ -1200,6 +1482,7 @@ local function startThreads()
                     end
                 end
                 espTick()
+                applyExtras()
             end)
             if not ok then warnThrottled("sideErr", tostring(err), 15) end
             task.wait(0.35)
@@ -1224,6 +1507,49 @@ local function startThreads()
         if not S.running then return end
         local okAim, errAim = pcall(aimbotTick)
         if not okAim then warnThrottled("aimErr", tostring(errAim), 10) end
+        local okAura, errAura = pcall(killAuraTick)
+        if not okAura then warnThrottled("auraErr", tostring(errAura), 10) end
+    end)
+
+    -- scan & kill every living enemy nearby (independent of quest)
+    task.spawn(function()
+        while S.running do
+            local ok, err = pcall(function()
+                if S.autoScanKill and not S.autoFarm then
+                    local list = scanLivingEnemies(nil)
+                    local pick
+                    for _, row in ipairs(list) do
+                        if row.dist <= 350 then pick = row.model; break end
+                    end
+                    if pick then
+                        S.status = "Scan & kill: " .. pick.Name
+                        fightEnemy(pick, function() return S.running and S.autoScanKill and not S.autoFarm end)
+                    else
+                        S.status = "Scan: no living enemies in 350 studs"
+                        task.wait(0.5)
+                    end
+                else
+                    task.wait(0.25)
+                end
+            end)
+            if not ok then
+                warnThrottled("scanErr", tostring(err), 10)
+                task.wait(0.5)
+            end
+        end
+    end)
+
+    -- infinite jump
+    pcall(function()
+        S.jumpConn = game:GetService("UserInputService").JumpRequest:Connect(function()
+            if not S.running or not S.infJump then return end
+            local char = getChar()
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            if hum and hum.Health > 0 then
+                pcall(function() hum:ChangeState(Enum.HumanoidStateType.Jumping) end)
+                pcall(function() hum.Jump = true end)
+            end
+        end)
     end)
 
     -- anti AFK
@@ -1502,7 +1828,7 @@ local function buildGui()
         CanvasSize = UDim2.new(0, 0, 0, 0),
         ScrollBarThickness = 0,
         ScrollingDirection = Enum.ScrollingDirection.Y,
-        ScrollingEnabled = true,
+        ScrollingEnabled = false,
         ClipsDescendants = true,
         Active = true,
         ZIndex = 4,
@@ -1730,13 +2056,16 @@ local function buildGui()
     toggleRow("remoteM1", "Remote M1 (No Click)")
     toggleRow("autoChest", "Auto Chests (Farm Off)")
     toggleRow("autoFruit", "Auto Grab Fruit (Farm Off)")
+    toggleRow("autoScanKill", "Scan & Kill Living Enemies")
     cursor = cursor + 3
 
     -- COMBAT
     sectionTitle("C O M B A T")
     toggleRow("fastAttack", "Fast Attack (No Cooldown)")
+    toggleRow("killAura", "Kill Aura (Nearby)")
     toggleRow("aimbotNpc", "Aimbot NPC (Lock + Hit)")
     toggleRow("aimbotPlayer", "Aimbot Player (Lock + Hit)")
+    toggleRow("povAim", "POV Aim (First Person)")
     cursor = cursor + 3
 
     -- ESP
@@ -1773,6 +2102,46 @@ local function buildGui()
         flash(tpFruitRow); rows.tpFruit.bar.BackgroundTransparency = 0
         teleportAction("fruit")
     end)
+
+    local teleList = {}
+    local teleModeNames = { player = "PLAYER", npc = "NPC", fruit = "FRUIT" }
+    local tpModeRow, tpModeValue, _, tpModeBar = actionRow("tpMode", "Target List Type", "PLAYER  >", function(r, on)
+        if not on and rows.tpMode then rows.tpMode.bar.BackgroundTransparency = 1 end
+    end)
+    rows.tpMode = { button = tpModeRow, value = tpModeValue, bar = tpModeBar, isAction = true }
+    tpModeRow.MouseButton1Click:Connect(function()
+        local order = { "player", "npc", "fruit" }
+        local idx = 1
+        for i, v in ipairs(order) do if v == S.teleMode then idx = i end end
+        S.teleMode = order[idx % #order + 1]
+        teleList = collectTeleTargets(S.teleMode)
+        flash(tpModeRow)
+        refresh()
+    end)
+    local tpRefreshRow, tpRefreshValue, _, tpRefreshBar = actionRow("tpRefresh", "Refresh Target List", "REFRESH  >", function(r, on)
+        if not on and rows.tpRefresh then rows.tpRefresh.bar.BackgroundTransparency = 1 end
+    end)
+    rows.tpRefresh = { button = tpRefreshRow, value = tpRefreshValue, bar = tpRefreshBar, isAction = true }
+    tpRefreshRow.MouseButton1Click:Connect(function()
+        teleList = collectTeleTargets(S.teleMode)
+        flash(tpRefreshRow)
+        refresh()
+    end)
+    for i = 1, 8 do
+        local listRow, listValue, _, listBar = actionRow("tpTarget" .. i, "Target " .. i, "—", function(r, on)
+            if not on and rows["tpTarget" .. i] then rows["tpTarget" .. i].bar.BackgroundTransparency = 1 end
+        end)
+        rows["tpTarget" .. i] = { button = listRow, value = listValue, bar = listBar, isAction = true, slot = i }
+        listRow.MouseButton1Click:Connect(function()
+            local entry = teleList[i]
+            if not entry then
+                S.status = "Teleport list: slot empty"
+                return
+            end
+            flash(listRow)
+            teleportToEntry(entry)
+        end)
+    end
     cursor = cursor + 3
 
     -- CHARACTER
@@ -1788,12 +2157,29 @@ local function buildGui()
     end)
     rows.stat = { button = statRow, value = statValue, lbl = statLbl, bar = statBar, stroke = statStroke }
 
+    local speedRow, speedValue, _, speedBar = actionRow("speed", "Walk Speed", "320  >", function(r, on)
+        if not on and rows.speed then rows.speed.bar.BackgroundTransparency = 1 end
+    end)
+    rows.speed = { button = speedRow, value = speedValue, bar = speedBar, isAction = true }
+    speedRow.MouseButton1Click:Connect(function()
+        S.speedIndex = (S.speedIndex % #SPEED_LIST) + 1
+        S.speed = SPEED_LIST[S.speedIndex]
+        flash(speedRow)
+        refresh()
+    end)
+
     toggleRow("autoHaki", "Auto Haki (Buso)")
     toggleRow("autoSpawn", "Auto Set Spawn")
     cursor = cursor + 3
 
     -- SYSTEM
     sectionTitle("S Y S T E M")
+    toggleRow("fullbright", "Fullbright")
+    toggleRow("noFog", "No Fog")
+    toggleRow("lowGraphics", "Low Graphics (FPS)")
+    toggleRow("infJump", "Infinite Jump")
+    toggleRow("noClip", "No Clip")
+    toggleRow("hidePlayers", "Hide Other Players")
     toggleRow("antiAfk", "Anti AFK")
     cursor = cursor + 2
 
@@ -1941,19 +2327,66 @@ local function buildGui()
             rows.stat.stroke.Color = statOn and C.accent or C.line2
             rows.stat.stroke.Transparency = statOn and 0.45 or 0.35
         end
-        for _, name in ipairs({ "tpPlayer", "tpNpc", "tpFruit" }) do
+        if rows.speed then
+            rows.speed.value.Text = tostring(S.speed) .. "  >"
+        end
+        if rows.tpMode then
+            rows.tpMode.value.Text = string.upper(teleModeNames[S.teleMode] or "PLAYER") .. "  >"
+        end
+        for i = 1, 8 do
+            local info = rows["tpTarget" .. i]
+            if info then
+                local entry = teleList[i]
+                if entry then
+                    local nm = tostring(entry.name or "?")
+                    if #nm > 16 then nm = string.sub(nm, 1, 15) .. "…" end
+                    info.value.Text = nm
+                    info.value.TextColor3 = C.text1
+                    info.button.BackgroundTransparency = 0.1
+                else
+                    info.value.Text = "—"
+                    info.value.TextColor3 = C.text8
+                    info.button.BackgroundTransparency = 0.35
+                end
+            end
+        end
+        for _, name in ipairs({ "tpPlayer", "tpNpc", "tpFruit", "tpMode", "tpRefresh", "speed" }) do
             local info = rows[name]
             if info and info.button then
                 if not info.hovered then
                     info.button.BackgroundColor3 = C.rowOff
                     info.button.BackgroundTransparency = 0.1
-                    info.bar.BackgroundTransparency = 1
+                    if info.bar then info.bar.BackgroundTransparency = 1 end
                     if info.value then info.value.TextColor3 = C.text1 end
                 end
             end
         end
     end
     refresh()
+
+    local function updateTeleListUI()
+        for i = 1, 8 do
+            local info = rows["tpTarget" .. i]
+            if info then
+                local entry = teleList[i]
+                if entry then
+                    local nm = tostring(entry.name or "?")
+                    if #nm > 16 then nm = string.sub(nm, 1, 15) .. "…" end
+                    info.value.Text = nm
+                    info.value.TextColor3 = C.text1
+                    info.button.BackgroundTransparency = 0.1
+                else
+                    info.value.Text = "—"
+                    info.value.TextColor3 = C.text8
+                    info.button.BackgroundTransparency = 0.35
+                end
+            end
+        end
+    end
+    local function refreshTeleList()
+        teleList = collectTeleTargets(S.teleMode)
+        updateTeleListUI()
+    end
 
     -- ------------------------------------------------------------------
     -- Floating ghost launcher (drag + tap to open)
@@ -2084,16 +2517,39 @@ local function buildGui()
         end
     end)
 
-    local function scrollBy(delta)
+    local function scrollTo(y)
         local winY = BODY_H
         pcall(function()
             local w = body.AbsoluteWindowSize
             if w and type(w.Y) == "number" and w.Y > 0 then winY = w.Y end
         end)
         local maxScroll = math.max(0, contentH - winY)
-        local y = math.clamp(body.CanvasPosition.Y + delta, 0, maxScroll)
-        body.CanvasPosition = Vector2.new(0, y)
+        local cy = math.clamp(y, 0, maxScroll)
+        body.CanvasPosition = Vector2.new(0, cy)
     end
+
+    local function scrollBy(delta)
+        scrollTo(body.CanvasPosition.Y + delta)
+    end
+
+    local swipeInput, swipeStartY, swipeStartCanvas = nil, 0, 0
+    local function touchInBody(pos)
+        local ok, ap, as = pcall(function() return body.AbsolutePosition, body.AbsoluteSize end)
+        if not ok or not ap or not as then return false end
+        if type(ap.X) ~= "number" or type(as.Y) ~= "number" then return false end
+        return pos.X >= ap.X and pos.X <= ap.X + as.X and pos.Y >= ap.Y and pos.Y <= ap.Y + as.Y
+    end
+    local swipeBegan = UserInputService.InputBegan:Connect(function(input, gpe)
+        if not panelOpen then return end
+        if input.UserInputType == Enum.UserInputType.Touch and touchInBody(input.Position) then
+            swipeInput = input
+            swipeStartY = input.Position.Y
+            swipeStartCanvas = body.CanvasPosition.Y
+        end
+    end)
+    local swipeEnded = UserInputService.InputEnded:Connect(function(input)
+        if swipeInput and input == swipeInput then swipeInput = nil end
+    end)
 
     local inputConn = UserInputService.InputChanged:Connect(function(input)
         -- header drag
@@ -2111,6 +2567,10 @@ local function buildGui()
             local y = math.clamp(iconStartPos.Y + delta.Y, 4, math.max(4, vp.Y - 58))
             iconBtn.Position = UDim2.new(0, x, 0, y)
         end
+        -- touch swipe scroll (drag up = scroll down)
+        if swipeInput and input == swipeInput and input.UserInputType == Enum.UserInputType.Touch and panelOpen then
+            scrollTo(swipeStartCanvas - (input.Position.Y - swipeStartY))
+        end
         -- mouse wheel scroll
         if input.UserInputType == Enum.UserInputType.MouseWheel and panelOpen then
             scrollBy(-input.Position.Y * 56)
@@ -2125,7 +2585,7 @@ local function buildGui()
     end)
 
     -- hover status for teleport rows (value read in refresh)
-    for _, name in ipairs({ "tpPlayer", "tpNpc", "tpFruit" }) do
+    for _, name in ipairs({ "tpPlayer", "tpNpc", "tpFruit", "tpMode", "tpRefresh", "speed" }) do
         local info = rows[name]
         info.button.MouseEnter:Connect(function() info.hovered = true end)
         info.button.MouseLeave:Connect(function() info.hovered = false end)
@@ -2133,6 +2593,7 @@ local function buildGui()
 
     local t0 = clock()
     local lastStatus = 0
+    local lastTele = -10
     local statusConn
     statusConn = RunService.Heartbeat:Connect(function()
         if not gui.Parent then
@@ -2188,6 +2649,11 @@ local function buildGui()
             scrollThumb.Visible = false
         end
 
+        if panelOpen and now - lastTele >= 0.7 then
+            lastTele = now
+            pcall(refreshTeleList)
+        end
+
         if now - lastStatus >= 0.12 then
             lastStatus = now
             local aimTxt = aim.target and ("  AIM:" .. tostring(aim.target.Name)) or ""
@@ -2209,11 +2675,25 @@ local function buildGui()
         S.espNpc = false
         S.espChest = false
         S.fastAttack = false
+        S.killAura = false
+        S.povAim = false
+        S.autoScanKill = false
+        S.fullbright = false
+        S.noFog = false
+        S.lowGraphics = false
+        S.infJump = false
+        S.noClip = false
+        S.hidePlayers = false
         pcall(function() if statusConn then statusConn:Disconnect() end end)
         pcall(function() if inputConn then inputConn:Disconnect() end end)
+        pcall(function() if swipeBegan then swipeBegan:Disconnect() end end)
+        pcall(function() if swipeEnded then swipeEnded:Disconnect() end end)
         pcall(function() if S.idledConn then S.idledConn:Disconnect() end end)
         pcall(function() if S.aimConn then S.aimConn:Disconnect() end end)
+        pcall(function() if S.jumpConn then S.jumpConn:Disconnect() end end)
         pcall(function() cleanupEsp() end)
+        pcall(function() restorePov() end)
+        pcall(function() applyExtras() end)
         pcall(function() noclip(false) end)
         pcall(function() gui:Destroy() end)
         if env.RyanBF then env.RyanBF = nil end

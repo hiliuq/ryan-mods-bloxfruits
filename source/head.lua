@@ -26,6 +26,7 @@ local SEA_PLACES = {
 }
 
 local STAT_LIST = { "Melee", "Defense", "Sword", "Gun", "Demon Fruit" }
+local SPEED_LIST = { 120, 220, 320, 480, 650 }
 
 local S = {
     running = true,
@@ -39,10 +40,21 @@ local S = {
     fastAttack = false,
     aimbotNpc = false,
     aimbotPlayer = false,
+    povAim = false,
     espFruit = false,
     espPlayer = false,
     espNpc = false,
     espChest = false,
+    autoScanKill = false,
+    killAura = false,
+    fullbright = false,
+    noFog = false,
+    lowGraphics = false,
+    infJump = false,
+    noClip = false,
+    hidePlayers = false,
+    teleMode = "player",
+    auraRadius = 60,
     autoHaki = false,
     autoStats = false,
     autoChest = false,
@@ -53,7 +65,8 @@ local S = {
     -- tuning
     statIndex = 1,
     statPoints = 1,
-    speed = 320,
+    speedIndex = 3,
+    speed = SPEED_LIST[3],
     attackRate = 10,
     -- runtime flags
     quiet = false,      -- no root writes while a CommF_ invoke is in flight
