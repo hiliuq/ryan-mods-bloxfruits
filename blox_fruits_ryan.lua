@@ -1277,18 +1277,40 @@ end
 
 -- true: tracker shows this mob, false: tracker shows a different quest,
 -- nil: no tracker or unreadable.
+local TRACKER_ALIASES = {
+    monkey = { "khỉ", "khi" },
+    bandit = { "kẻ cướp", "ke cuop", "cướp" },
+    pirate = { "hải tặc", "hai tac", "cướp biển" },
+    brute = { "vũ phu", "vu phu" },
+    gorilla = { "khỉ đột", "khi dot" },
+    zombie = { "thây ma", "thay ma" },
+}
+
+local function trackerLineHasProgress(low)
+    return low:find("%d+%s*/%s*%d+") ~= nil
+end
+
 local function trackerMatchesMob(mob)
     local texts = trackerTexts()
     if not texts then return nil end
     local target = string.lower(mob)
-    local sawObjective = false
+    local aliases = TRACKER_ALIASES[target] or {}
+    local sawEnglishObjective = false
     for _, text in ipairs(texts) do
         local low = string.lower(string.match(text, "^%s*(.-)%s*$") or text)
-        if string.find(low, "^defeat%s") then sawObjective = true end
+        local isObjective = string.find(low, "^defeat%s") ~= nil
+            or string.find(low, "bại", 1, true) ~= nil
+            or trackerLineHasProgress(low)
+        if string.find(low, "^defeat%s") then sawEnglishObjective = true end
         if low == target then return true end
-        if sawObjective and string.find(low, target, 1, true) then return true end
+        if string.find(low, target, 1, true) then return true end
+        if isObjective then
+            for _, alias in ipairs(aliases) do
+                if string.find(low, alias, 1, true) then return true end
+            end
+        end
     end
-    if sawObjective then return false end
+    if sawEnglishObjective then return false end
     return nil
 end
 
@@ -1590,7 +1612,7 @@ local function fightEnemy(enemy, keepFn)
             local now = clock()
             local equipGap = S.fastAttack and 0.5 or 1.5
             if now - lastEquip > equipGap then lastEquip = now; ensureWeapon() end
-            if S.fastAttack then boostCombatFramework() end
+            if S.fastAttack or S.superAttack then boostCombatFramework() end
             remoteSwing(enemy)
             local hum = enemy:FindFirstChildOfClass("Humanoid")
             local hp = hum and hum.Health or 0
@@ -1599,6 +1621,26 @@ local function fightEnemy(enemy, keepFn)
             elseif hp > lastHp then
                 lastHp = hp
                 lastHpAt = now
+            end
+            -- Remote M1 may be patched/blocked: lower onto the enemy and mix in
+            -- real click attacks; if it still does no damage, switch fully to
+            -- click mode with a head expander so farm never stalls.
+            if now - lastHpAt > 1.1 and now - lastClick > 0.18 then
+                lastClick = now
+                ensureWeapon()
+                local char = getChar()
+                local held = char and char:FindFirstChildOfClass("Tool")
+                if held then pcall(function() held:Activate() end) end
+                placeRoot(root, epos + Vector3.new(0, 3, 0))
+                clickAttack()
+            end
+            if now - lastHpAt > 2.2 and now - started > 2.2 then
+                useRemote = false
+                if not head then head = makeHeadExpander(enemy) end
+                placeRoot(root, epos + Vector3.new(0, 3, 0))
+                lastHpAt = now
+                lastEquip = now
+                warnThrottled("m1fallback", "Remote M1 not damaging; switched to click attack", 10)
             end
             if now - lastHpAt > 2.5 and now - started > 2.5 and now - M1.lastProfileSwitch > 2.5 then
                 M1.lastProfileSwitch = now
@@ -1619,7 +1661,7 @@ end
 -- Auto Farm Level loop
 -- ---------------------------------------------------------------------------
 
-local farm = { key = nil, kills = 0, accepted = false, lastAcceptAt = -1e9 }
+local farm = { key = nil, kills = 0, accepted = false, lastAcceptAt = -1e9, staleKills = 0, forceAbandon = false, graceUntil = 0 }
 
 local function farmStep()
     local root = getRoot()
@@ -1640,17 +1682,29 @@ local function farmStep()
         farm.key = key
         farm.kills = 0
         farm.accepted = false
+        farm.staleKills = 0
     end
 
     local tmatch = trackerMatchesMob(mob)
-    if tmatch == true then farm.accepted = true end
+    local pcount, ptotal = trackerProgress()
+    local progressBefore = pcount
+    local localizedTracker = (tmatch == nil and pcount ~= nil and ptotal ~= nil)
+    if tmatch == true then
+        farm.accepted = true
+    elseif localizedTracker then
+        -- Localized tracker (e.g. Vietnamese "Đánh bại 6 Khỉ"): a visible
+        -- objective with progress means a quest is active. A wrong/old quest
+        -- is detected below if killing the expected mob does not move it.
+        farm.accepted = true
+    end
     if tmatch == false and farm.accepted then
         farm.accepted = false
         farm.kills = 0
+        farm.staleKills = 0
+        farm.forceAbandon = true
     end
-    local progress = trackerProgress()
-    if progress and farm.accepted then
-        farm.kills = math.max(farm.kills, progress)
+    if pcount and farm.accepted and clock() >= farm.graceUntil then
+        farm.kills = math.max(farm.kills, pcount)
     end
 
     local completed = farm.accepted and farm.kills >= need
@@ -1662,12 +1716,15 @@ local function farmStep()
             return
         end
         farm.lastAcceptAt = now
-        local abandonFirst = (not completed) and prevAccepted and prevKey ~= nil and prevKey ~= key
+        local abandonFirst = (not completed) and (farm.forceAbandon or (prevAccepted and prevKey ~= nil and prevKey ~= key))
         S.status = string.format("Lv %d [%s]: accepting %s (%s x%d)", level, string.upper(tostring(team or "?")), key, mob, need)
         local ok, why = acceptQuest(key, abandonFirst)
         if ok then
             farm.accepted = true
             farm.kills = 0
+            farm.staleKills = 0
+            farm.forceAbandon = false
+            farm.graceUntil = clock() + 1.5
         else
             S.status = string.format("Lv %d: accept failed: %s", level, tostring(why))
             task.wait(1)
@@ -1677,8 +1734,21 @@ local function farmStep()
 
     local living = scanLivingEnemies(mob)
     local target = living[1] and living[1].model or nil
+    local spot = spawnCentroid(mob) or farmPos(key)
+    if not target and spot then
+        -- Fallback for localized/renamed enemy models: pick the nearest living
+        -- enemy around this quest's spawn/farm spot.
+        local all = scanLivingEnemies(nil)
+        local best, bestDist = nil, 280
+        for _, row in ipairs(all) do
+            if row.pos then
+                local d = (row.pos - spot).Magnitude
+                if d < bestDist then bestDist = d; best = row.model end
+            end
+        end
+        target = best
+    end
     if not target then
-        local spot = spawnCentroid(mob) or farmPos(key)
         S.status = string.format("Lv %d: %s — waiting for %s (%d/%d)", level, key, mob, farm.kills, need)
         if spot then
             tweenTo(spot, S.speed, function()
@@ -1693,8 +1763,28 @@ local function farmStep()
     local killed = fightEnemy(target)
     if killed then
         farm.kills = farm.kills + 1
-        local p = trackerProgress()
-        if p and p > farm.kills then farm.kills = p end
+        task.wait(0.25)
+        local pAfter = trackerProgress()
+        if localizedTracker and pAfter and pAfter <= progressBefore and clock() >= farm.graceUntil then
+            -- Tracker widgets can lag behind the kill by a fraction of a second.
+            task.wait(0.45)
+            pAfter = trackerProgress()
+        end
+        if pAfter and pAfter > farm.kills then farm.kills = pAfter end
+        if localizedTracker and progressBefore and pAfter and pAfter <= progressBefore
+            and farm.kills < need and clock() >= farm.graceUntil then
+            farm.staleKills = farm.staleKills + 1
+            if farm.staleKills >= 2 then
+                farm.accepted = false
+                farm.kills = 0
+                farm.staleKills = 0
+                farm.forceAbandon = true
+                farm.lastAcceptAt = -1e9
+                S.status = "Quest mismatch; re-accepting " .. tostring(key)
+            end
+        else
+            farm.staleKills = 0
+        end
     end
     task.wait(1 / 60)
 end
@@ -3268,11 +3358,11 @@ end
 -- GUI
 -- ---------------------------------------------------------------------------
 
-local PREVIEW_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/preview.png"
+local PREVIEW_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/preview.png?v=7"
 local previewAsset = ""
 pcall(function()
     if type(getcustomasset) ~= "function" then return end
-    local path = "ryan_mods_preview.png"
+    local path = "ryan_mods_preview_v7.png"
     local have = false
     if type(isfile) == "function" then
         local okF, exists = pcall(isfile, path)
@@ -3281,17 +3371,19 @@ pcall(function()
     if not have and type(writefile) == "function" then
         local okH, body = pcall(function() return game:HttpGet(PREVIEW_URL) end)
         if okH and type(body) == "string" and #body > 0 then
-            pcall(writefile, path, body)
-            have = true
+            local okW = pcall(writefile, path, body)
+            have = okW == true or (#body > 0)
         end
     end
-    if not have and type(isfile) == "function" then
-        local okF, exists = pcall(isfile, "preview.png")
-        if okF and exists == true then path = "preview.png"; have = true end
-    end
-    if have then
-        local okA, asset = pcall(getcustomasset, path)
-        if okA and type(asset) == "string" then previewAsset = asset end
+    local candidates = {}
+    if have then candidates[#candidates + 1] = path end
+    candidates[#candidates + 1] = "preview.png"
+    for _, candidate in ipairs(candidates) do
+        local okA, asset = pcall(getcustomasset, candidate)
+        if okA and type(asset) == "string" and #asset > 0 then
+            previewAsset = asset
+            break
+        end
     end
 end)
 
@@ -3369,15 +3461,6 @@ local function buildGui()
         }, obj)
     end
 
-    local PANEL_W, PANEL_H = 338, 590
-    local BASE_X, BASE_Y = 12, 42
-    local HEADER_H = 54
-    local TAB_H = 64
-    local FOOTER_H = 110
-    local BODY_H = PANEL_H - HEADER_H - TAB_H - FOOTER_H
-    local BODY_TOP = HEADER_H + TAB_H
-    local TRACK_TOP, TRACK_H = BODY_TOP + 6, BODY_H - 16
-
     local function viewportSize()
         local vp
         local camera = Workspace.CurrentCamera
@@ -3386,11 +3469,105 @@ local function buildGui()
         return vp
     end
 
+    -- ScreenGui.AbsoluteSize is in the same UI-offset coordinate space as
+    -- UDim2 offsets (works with high-DPI mobile scaling); fall back to camera.
+    local function uiSize()
+        local ok, abs = pcall(function() return gui.AbsoluteSize end)
+        if ok and abs and type(abs.X) == "number" and type(abs.Y) == "number"
+            and abs.X > 120 and abs.Y > 120 then
+            return Vector2.new(abs.X, abs.Y)
+        end
+        return viewportSize()
+    end
+
+    local L = {}
+    do
+        local UI = uiSize()
+        local maxW = math.max(220, UI.X - 16)
+        local maxH = math.max(200, UI.Y - 12)
+        L.PANEL_W = math.min(maxW, 430, math.max(280, math.floor(UI.X * 0.58)))
+        L.PANEL_H = math.min(maxH, 640, math.max(220, math.floor(UI.Y * 0.90)))
+        L.compact = L.PANEL_H < 470
+        L.HEADER_H = L.compact and 42 or 50
+        L.TAB_H = L.compact and 52 or 62
+        L.FOOTER_H = L.compact and 70 or 86
+        L.BODY_H = L.PANEL_H - L.HEADER_H - L.TAB_H - L.FOOTER_H
+        L.BODY_TOP = L.HEADER_H + L.TAB_H
+        L.TRACK_TOP, L.TRACK_H = L.BODY_TOP + 4, L.BODY_H - 8
+        L.statusH = L.compact and 36 or 46
+        L.statusY = 4
+        L.unloadY = L.statusY + L.statusH + 3
+        L.unloadH = L.compact and 22 or 28
+        local overlayH = L.PANEL_H - 12
+        local refreshH = L.compact and 22 or 26
+        local entryTop = 42
+        local gap = L.compact and 2 or 3
+        local areaH = overlayH - entryTop - refreshH - 12
+        L.listOverlayH = overlayH
+        L.listEntryTop = entryTop
+        L.listEntryH = math.clamp(math.floor((areaH - gap * 7) / 8), 16, 34)
+        L.listEntryStep = L.listEntryH + gap
+        L.listRefreshH = refreshH
+        L.listRefreshY = overlayH - refreshH - 6
+    end
+
+    local function panelPos(offset)
+        return UDim2.new(0.5, -math.floor(L.PANEL_W / 2) + (offset or 0), 0.5, -math.floor(L.PANEL_H / 2))
+    end
+
+    -- Vector ghost silhouette matching preview.png: always visible fallback
+    -- when getcustomasset is unavailable or the image fails to load.
+    local function makeGhostArt(parent, size, transparency, z)
+        local tr = math.clamp(transparency or 0, 0, 1)
+        local holder = make("Frame", {
+            Name = "GhostArt",
+            Position = UDim2.fromOffset(0, 0),
+            Size = UDim2.fromOffset(size, size),
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            ZIndex = z or 5,
+        }, parent)
+        local body = make("Frame", {
+            Position = UDim2.new(0.14, 0, 0.06, 0),
+            Size = UDim2.new(0.72, 0, 0.82, 0),
+            BackgroundColor3 = C.text1,
+            BackgroundTransparency = tr,
+            BorderSizePixel = 0,
+            ZIndex = z or 5,
+        }, holder)
+        round(body, math.max(4, math.floor(size * 0.32)))
+        local eyeW = math.max(2, math.floor(size * 0.20))
+        local eyeH = math.max(2, math.floor(size * 0.14))
+        local eyeTr = tr > 0.55 and math.min(1, tr + 0.12) or math.min(1, tr + 0.35)
+        for _, cfg in ipairs({ { 0.24, -18 }, { 0.56, 18 } }) do
+            local eye = make("Frame", {
+                Position = UDim2.new(cfg[1], 0, 0.36, 0),
+                Size = UDim2.fromOffset(eyeW, eyeH),
+                BackgroundColor3 = C.bg,
+                BackgroundTransparency = eyeTr,
+                BorderSizePixel = 0,
+                Rotation = cfg[2],
+                ZIndex = (z or 5) + 1,
+            }, holder)
+            round(eye, 1)
+        end
+        local mouth = make("Frame", {
+            Position = UDim2.new(0.37, 0, 0.60, 0),
+            Size = UDim2.new(0.26, 0, 0, math.max(2, math.floor(size * 0.08))),
+            BackgroundColor3 = C.bg,
+            BackgroundTransparency = eyeTr,
+            BorderSizePixel = 0,
+            ZIndex = (z or 5) + 1,
+        }, holder)
+        round(mouth, 1)
+        return holder
+    end
+
     -- soft outer glow behind the glass sheet
     local glow = make("Frame", {
         Name = "Glow",
-        Position = UDim2.new(0, BASE_X, 0, BASE_Y),
-        Size = UDim2.fromOffset(PANEL_W, PANEL_H),
+        Position = panelPos(0),
+        Size = UDim2.fromOffset(L.PANEL_W, L.PANEL_H),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         Visible = false,
@@ -3401,8 +3578,8 @@ local function buildGui()
 
     local panel = make("Frame", {
         Name = "Main",
-        Position = UDim2.new(0, BASE_X, 0, BASE_Y),
-        Size = UDim2.fromOffset(PANEL_W, PANEL_H),
+        Position = panelPos(0),
+        Size = UDim2.fromOffset(L.PANEL_W, L.PANEL_H),
         BackgroundColor3 = C.bg,
         BorderSizePixel = 0,
         ClipsDescendants = true,
@@ -3439,40 +3616,47 @@ local function buildGui()
         }),
     }, shimmer)
 
-    -- floating preview images behind the rows (preview.png)
+    -- floating preview images behind the rows (preview.png or vector fallback)
     local function ghost(size, xOff, yPos, transparency)
-        return make("ImageLabel", {
-            Name = "PreviewImage",
-            Position = UDim2.new(1, xOff, 0, yPos),
-            Size = UDim2.fromOffset(size, size),
-            BackgroundTransparency = 1,
-            BorderSizePixel = 0,
-            Image = previewAsset,
-            ImageTransparency = transparency,
-            Visible = previewAsset ~= "",
-            ScaleType = Enum.ScaleType.Fit,
-            ZIndex = 2,
-        }, panel)
+        if previewAsset ~= "" then
+            return make("ImageLabel", {
+                Name = "PreviewImage",
+                Position = UDim2.new(1, xOff, 0, yPos),
+                Size = UDim2.fromOffset(size, size),
+                BackgroundTransparency = 1,
+                BorderSizePixel = 0,
+                Image = previewAsset,
+                ImageTransparency = transparency,
+                Visible = true,
+                ScaleType = Enum.ScaleType.Fit,
+                ZIndex = 2,
+            }, panel)
+        end
+        local art = makeGhostArt(panel, size, transparency, 2)
+        art.Position = UDim2.new(1, xOff, 0, yPos)
+        return art
     end
-    local ghostA = ghost(54, -76, 92, 0.86)
-    local ghostB = ghost(34, -136, 264, 0.92)
-    local ghostC = ghost(24, 12, 392, 0.94)
+    local ghostScale = L.compact and 0.72 or 1
+    local ghostA = ghost(math.floor(54 * ghostScale), -math.floor(76 * ghostScale), math.floor(92 * ghostScale), 0.86)
+    local ghostB = ghost(math.floor(34 * ghostScale), -math.floor(136 * ghostScale), math.floor(264 * ghostScale), 0.92)
+    local ghostC = ghost(math.floor(24 * ghostScale), 12, math.floor(392 * ghostScale), 0.94)
 
     -- ------------------------------------------------------------------
     -- Header
     -- ------------------------------------------------------------------
     local header = make("Frame", {
         Name = "Header",
-        Size = UDim2.new(1, 0, 0, 54),
+        Size = UDim2.new(1, 0, 0, L.HEADER_H),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ZIndex = 4,
     }, panel)
 
+    local logoSize = L.compact and 28 or 32
     local logo = make("Frame", {
         Name = "Logo",
-        Position = UDim2.fromOffset(12, 11),
-        Size = UDim2.fromOffset(32, 32),
+        Position = UDim2.fromOffset(12, math.floor((L.HEADER_H - logoSize) / 2)),
+        Size = UDim2.fromOffset(logoSize, logoSize),
         BackgroundColor3 = C.surface4,
         BorderSizePixel = 0,
         ZIndex = 4,
@@ -3484,49 +3668,57 @@ local function buildGui()
         BackgroundTransparency = 1,
         Text = ">_",
         Font = FONT_MONO,
-        TextSize = 14,
+        TextSize = L.compact and 12 or 14,
         TextColor3 = C.text1,
         ZIndex = 5,
     }, logo)
 
+    local heroSize = L.compact and 26 or 34
+    local headerRight = 104 + heroSize
     make("TextLabel", {
-        Position = UDim2.fromOffset(52, 8),
-        Size = UDim2.new(1, -150, 0, 20),
+        Position = UDim2.fromOffset(50, L.compact and 4 or 6),
+        Size = UDim2.new(1, -headerRight, 0, L.compact and 18 or 20),
         BackgroundTransparency = 1,
         Text = "R Y A N  M O D S",
         Font = FONT_DISPLAY,
-        TextSize = 16,
+        TextSize = L.compact and 14 or 16,
         TextColor3 = C.text1,
         TextXAlignment = Enum.TextXAlignment.Left,
         ZIndex = 4,
     }, header)
     make("TextLabel", {
-        Position = UDim2.fromOffset(53, 28),
-        Size = UDim2.new(1, -150, 0, 12),
+        Position = UDim2.fromOffset(51, L.compact and 21 or 27),
+        Size = UDim2.new(1, -headerRight, 0, 12),
         BackgroundTransparency = 1,
-        Text = "// BLOX FRUITS HUB  >_",
+        Text = "// BLOX FRUITS HUB",
         Font = FONT_MONO,
-        TextSize = 9,
+        TextSize = L.compact and 8 or 9,
         TextColor3 = C.text6,
         TextXAlignment = Enum.TextXAlignment.Left,
         ZIndex = 4,
     }, header)
 
-    local heroGhost = make("ImageLabel", {
-        Name = "HeroPreview",
-        Position = UDim2.new(1, -84, 0, 8),
-        Size = UDim2.fromOffset(38, 38),
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        Image = previewAsset,
-        Visible = previewAsset ~= "",
-        ScaleType = Enum.ScaleType.Fit,
-        ZIndex = 5,
-    }, header)
+    local heroGhost
+    if previewAsset ~= "" then
+        heroGhost = make("ImageLabel", {
+            Name = "HeroPreview",
+            Position = UDim2.new(1, -(42 + heroSize), 0, math.floor((L.HEADER_H - heroSize) / 2)),
+            Size = UDim2.fromOffset(heroSize, heroSize),
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            Image = previewAsset,
+            Visible = true,
+            ScaleType = Enum.ScaleType.Fit,
+            ZIndex = 5,
+        }, header)
+    else
+        heroGhost = makeGhostArt(header, heroSize, 0, 5)
+        heroGhost.Position = UDim2.new(1, -(42 + heroSize), 0, math.floor((L.HEADER_H - heroSize) / 2))
+    end
 
     local closeBtn = make("TextButton", {
         Name = "Close",
-        Position = UDim2.new(1, -36, 0, 15),
+        Position = UDim2.new(1, -36, 0, math.floor((L.HEADER_H - 24) / 2)),
         Size = UDim2.fromOffset(24, 24),
         BackgroundColor3 = Color3.fromRGB(36, 19, 21),
         BorderSizePixel = 0,
@@ -3541,14 +3733,14 @@ local function buildGui()
     stroke(closeBtn, C.bad, 0.72, 1)
 
     make("Frame", {
-        Position = UDim2.new(0, 0, 0, 53),
+        Position = UDim2.new(0, 0, 0, L.HEADER_H - 1),
         Size = UDim2.new(1, 0, 0, 1),
         BackgroundColor3 = C.line2,
         BorderSizePixel = 0,
         ZIndex = 4,
     }, header)
     make("Frame", {
-        Position = UDim2.fromOffset(12, 53),
+        Position = UDim2.fromOffset(12, L.HEADER_H - 1),
         Size = UDim2.fromOffset(46, 1),
         BackgroundColor3 = C.accent,
         BorderSizePixel = 0,
@@ -3560,14 +3752,14 @@ local function buildGui()
     -- ------------------------------------------------------------------
     local body = make("ScrollingFrame", {
         Name = "Body",
-        Position = UDim2.fromOffset(0, BODY_TOP),
-        Size = UDim2.new(1, 0, 0, BODY_H),
+        Position = UDim2.fromOffset(0, L.BODY_TOP),
+        Size = UDim2.new(1, 0, 0, L.BODY_H),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         CanvasSize = UDim2.new(0, 0, 0, 0),
         ScrollBarThickness = 0,
         ScrollingDirection = Enum.ScrollingDirection.Y,
-        ScrollingEnabled = false,
+        ScrollingEnabled = true,
         ClipsDescendants = true,
         Active = true,
         ZIndex = 4,
@@ -3585,7 +3777,7 @@ local function buildGui()
 
     local rows = {}
     local cursor = 8
-    local ROW_H, ROW_GAP = 32, 4
+    local ROW_H, ROW_GAP = L.compact and 27 or 32, L.compact and 3 or 4
     local suppressClickUntil = 0
     local swipeMoved = false
     local showListOverlay, closeListOverlay, updateListOverlay, switchTab
@@ -3633,33 +3825,38 @@ local function buildGui()
     }
     local tabBar = make("Frame", {
         Name = "TabBar",
-        Position = UDim2.fromOffset(0, HEADER_H),
-        Size = UDim2.new(1, 0, 0, TAB_H),
+        Position = UDim2.fromOffset(0, L.HEADER_H),
+        Size = UDim2.new(1, 0, 0, L.TAB_H),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ZIndex = 4,
     }, panel)
     make("Frame", {
-        Position = UDim2.new(0, 0, 0, TAB_H - 1),
+        Position = UDim2.new(0, 0, 0, L.TAB_H - 1),
         Size = UDim2.new(1, 0, 0, 1),
         BackgroundColor3 = C.line2,
         BorderSizePixel = 0,
         ZIndex = 4,
     }, tabBar)
     local tabButtons = {}
+    local tabGap = 3
+    local tabW = math.floor((L.PANEL_W - 24 - tabGap * 3) / 4)
+    local tabBtnH = L.compact and 21 or 24
+    local tabRowGap = L.compact and 3 or 4
+    local tabStartY = L.compact and 3 or 4
     for i, tab in ipairs(TABS) do
         local col = (i - 1) % 4
         local rowIdx = math.floor((i - 1) / 4)
         local btn = make("TextButton", {
             Name = "Tab_" .. tab.id,
-            Position = UDim2.fromOffset(12 + col * 79, 4 + rowIdx * 28),
-            Size = UDim2.fromOffset(75, 24),
+            Position = UDim2.fromOffset(12 + col * (tabW + tabGap), tabStartY + rowIdx * (tabBtnH + tabRowGap)),
+            Size = UDim2.fromOffset(tabW, tabBtnH),
             BackgroundColor3 = C.rowOff,
             BackgroundTransparency = 0.15,
             BorderSizePixel = 0,
             Text = tab.label,
             Font = FONT_MONO,
-            TextSize = 9,
+            TextSize = L.compact and 8 or 9,
             TextColor3 = C.text6,
             AutoButtonColor = false,
             ZIndex = 5,
@@ -3879,7 +4076,7 @@ local function buildGui()
     -- FARM
     beginTab("farm")
     sectionTitle("F A R M")
-    local factionRow, factionValue, _, factionBar = actionRow("factionMode", "Faction Mode (Auto/Pirate/Marine)", "AUTO  >", function(r, on)
+    local factionRow, factionValue, _, factionBar = actionRow("factionMode", "Faction Mode", "AUTO  >", function(r, on)
         if not on and rows.factionMode then rows.factionMode.bar.BackgroundTransparency = 1 end
     end)
     rows.factionMode = { button = factionRow, value = factionValue, bar = factionBar, isAction = true }
@@ -3893,8 +4090,8 @@ local function buildGui()
     end)
     toggleRow("autoFarm", "Auto Farm Level")
     toggleRow("remoteM1", "Remote M1 (No Click)")
-    toggleRow("autoChest", "Auto Chests (Farm Off)")
-    toggleRow("autoFruit", "Auto Grab Fruit (Farm Off)")
+    toggleRow("autoChest", "Auto Chests (No Farm)")
+    toggleRow("autoFruit", "Auto Grab Fruit (No Farm)")
     toggleRow("autoScanKill", "Scan & Kill Living Enemies")
     toggleRow("autoBoss", "Auto Boss Farm")
     toggleRow("autoCollect", "Auto Collect Drops")
@@ -3966,7 +4163,7 @@ local function buildGui()
         flash(killStopRow)
         refresh()
     end)
-    local killOpenRow, killOpenValue, _, killOpenBar = actionRow("killOpen", "Kill Player (Select Target)", "OPEN  >", function(r, on)
+    local killOpenRow, killOpenValue, _, killOpenBar = actionRow("killOpen", "Kill Player (Select)", "OPEN  >", function(r, on)
         if not on and rows.killOpen then rows.killOpen.bar.BackgroundTransparency = 1 end
     end)
     rows.killOpen = { button = killOpenRow, value = killOpenValue, bar = killOpenBar, isAction = true }
@@ -3989,13 +4186,13 @@ local function buildGui()
     -- TELEPORT
     beginTab("tp")
     sectionTitle("T E L E P O R T")
-    local tpPlayerRow, tpPlayerValue, _, tpPlayerBar = actionRow("tpPlayer", "Teleport Player (Nearest)", "GO  >", function(r, on)
+    local tpPlayerRow, tpPlayerValue, _, tpPlayerBar = actionRow("tpPlayer", "Teleport Nearest Player", "GO  >", function(r, on)
         if not on and rows.tpPlayer then rows.tpPlayer.bar.BackgroundTransparency = 1 end
     end)
-    local tpNpcRow, tpNpcValue, _, tpNpcBar = actionRow("tpNpc", "Teleport NPC (Nearest)", "GO  >", function(r, on)
+    local tpNpcRow, tpNpcValue, _, tpNpcBar = actionRow("tpNpc", "Teleport Nearest NPC", "GO  >", function(r, on)
         if not on and rows.tpNpc then rows.tpNpc.bar.BackgroundTransparency = 1 end
     end)
-    local tpFruitRow, tpFruitValue, _, tpFruitBar = actionRow("tpFruit", "Teleport Fruit (Nearest)", "GO  >", function(r, on)
+    local tpFruitRow, tpFruitValue, _, tpFruitBar = actionRow("tpFruit", "Teleport Nearest Fruit", "GO  >", function(r, on)
         if not on and rows.tpFruit then rows.tpFruit.bar.BackgroundTransparency = 1 end
     end)
     rows.tpPlayer = { button = tpPlayerRow, value = tpPlayerValue, bar = tpPlayerBar, isAction = true }
@@ -4170,8 +4367,8 @@ local function buildGui()
     local listMode = nil
     local listOverlay = make("Frame", {
         Name = "TargetListOverlay",
-        Position = UDim2.fromOffset(10, 84),
-        Size = UDim2.fromOffset(PANEL_W - 20, 366),
+        Position = UDim2.fromOffset(6, 6),
+        Size = UDim2.fromOffset(L.PANEL_W - 12, L.listOverlayH),
         BackgroundColor3 = C.surface1,
         BackgroundTransparency = 0.02,
         BorderSizePixel = 0,
@@ -4183,18 +4380,18 @@ local function buildGui()
     stroke(listOverlay, C.accent, 0.45, 1.2)
     local listTitle = make("TextLabel", {
         Position = UDim2.fromOffset(12, 8),
-        Size = UDim2.new(1, -140, 0, 22),
+        Size = UDim2.new(1, -108, 0, 20),
         BackgroundTransparency = 1,
         Text = "TARGET LIST",
         Font = FONT_MONO,
-        TextSize = 11,
+        TextSize = L.compact and 10 or 11,
         TextColor3 = C.text1,
         TextXAlignment = Enum.TextXAlignment.Left,
         ZIndex = 63,
     }, listOverlay)
     local listSub = make("TextLabel", {
-        Position = UDim2.fromOffset(12, 27),
-        Size = UDim2.new(1, -24, 0, 13),
+        Position = UDim2.fromOffset(12, 25),
+        Size = UDim2.new(1, -24, 0, 12),
         BackgroundTransparency = 1,
         Text = "Tap a target to select",
         Font = FONT_MONO,
@@ -4204,8 +4401,8 @@ local function buildGui()
         ZIndex = 63,
     }, listOverlay)
     local listNextBtn = make("TextButton", {
-        Position = UDim2.new(1, -96, 0, 8),
-        Size = UDim2.fromOffset(44, 24),
+        Position = UDim2.new(1, -82, 0, 7),
+        Size = UDim2.fromOffset(38, 22),
         BackgroundColor3 = C.rowOff,
         BorderSizePixel = 0,
         Text = "TYPE",
@@ -4218,8 +4415,8 @@ local function buildGui()
     round(listNextBtn, 3)
     stroke(listNextBtn, C.line2, 0.35, 1)
     local listCloseBtn = make("TextButton", {
-        Position = UDim2.new(1, -46, 0, 8),
-        Size = UDim2.fromOffset(36, 24),
+        Position = UDim2.new(1, -40, 0, 7),
+        Size = UDim2.fromOffset(30, 22),
         BackgroundColor3 = C.rowOff,
         BorderSizePixel = 0,
         Text = "X",
@@ -4236,8 +4433,8 @@ local function buildGui()
     for i = 1, 8 do
         local btn = make("TextButton", {
             Name = "ListEntry" .. i,
-            Position = UDim2.fromOffset(10, 46 + (i - 1) * 35),
-            Size = UDim2.new(1, -20, 0, 30),
+            Position = UDim2.fromOffset(10, L.listEntryTop + (i - 1) * L.listEntryStep),
+            Size = UDim2.new(1, -20, 0, L.listEntryH),
             BackgroundColor3 = C.rowOff,
             BackgroundTransparency = 0.05,
             BorderSizePixel = 0,
@@ -4253,7 +4450,7 @@ local function buildGui()
             BackgroundTransparency = 1,
             Text = "—",
             Font = FONT_DISPLAY,
-            TextSize = 11,
+            TextSize = L.compact and 10 or 11,
             TextColor3 = C.text3,
             TextXAlignment = Enum.TextXAlignment.Left,
             ZIndex = 63,
@@ -4261,8 +4458,8 @@ local function buildGui()
         listEntries[i] = { button = btn, lbl = lbl }
     end
     local listRefreshBtn = make("TextButton", {
-        Position = UDim2.fromOffset(10, 330),
-        Size = UDim2.new(1, -20, 0, 26),
+        Position = UDim2.fromOffset(10, L.listRefreshY),
+        Size = UDim2.new(1, -20, 0, L.listRefreshH),
         BackgroundColor3 = C.rowHover,
         BorderSizePixel = 0,
         Text = "REFRESH LIST",
@@ -4407,7 +4604,7 @@ local function buildGui()
     -- custom scrollbar thumb
     local scrollThumb = make("Frame", {
         Name = "ScrollThumb",
-        Position = UDim2.new(1, -5, 0, TRACK_TOP),
+        Position = UDim2.new(1, -5, 0, L.TRACK_TOP),
         Size = UDim2.fromOffset(2, 48),
         BackgroundColor3 = C.accent,
         BackgroundTransparency = 0.5,
@@ -4422,8 +4619,8 @@ local function buildGui()
     -- ------------------------------------------------------------------
     local footer = make("Frame", {
         Name = "Footer",
-        Position = UDim2.new(0, 0, 1, -FOOTER_H),
-        Size = UDim2.new(1, 0, 0, FOOTER_H),
+        Position = UDim2.new(0, 0, 1, -L.FOOTER_H),
+        Size = UDim2.new(1, 0, 0, L.FOOTER_H),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ZIndex = 4,
@@ -4438,8 +4635,8 @@ local function buildGui()
 
     local statusBox = make("Frame", {
         Name = "StatusBox",
-        Position = UDim2.fromOffset(12, 6),
-        Size = UDim2.new(1, -24, 0, 50),
+        Position = UDim2.fromOffset(12, L.statusY),
+        Size = UDim2.new(1, -24, 0, L.statusH),
         BackgroundColor3 = C.surface1,
         BackgroundTransparency = 0.15,
         BorderSizePixel = 0,
@@ -4455,19 +4652,19 @@ local function buildGui()
         }),
     }, statusBox)
     make("Frame", {
-        Position = UDim2.fromOffset(0, 6),
-        Size = UDim2.fromOffset(2, 38),
+        Position = UDim2.fromOffset(0, 5),
+        Size = UDim2.fromOffset(2, L.statusH - 10),
         BackgroundColor3 = C.accent,
         BorderSizePixel = 0,
         ZIndex = 6,
     }, statusBox)
     local statusLabel = make("TextLabel", {
-        Position = UDim2.fromOffset(10, 3),
-        Size = UDim2.new(1, -18, 1, -6),
+        Position = UDim2.fromOffset(10, 2),
+        Size = UDim2.new(1, -18, 1, -4),
         BackgroundTransparency = 1,
         Text = ">_ BOOTING...",
         Font = FONT_MONO,
-        TextSize = 10,
+        TextSize = L.compact and 8 or 10,
         TextColor3 = C.text4,
         TextWrapped = true,
         TextXAlignment = Enum.TextXAlignment.Left,
@@ -4477,13 +4674,13 @@ local function buildGui()
 
     local unloadBtn = make("TextButton", {
         Name = "Unload",
-        Position = UDim2.fromOffset(12, 62),
-        Size = UDim2.new(1, -24, 0, 34),
+        Position = UDim2.fromOffset(12, L.unloadY),
+        Size = UDim2.new(1, -24, 0, L.unloadH),
         BackgroundColor3 = C.danger,
         BorderSizePixel = 0,
         Text = "UNLOAD   //   >_",
         Font = FONT_DISPLAY,
-        TextSize = 12,
+        TextSize = L.compact and 10 or 12,
         TextColor3 = Color3.fromRGB(255, 255, 255),
         AutoButtonColor = false,
         ZIndex = 4,
@@ -4611,8 +4808,8 @@ local function buildGui()
     make("UIGradient", {
         Rotation = 90,
         Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(34, 34, 40)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(9, 9, 12)),
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(44, 44, 52)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(15, 15, 19)),
         }),
     }, iconBtn)
     make("TextLabel", {
@@ -4626,29 +4823,31 @@ local function buildGui()
         TextXAlignment = Enum.TextXAlignment.Left,
         ZIndex = 33,
     }, iconBtn)
-    local iconGhost = make("ImageLabel", {
+    local iconGhost = make("Frame", {
         Name = "IconPreview",
-        Position = UDim2.fromOffset(5, 4),
-        Size = UDim2.fromOffset(44, 42),
+        Position = UDim2.fromOffset(8, 4),
+        Size = UDim2.fromOffset(38, 36),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
-        Image = previewAsset,
-        ImageTransparency = 0,
-        Visible = previewAsset ~= "",
-        ScaleType = Enum.ScaleType.Fit,
-        ZIndex = 32,
+        ZIndex = 31,
     }, iconBtn)
-    if previewAsset == "" then
-        make("TextLabel", {
-            Position = UDim2.fromOffset(0, 6),
-            Size = UDim2.fromOffset(54, 34),
+    local iconVec = makeGhostArt(iconGhost, 34, 0, 31)
+    iconVec.Position = UDim2.fromOffset(2, 1)
+    L.iconVec = iconVec
+    if previewAsset ~= "" then
+        local img = make("ImageLabel", {
+            Name = "IconImage",
+            Position = UDim2.fromOffset(0, 0),
+            Size = UDim2.fromOffset(38, 36),
             BackgroundTransparency = 1,
-            Text = ">_",
-            Font = FONT_DISPLAY,
-            TextSize = 20,
-            TextColor3 = C.text1,
+            BorderSizePixel = 0,
+            Image = previewAsset,
+            ImageTransparency = 0,
+            Visible = false,
+            ScaleType = Enum.ScaleType.Fit,
             ZIndex = 32,
-        }, iconBtn)
+        }, iconGhost)
+        L.iconImage = img
     end
     make("TextLabel", {
         Position = UDim2.new(0, 0, 1, -11),
@@ -4669,10 +4868,11 @@ local function buildGui()
         panelOpen = true
         iconBtn.Visible = false
         panel.Visible = true
-        panel.Position = UDim2.new(0, BASE_X - PANEL_W - 10, 0, BASE_Y)
+        panel.Position = panelPos(28)
+        glow.Position = panel.Position
         glow.Visible = true
-        TweenService:Create(panel, TweenInfo.new(0.42, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-            Position = UDim2.new(0, BASE_X, 0, BASE_Y),
+        TweenService:Create(panel, TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+            Position = panelPos(0),
         }):Play()
     end
 
@@ -4681,8 +4881,8 @@ local function buildGui()
         panelOpen = false
         if closeListOverlay then closeListOverlay() end
         iconBtn.Visible = true
-        local tween = TweenService:Create(panel, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-            Position = UDim2.new(0, BASE_X - PANEL_W - 10, 0, BASE_Y),
+        local tween = TweenService:Create(panel, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+            Position = panelPos(28),
         })
         tween:Play()
         pcall(function()
@@ -4737,7 +4937,7 @@ local function buildGui()
     end)
 
     scrollTo = function(y)
-        local winY = BODY_H
+        local winY = L.BODY_H
         pcall(function()
             local w = body.AbsoluteWindowSize
             if w and type(w.Y) == "number" and w.Y > 0 then winY = w.Y end
@@ -4751,30 +4951,6 @@ local function buildGui()
     local function scrollBy(delta)
         scrollTo(body.CanvasPosition.Y + delta)
     end
-
-    local swipeInput, swipeStartY, swipeStartX, swipeStartCanvas = nil, 0, 0, 0
-    local function touchInBody(pos)
-        local ok, ap, as = pcall(function() return body.AbsolutePosition, body.AbsoluteSize end)
-        if not ok or not ap or not as then return false end
-        if type(ap.X) ~= "number" or type(as.Y) ~= "number" then return false end
-        return pos.X >= ap.X and pos.X <= ap.X + as.X and pos.Y >= ap.Y and pos.Y <= ap.Y + as.Y
-    end
-    local swipeBegan = UserInputService.InputBegan:Connect(function(input, gpe)
-        if not panelOpen or listMode then return end
-        if input.UserInputType == Enum.UserInputType.Touch and touchInBody(input.Position) then
-            swipeInput = input
-            swipeStartY = input.Position.Y
-            swipeStartX = input.Position.X
-            swipeStartCanvas = body.CanvasPosition.Y
-            swipeMoved = false
-        end
-    end)
-    local swipeEnded = UserInputService.InputEnded:Connect(function(input)
-        if swipeInput and input == swipeInput then
-            if swipeMoved then suppressClickUntil = math.max(suppressClickUntil, clock() + 0.25) end
-            swipeInput = nil
-        end
-    end)
 
     local inputConn = UserInputService.InputChanged:Connect(function(input)
         -- header drag
@@ -4792,19 +4968,8 @@ local function buildGui()
             local y = math.clamp(iconStartPos.Y + delta.Y, 4, math.max(4, vp.Y - 58))
             iconBtn.Position = UDim2.new(0, x, 0, y)
         end
-        -- touch swipe scroll (drag up = scroll down); suppress accidental row taps
-        if swipeInput and input == swipeInput and input.UserInputType == Enum.UserInputType.Touch and panelOpen and not listMode then
-            local dx = input.Position.X - swipeStartX
-            local dy = input.Position.Y - swipeStartY
-            if math.abs(dy) > 10 or math.abs(dx) > 10 then
-                swipeMoved = true
-                suppressClickUntil = clock() + 0.35
-            end
-            if swipeMoved then
-                scrollTo(swipeStartCanvas - dy)
-            end
-        end
-        -- mouse wheel scroll
+        -- mouse wheel scroll (touch scrolling is handled natively by the
+        -- ScrollingFrame, which is reliable under mobile game controls)
         if input.UserInputType == Enum.UserInputType.MouseWheel and panelOpen and not listMode then
             scrollBy(-input.Position.Y * 56)
         end
@@ -4838,7 +5003,7 @@ local function buildGui()
         -- shimmer sweep (clipped by the panel)
         local period = 4.4
         local phase = (now % period) / period
-        shimmer.Position = UDim2.new(0, -140 + phase * (PANEL_W + 180), 0, 0)
+        shimmer.Position = UDim2.new(0, -140 + phase * (L.PANEL_W + 180), 0, 0)
 
         -- preview images float and tilt
         ghostA.Position = UDim2.new(1, -68 + math.sin(now * 0.9) * 5, 0, 92 + math.sin(now * 1.4) * 8)
@@ -4851,8 +5016,15 @@ local function buildGui()
         heroGhost.Rotation = math.sin(now * 1.7) * 10
 
         -- preview launcher bob + pulse
-        iconGhost.Position = UDim2.fromOffset(5, 4 + math.sin(now * 2.4) * 1.5)
+        iconGhost.Position = UDim2.fromOffset(8, 4 + math.sin(now * 2.4) * 1.5)
         iconGhost.Rotation = math.sin(now * 1.8) * 7
+        if L.iconImage and now - (L.iconCheckAt or -1e9) > 0.4 then
+            L.iconCheckAt = now
+            local okLoad, loaded = pcall(function() return L.iconImage:IsLoaded() end)
+            local isLoaded = okLoad and loaded == true
+            L.iconImage.Visible = isLoaded
+            if L.iconVec then L.iconVec.Visible = not isLoaded end
+        end
         iconStroke.Transparency = 0.42 + math.sin(now * 2.6) * 0.2
         iconBtn.BackgroundTransparency = 0.04 + math.sin(now * 1.5) * 0.03
 
@@ -4863,7 +5035,7 @@ local function buildGui()
 
         -- custom scrollbar
         if panelOpen then
-            local winY = BODY_H
+            local winY = L.BODY_H
             pcall(function()
                 local w = body.AbsoluteWindowSize
                 if w and type(w.Y) == "number" and w.Y > 0 then winY = w.Y end
@@ -4871,10 +5043,10 @@ local function buildGui()
             if contentH > winY then
                 scrollThumb.Visible = true
                 local maxScroll = math.max(1, contentH - winY)
-                local thumbH = math.max(28, TRACK_H * (winY / contentH))
+                local thumbH = math.max(28, L.TRACK_H * (winY / contentH))
                 local frac = math.clamp(body.CanvasPosition.Y / maxScroll, 0, 1)
                 scrollThumb.Size = UDim2.new(0, 2, 0, thumbH)
-                scrollThumb.Position = UDim2.new(1, -5, 0, TRACK_TOP + frac * (TRACK_H - thumbH))
+                scrollThumb.Position = UDim2.new(1, -5, 0, L.TRACK_TOP + frac * (L.TRACK_H - thumbH))
             else
                 scrollThumb.Visible = false
             end
