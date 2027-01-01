@@ -1,11 +1,11 @@
 # RYAN MODS — Blox Fruits Hub
 
-Giao diện phong cách PHANTOM (tông đen `#070708`, accent trắng `#ededed`, logo `>_`, ảnh `preview.png`, liquid glass), thương hiệu RYAN MODS. Script Luau tự chứa, không cần key. Icon nổi và ma trang trí được vẽ trực tiếp bằng vector trong script (ma trắng trên nền tối), không phụ thuộc `getcustomasset` hay HTTP nên không còn ô đen. `preview.png` chỉ là ảnh minh hoạ trong repo.
+Giao diện phong cách PHANTOM (tông đen `#070708`, accent trắng `#ededed`, logo `>_`, ảnh `preview.png`, liquid glass), thương hiệu RYAN MODS. Script Luau tự chứa, không cần key. Từ v12.2, icon nổi và hero header ưu tiên hiển thị ảnh `preview.png` thật khi tải được (qua `RYAN_PREVIEW_ID` hoặc executor có `getcustomasset`/`writefile`), đồng thời luôn có ma trắng vector vẽ cục bộ làm lớp dự phòng nên không còn ô đen.
 
 ## Loader
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=12.1"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=12.2"))()
 ```
 
 File chính: `blox_fruits_ryan.lua`. Raw URL có thể bị cache vài phút sau mỗi lần push.
@@ -24,10 +24,28 @@ File chính: `blox_fruits_ryan.lua`. Raw URL có thể bị cache vài phút sau
 - **Aimbot + POV Aim**: khóa camera vào Player/NPC gần nhất và tự đánh khi trong tầm; bật **POV Aim** để nhìn góc nhìn thứ nhất từ đầu nhân vật vào mục tiêu, ẩn thân để không che camera.
 - **Kill Aura**: tự đánh mọi quái sống trong bán kính 60 studs.
 - **Tiện ích**: Fullbright, No Fog, Low Graphics (FPS), Infinite Jump, No Clip, Hide Other Players, chọn Walk Speed (120/220/320/480/650).
-- **Icon nổi (vector)**: khởi động chỉ hiện icon ma trắng vẽ bằng Frame/vector ngay trong script (không tải ảnh, không dùng `getcustomasset`, tách lớp nền gradient riêng nên không thể bị tô đen); kéo để di chuyển tự do, chạm để mở/ẩn menu. Icon/header/ma trang trí giữ thẳng đứng.
+- **Icon nổi / logo**: ưu tiên ảnh `preview.png` thật — (1) đặt `getgenv().RYAN_PREVIEW_ID = "rbxassetid://<IMAGE_ASSET_ID>"` với ảnh đã upload lên Roblox (chắc chắn nhất, không cần `getcustomasset`); (2) nếu executor hỗ trợ `getcustomasset` + `writefile`/`isfile`, script dùng `preview.png` trong workspace hoặc tự tải từ repo, cache `ryan_mods_preview_v12_2.png`; (3) ảnh chỉ bật khi `IsLoaded`, nếu lỗi/chậm quá 6 giây thì giữ ma trắng vector vẽ bằng Frame nên không bao giờ ra ô đen. Kéo icon để di chuyển tự do, chạm để mở/ẩn menu. Icon/header/ma trang trí giữ thẳng đứng.
 - **Cuộn/vuốt v10**: tắt cuộn native/elastic để không kéo quá đà; cử chỉ kéo/vuốt được kiểm soát và kẹp chặt trong khoảng nội dung (không quán tính), vẫn dùng con lăn chuột, có nút mũi tên `^` / `v` để nhích từng đoạn; bị chặn khi có overlay/prompt/web hub. Kéo panel chỉ bằng chuột trên thanh tiêu đề.
 - **Giao diện v10**: danh sách tab dọc bên trái theo thứ tự `1. FARM`, `2. NHIỆM VỤ`, ...; đã bỏ hoàn toàn ô/nút `UNLOAD` khỏi footer và 4 ô nổi Quick Bar (FARM/AIM/ESP/PANIC).
 - Tắt: nút `X` (ẩn menu) hoặc `getgenv().RyanBF.stop()` (vẫn giữ hàm `stop()`).
+
+## Cập nhật v12.2 — Hiển thị ảnh preview.png cho icon/logo kèm vector dự phòng
+
+### 1) Cách dùng `preview.png` làm logo/icon
+Roblox **không nhận trực tiếp link `https://...`** trong `ImageLabel.Image`; ảnh phải là asset Roblox (`rbxassetid://`) hoặc asset local do executor cấp qua `getcustomasset`.
+
+1. **Chắc chắn nhất — upload ảnh lên Roblox**: vào Creator Dashboard → Development Items → Images / Decals, upload `preview.png`, lấy **Image Asset ID**, rồi đặt trước khi chạy script:
+   ```lua
+   getgenv().RYAN_PREVIEW_ID = "rbxassetid://<IMAGE_ASSET_ID>"
+   -- hoặc chỉ số ID: getgenv().RYAN_PREVIEW_ID = "<IMAGE_ASSET_ID>"
+   ```
+   Lưu ý chọn **Image ID** (không phải Decal ID) và ảnh phải qua kiểm duyệt/hiển thị được với tài khoản đang chơi. Asset ID được ưu tiên trước mọi cách khác.
+2. **Tự động qua executor**: nếu executor có `getcustomasset`, script thử lần lượt: `preview.png` trong workspace → file cache `ryan_mods_preview_v12_2.png` → tải `preview.png?v=12.2` từ GitHub raw (fallback jsDelivr), kiểm tra chữ ký PNG, ghi file bằng `writefile` rồi gọi `getcustomasset`.
+3. **Dự phòng**: ma trắng vector vẽ cục bộ luôn nằm dưới; ảnh chỉ được bật khi `ImageLabel.IsLoaded == true`, sau đó mới ẩn ma vector. Nếu ảnh không tải được (executor thiếu hàm, mạng lỗi, asset sai) thì sau 6 giây ảnh bị bỏ và icon vẫn là ma vector, không có ô đen.
+
+### 2) Kiểm tra v12.2 (trung thực)
+- `luac -p` PASS; mock Roblox `955x430` có `getcustomasset` (tải `preview.png`, cache, bật `IconImage`/`HeroPreview` và ẩn vector khi `IsLoaded`) PASS; `955x430 noasset` (không gọi HTTP ảnh, dùng vector) PASS; các kích thước màn hình khác vẫn PASS.
+- **Chưa test trong Roblox/Blox Fruits thật**; hành vi tải ảnh phụ thuộc executor và việc asset Roblox đã được kiểm duyệt/hiển thị hay chưa.
 
 ## Cập nhật v12.1 — Sửa icon vector, menu, farm trên đầu quái, web hub trong menu, Fruit Rain & 50 chức năng (151–200)
 
@@ -58,7 +76,7 @@ File chính: `blox_fruits_ryan.lua`. Raw URL có thể bị cache vài phút sau
 
 ### 1) Icon/logo hiển thị đúng ảnh `preview.png`
 - Tìm ra nguyên nhân ô đen: `UIGradient` từng gắn trực tiếp vào `RyanIcon` (và `panel`/`statusBox`), mà Roblox áp gradient lên cả các đối tượng con nên ảnh `IconImage`/`HeroPreview` bị tô tối.
-- v11 tách gradient sang lớp nền riêng (`IconBg`, `PanelBg`, `StatusBg`) nằm dưới; v12.1 bỏ hẳn ảnh preview phụ thuộc `getcustomasset` cho icon và vẽ ma trắng vector trực tiếp, nên icon luôn hiển thị kể cả khi executor không tải được ảnh.
+- v11 tách gradient sang lớp nền riêng (`IconBg`, `PanelBg`, `StatusBg`) nằm dưới; v12.1 bỏ hẳn ảnh preview phụ thuộc `getcustomasset` cho icon và vẽ ma trắng vector trực tiếp; v12.2 đưa ảnh preview trở lại dưới dạng lớp tùy chọn có `RYAN_PREVIEW_ID`/`getcustomasset` và luôn giữ ma vector làm dự phòng khi ảnh chưa `IsLoaded`.
 
 ### 2) Điểm đứng gom quái an toàn
 - Trước đây nhân vật đứng ngay cao độ quái nên bị quái melee đánh chết. v11 lưu `gatherGround` (mặt đất) và `gatherAnchor` cao hơn mặt đất mặc định **24 studs** (chọn được 12/18/24/32/40 qua hàng **Gather Safe Height**), mọi quái vẫn bị kéo về **một điểm chung** `gatherPoint` trên mặt đất; nhân vật được giữ cố định tại `gatherAnchor` và vẫn đánh thật bằng remote M1 + click/`Tool:Activate()`; tắt gom/Panic/`stop()` khôi phục CFrame gốc của quái.

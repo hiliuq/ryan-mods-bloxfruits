@@ -3722,9 +3722,9 @@ do (function()
         return bestPos
     end
 
-    local LOADER_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=12.1"
+    local LOADER_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=12.2"
     local ABOUT_TEXT = table.concat({
-        "RYAN MODS — Blox Fruits Hub v12.1",
+        "RYAN MODS — Blox Fruits Hub v12.2",
         "Loader: loadstring(game:HttpGet(\"" .. LOADER_URL .. "\"))()",
         "Browser Hub + 200 features + Fruit Rain",
         "Repo: https://github.com/hiliuq/ryan-mods-bloxfruits",
@@ -6705,6 +6705,113 @@ local function buildGui()
         return holder
     end
 
+    do
+        -- v12.2: optional real preview.png icon/logo.
+        -- Priority:
+        --   1) getgenv().RYAN_PREVIEW_ID = "rbxassetid://<id>" (image uploaded
+        --      to Roblox; works without executor file helpers).
+        --   2) preview.png in executor workspace / cached copy via getcustomasset.
+        --   3) download preview.png from the repo and load via getcustomasset.
+        -- The vector ghost stays visible underneath until the ImageLabel reports
+        -- IsLoaded, so a failed asset load falls back to vector instead of black.
+        local function loadPreviewAsset()
+            local customId = ""
+            if type(getgenv) == "function" then
+                local okEnv, env = pcall(getgenv)
+                if okEnv and type(env) == "table" and type(env.RYAN_PREVIEW_ID) == "string" then
+                    customId = env.RYAN_PREVIEW_ID
+                end
+            end
+            customId = string.match(tostring(customId or ""), "^%s*(.-)%s*$") or ""
+            if #customId > 0 then
+                if string.find(customId, "rbxassetid://", 1, true) or string.find(customId, "rbxasset://", 1, true) then
+                    return customId
+                end
+                local digits = string.match(customId, "^(%d+)$")
+                if digits then return "rbxassetid://" .. digits end
+            end
+            if type(getcustomasset) ~= "function" then return "" end
+            local okLocal, localAsset = pcall(getcustomasset, "preview.png")
+            if okLocal and type(localAsset) == "string" and #localAsset > 0 and #localAsset < 260 then
+                return localAsset
+            end
+            local cacheName = "ryan_mods_preview_v12_2.png"
+            if type(isfile) == "function" then
+                local okF, exists = pcall(isfile, cacheName)
+                if okF and exists then
+                    local okA, asset = pcall(getcustomasset, cacheName)
+                    if okA and type(asset) == "string" and #asset > 0 and #asset < 260 then return asset end
+                end
+            end
+            if type(writefile) ~= "function" then return "" end
+            local urls = {
+                "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/preview.png?v=12.2",
+                "https://cdn.jsdelivr.net/gh/hiliuq/ryan-mods-bloxfruits@main/preview.png?v=12.2",
+            }
+            for _, url in ipairs(urls) do
+                local okH, data = pcall(function() return game:HttpGet(url) end)
+                if okH and type(data) == "string" and #data > 16 and string.sub(data, 1, 8) == "\137PNG\r\n\26\n" then
+                    local okW = pcall(writefile, cacheName, data)
+                    if okW then
+                        local okA, asset = pcall(getcustomasset, cacheName)
+                        if okA and type(asset) == "string" and #asset > 0 and #asset < 260 then return asset end
+                    end
+                end
+            end
+            return ""
+        end
+        local previewAsset = loadPreviewAsset()
+        L.previewAsset = previewAsset
+        L.previewLoads = {}
+        local function trackPreviewImage(img, vec, name)
+            if not img then return end
+            L.previewLoads[#L.previewLoads + 1] = {
+                img = img,
+                vec = vec,
+                name = name or img.Name,
+                expire = clock() + 6,
+            }
+        end
+        local function makePreviewImage(parent, name, pos, size, z, vec)
+            if previewAsset == "" then return nil end
+            local img = make("ImageLabel", {
+                Name = name,
+                Position = pos,
+                Size = size,
+                BackgroundTransparency = 1,
+                BorderSizePixel = 0,
+                Image = previewAsset,
+                ImageColor3 = Color3.fromRGB(255, 255, 255),
+                ImageTransparency = 0,
+                ScaleType = Enum.ScaleType.Fit,
+                Visible = false,
+                ZIndex = z,
+            }, parent)
+            trackPreviewImage(img, vec, name)
+            return img
+        end
+        local function updatePreviewLoads(now)
+            local list = L.previewLoads
+            if not list or #list == 0 then return end
+            local keep = {}
+            for _, item in ipairs(list) do
+                local img = item.img
+                local ok, loaded = pcall(function() return img.IsLoaded end)
+                if ok and loaded == true then
+                    pcall(function() img.Visible = true end)
+                    if item.vec then pcall(function() item.vec.Visible = false end) end
+                elseif now >= item.expire then
+                    pcall(function() img.Image = ""; img.Visible = false end)
+                else
+                    keep[#keep + 1] = item
+                end
+            end
+            L.previewLoads = keep
+        end
+        L._makePreviewImage = makePreviewImage
+        L._updatePreviewLoads = updatePreviewLoads
+    end
+
     -- soft outer glow behind the glass sheet
     local glow = make("Frame", {
         Name = "Glow",
@@ -6841,6 +6948,8 @@ local function buildGui()
 
     local heroGhost = makeGhostArt(header, heroSize, 0, 5)
     heroGhost.Position = UDim2.new(1, -(42 + heroSize), 0, math.floor((L.HEADER_H - heroSize) / 2))
+    L._makePreviewImage(header, "HeroPreview", heroGhost.Position,
+        UDim2.fromOffset(heroSize, heroSize), 6, heroGhost)
 
     local closeBtn = make("TextButton", {
         Name = "Close",
@@ -8024,9 +8133,9 @@ local function buildGui()
             listSub.Text = tr("Version & information")
             local lines = {
                 "RYAN MODS — Blox Fruits Hub",
-                "Version: v12.1",
+                "Version: v12.2",
                 "Repo: github.com/hiliuq/ryan-mods-bloxfruits",
-                "Loader: blox_fruits_ryan.lua?v=12.1",
+                "Loader: blox_fruits_ryan.lua?v=12.2",
                 "200 features + Fruit Rain + Web Renderer",
                 "Client-side only; use at your own risk",
             }
@@ -9183,8 +9292,8 @@ local function buildGui()
     }, gui)
     round(iconBtn, 14)
     local iconStroke = stroke(iconBtn, C.accent, 0.5, 1.5)
-    -- v11/v12.1: icon background is a separate layer and the ghost is pure
-    -- vector art; no image dependency, so the icon cannot render black.
+    -- v11/v12.2: icon background is a separate layer so gradients never tint
+    -- the icon art; vector ghost is the fallback under the optional preview image.
     do
         local iconBg = make("Frame", {
             Name = "IconBg",
@@ -9212,10 +9321,13 @@ local function buildGui()
         BorderSizePixel = 0,
         ZIndex = 31,
     }, iconBtn)
-    -- v12.1: always draw the white ghost locally. No getcustomasset / HTTP
-    -- image dependency here, so the floating icon can never render as a black box.
+    -- v12.2: white vector ghost is always present as fallback; preview.png
+    -- overlays it only after the executor image reports IsLoaded, so a failed
+    -- asset load still shows the vector icon instead of a black box.
     local vec = makeGhostArt(iconGhost, 42, 0, 31)
     L.iconVec = vec
+    L._makePreviewImage(iconBtn, "IconImage", UDim2.fromOffset(4, 4),
+        UDim2.fromOffset(46, 46), 32, iconGhost)
 
     local panelOpen = false
     L._panelTweenUntil = 0
@@ -9607,6 +9719,9 @@ local function buildGui()
         local period = 4.4
         local phase = (now % period) / period
         shimmer.Position = UDim2.new(0, -140 + phase * (L.PANEL_W + 180), 0, 0)
+
+        -- swap vector fallback to real preview.png once ImageLabel reports loaded
+        L._updatePreviewLoads(realNow)
 
         -- preview images float and tilt
         ghostA.Position = UDim2.new(1, -68 + math.sin(now * 0.9) * 5, 0, 92 + math.sin(now * 1.4) * 8)
