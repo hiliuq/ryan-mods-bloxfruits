@@ -40,7 +40,7 @@ local I18N_VI = {
     ["Fullbright"]="Sáng toàn màn", ["No Fog"]="Tắt sương mù", ["Low Graphics (FPS)"]="Đồ họa thấp (FPS)", ["Infinite Jump"]="Nhảy vô hạn",
     ["No Clip"]="Xuyên vật thể", ["Hide Other Players"]="Ẩn người chơi khác", ["Time Stop (Freeze World)"]="Dừng thời gian (Đóng băng)",
     ["Time Rewind (Back 5s)"]="Tua thời gian (Lùi 5s)", ["Stealth / Anti-Scan"]="Tàng hình / Chống quét", ["Anti AFK"]="Chống AFK", ["Anti Kick"]="Chống kick",
-    ["Auto Rejoin on Death"]="Tự vào lại khi chết", ["Rejoin Server"]="Vào lại server", ["Server Hop (Low Pop)"]="Đổi server (Ít người)",
+    ["Auto Rejoin on Death"]="Tự vào lại khi chết", ["Rejoin Server"]="Vào lại server", ["Server Hop (Random)"]="Đổi server (Ngẫu nhiên)",
     ["Language"]="Ngôn ngữ", ["Config Profile"]="Hồ sơ cấu hình", ["Save Profile"]="Lưu hồ sơ", ["Load Profile"]="Tải hồ sơ",
     ["Low FX (Auto FPS)"]="Hiệu ứng thấp (Tự FPS)", ["Feature Search"]="Tìm chức năng",
     ["Capability Diagnostics"]="Chẩn đoán Executor", ["Panic Hide"]="Ẩn khẩn cấp", ["Hotkeys Info"]="Thông tin phím tắt",
@@ -964,6 +964,7 @@ do
         S.gatherAnchor = nil
         S.gatherPoint = nil
         S.gatherAnchorMob = nil
+        S.gatherGround = nil
     end
     S.cleanupGather = restoreGathered
     local function establishAnchor(root, myPos)
@@ -976,7 +977,11 @@ do
                 if flat.Magnitude > 0.01 then look = flat.Unit end
             end
         end
-        S.gatherAnchor = myPos
+        -- v11: stand well ABOVE the ground anchor so clustered melee mobs
+        -- cannot reach the player while our attacks still reach them below.
+        local height = math.clamp(tonumber(S.gatherHeight) or 24, 10, 80)
+        S.gatherGround = myPos
+        S.gatherAnchor = myPos + Vector3.new(0, height, 0)
         S.gatherPoint = myPos + look * 4
     end
     S.gatherTick = function()
@@ -1009,7 +1014,8 @@ do
         if S.gatherAnchor ~= nil and not S.fighting and (myPos - S.gatherAnchor).Magnitude > 14 then
             restoreGathered()
         end
-        local center = S.gatherAnchor or myPos
+        local height = math.clamp(tonumber(S.gatherHeight) or 24, 10, 80)
+        local center = S.gatherGround or ((S.gatherAnchor and S.gatherAnchor - Vector3.new(0, height, 0)) or myPos)
         local list = {}
         for _, enemy in ipairs(folder:GetChildren()) do
             if enemy:IsA("Model") and enemyAlive(enemy) and (not mob or enemyNameMatches(enemy.Name, mob)) then
@@ -1035,7 +1041,8 @@ do
             S.gatherAnchorMob = mob
         end
         local anchor = S.gatherAnchor
-        local point = S.gatherPoint or (anchor + Vector3.new(0, 0, -4))
+        local ground = S.gatherGround or (anchor - Vector3.new(0, height, 0))
+        local point = S.gatherPoint or (ground + Vector3.new(0, 0, -4))
         -- Hold the character at the fixed anchor (and clear velocity)
         placeRoot(root, anchor)
         local seen = {}
@@ -1182,7 +1189,7 @@ local function acceptQuest(key, abandonFirst)
     local mobInfo = QuestMob[key]
     if not giver or not mobInfo then return false, "no quest data" end
     local quest = { questIndex = giver[2], enemy = mobInfo[1], giverKey = giver[1] }
-    local keep = function() return S.autoFarm and S.running end
+    local keep = function() return (S.autoFarm or S.autoQuest or S.autoNewWorld or S.autoThirdSea) and S.running end
 
     -- Remote accept first: the server accepts StartQuest from anywhere, so
     -- no trip to the giver unless the remote path fails or is switched off.
@@ -1222,7 +1229,7 @@ end
 -- ---------------------------------------------------------------------------
 
 local function fightEnemy(enemy, keepFn)
-    local keep = keepFn or function() return S.autoFarm and S.running end
+    local keep = keepFn or function() return (S.autoFarm or S.autoQuest or S.autoNewWorld or S.autoThirdSea) and S.running end
     local started = clock()
     local useRemote = S.remoteM1 and ensureNet()
     local head = nil
@@ -1502,7 +1509,7 @@ local function farmStep()
         S.status = tr("Lv %d: %s — waiting for %s (%d/%d)", level, key, mob, farm.kills, need)
         if spot then
             tweenTo(spot, S.speed, function()
-                return S.autoFarm and farm.key == key and selectQuestKey(detectSea(), readLevel() or level, currentFaction()) == key
+                return (S.autoFarm or S.autoQuest or S.autoNewWorld or S.autoThirdSea) and farm.key == key and selectQuestKey(detectSea(), readLevel() or level, currentFaction()) == key
             end)
         end
         holdAt(spot, 0.25)
@@ -1887,6 +1894,10 @@ end
 
 local function espTick()
     local any = S.espFruit or S.espPlayer or S.espNpc or S.espChest or S.espTracer
+    if type(S.v11EspOn) == "function" then
+        local okV, extra = pcall(S.v11EspOn)
+        if okV and extra then any = true end
+    end
     if not any then
         if next(S.espEntries) ~= nil or espGui then cleanupEsp() end
         return
@@ -1895,7 +1906,7 @@ local function espTick()
     local root = getRoot()
     local myPos = root and root.Position or Vector3.new(0, 0, 0)
     local seen = {}
-    local showTracers = S.espTracer and (S.espFruit or S.espPlayer or S.espNpc or S.espChest)
+    local showTracers = S.espTracer and (S.espFruit or S.espPlayer or S.espNpc or S.espChest or (type(S.v11EspOn) == "function" and S.v11EspOn()))
 
     local function add(obj, kind, part, label, hum, status)
         if not obj or not part or not part.Parent then return end
@@ -2059,6 +2070,8 @@ local function espTick()
             end
         end
     end
+
+    if type(S.v11EspExtra) == "function" then pcall(S.v11EspExtra, add) end
 
     for key, entry in pairs(S.espEntries) do
         if not seen[key] or not entry.part or not entry.part.Parent then removeEsp(key) end
@@ -3474,18 +3487,20 @@ local function serverHop()
             local http = game:GetService("HttpService")
             local data = http:JSONDecode(raw)
             local currentJob = game.JobId
-            local pick, low = nil, math.huge
-            for _, srv in ipairs(data.data or {}) do
+            local list = {}
+            for _, srv in ipairs((data and data.data) or {}) do
                 local playing = tonumber(srv.playing)
-                if srv.id and srv.id ~= currentJob and playing and playing < low then
-                    pick = srv.id
-                    low = playing
+                if srv.id and srv.id ~= currentJob and playing then
+                    list[#list + 1] = { id = srv.id, playing = playing }
                 end
             end
-            if not pick then
+            if #list == 0 then
                 S.status = tr("Server hop: no server found")
                 return
             end
+            local chosen = list[math.random(1, #list)]
+            local pick = chosen.id
+            local low = chosen.playing
             S.status = tr("Server hop: %d players...", low)
             game:GetService("TeleportService"):TeleportToPlaceInstance(placeId, pick, LocalPlayer)
         end)
@@ -3676,9 +3691,9 @@ do (function()
         return bestPos
     end
 
-    local LOADER_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=10"
+    local LOADER_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=11"
     local ABOUT_TEXT = table.concat({
-        "RYAN MODS — Blox Fruits Hub v10",
+        "RYAN MODS — Blox Fruits Hub v11",
         "Loader: loadstring(game:HttpGet(\"" .. LOADER_URL .. "\"))()",
         "Google Hub (browser UI) + YouTube Hub (youtube.com), HUD, copy/share, teleports...",
         "Repo: https://github.com/hiliuq/ryan-mods-bloxfruits",
@@ -3989,6 +4004,7 @@ local function startThreads()
                 applyExtras()
                 autoKenTick()
                 fruitAlertScan()
+                if S.v11 and type(S.v11.tick) == "function" then pcall(S.v11.tick) end
                 S.updateAimFov()
                 if S.stealth and type(S.stealthHook) == "function" then pcall(S.stealthHook) end
             end)
@@ -4050,6 +4066,38 @@ local function startThreads()
         pcall(recordHistory)
         pcall(unstuckTick)
         pcall(autoDodgeTick)
+        if S.v11 and type(S.v11.fast) == "function" then pcall(S.v11.fast) end
+    end)
+
+    -- v11: group-1/group-4 targeted farm loops (bosses, events, sea beasts)
+    task.spawn(function()
+        while S.running do
+            local ok, err = pcall(function()
+                if S.v11 and type(S.v11.loop) == "function" then S.v11.loop() end
+            end)
+            if not ok then warnThrottled("v11LoopErr", tostring(err), 15) end
+            task.wait(0.2)
+        end
+    end)
+
+    -- v11: Auto Quest / Auto New World / Auto Third Sea quest progression
+    task.spawn(function()
+        while S.running do
+            local ok, err = pcall(function()
+                local questDrive = S.autoQuest or S.autoNewWorld or S.autoThirdSea
+                if questDrive and not S.autoFarm and not S.killTargetName and not S.autoBoss and not S.autoScanKill then
+                    farmStep()
+                else
+                    task.wait(0.2)
+                end
+            end)
+            if not ok then
+                S.fighting = false
+                S.status = tr("Quest error: %s", tostring(err))
+                warnThrottled("v11QuestErr", tostring(err), 15)
+                task.wait(0.5)
+            end
+        end
     end)
 
     -- boss farm (independent of quest, yields to Kill Player and Auto Farm)
@@ -4154,11 +4202,11 @@ end
 -- GUI
 -- ---------------------------------------------------------------------------
 
-local PREVIEW_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/preview.png?v=10"
+local PREVIEW_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/preview.png?v=11"
 local previewAsset = ""
 pcall(function()
     if type(getcustomasset) ~= "function" then return end
-    local path = "ryan_mods_preview_v10.png"
+    local path = "ryan_mods_preview_v11.png"
     local have = false
     if type(isfile) == "function" then
         local okF, exists = pcall(isfile, path)
@@ -4167,7 +4215,7 @@ pcall(function()
     if not have and type(writefile) == "function" then
         local urls = {
             PREVIEW_URL,
-            "https://cdn.jsdelivr.net/gh/hiliuq/ryan-mods-bloxfruits@main/preview.png?v=10",
+            "https://cdn.jsdelivr.net/gh/hiliuq/ryan-mods-bloxfruits@main/preview.png?v=11",
         }
         for _, url in ipairs(urls) do
             local okH, body = pcall(function() return game:HttpGet(url) end)
@@ -4259,7 +4307,7 @@ do
         },
         {
             "ultraKillAura", "ultraFastAttack", "hitboxSuper", "hitboxSuperSize", "gatherMobs", "gatherRadius",
-            "gatherSpeed", "autoCombat", "hudInfo", "hideAccessories", "muteGame", "freezeChar", "autoClicker",
+            "gatherSpeed", "gatherHeight", "autoCombat", "hudInfo", "hideAccessories", "muteGame", "freezeChar", "autoClicker",
             "minimalUi", "cameraFov",
         },
     }
@@ -4267,6 +4315,1139 @@ do
         for _, name in ipairs(chunk) do S.profileFields[#S.profileFields + 1] = name end
     end
 end
+
+-- ---------------------------------------------------------------------------
+-- v11: 150-feature engine (farming, weapons, race, fruits, PvP, movement,
+-- ESP, items, server/security). Wrapped in a closure so the main chunk stays
+-- under Lua's 200-local limit. All actions are client-side best effort.
+-- ---------------------------------------------------------------------------
+do (function()
+    local V11 = {}
+    S.v11 = V11
+
+    local function matchAny(name, patterns)
+        local low = string.lower(tostring(name or ""))
+        for _, p in ipairs(patterns or {}) do
+            if string.find(low, string.lower(tostring(p)), 1, true) then return true end
+        end
+        return false
+    end
+
+    local function rootPartOf(inst)
+        if not inst then return nil end
+        if inst:IsA("BasePart") then return inst end
+        local hrp = inst:FindFirstChild("HumanoidRootPart")
+        if hrp and hrp:IsA("BasePart") then return hrp end
+        local okP, pp = pcall(function() return inst.PrimaryPart end)
+        if okP and pp then
+            local okB, isB = pcall(function() return pp:IsA("BasePart") end)
+            if okB and isB then return pp end
+        end
+        local ok, part = pcall(function() return inst:FindFirstChildWhichIsA("BasePart") end)
+        if ok and part then return part end
+        local okC, kids = pcall(function() return inst:GetChildren() end)
+        if okC and kids then
+            for _, c in ipairs(kids) do
+                if c:IsA("BasePart") then return c end
+            end
+        end
+        return nil
+    end
+
+    local function scanObjects(patterns, limit, humanoidOnly)
+        local out, seen = {}, {}
+        local root = getRoot()
+        local myPos = root and root.Position or Vector3.new(0, 0, 0)
+        local cap = limit or 40
+        local function consider(inst, hitPart)
+            if #out >= cap or not inst or not hitPart or not hitPart.Parent then return end
+            local key = instKey(inst)
+            if seen[key] then return end
+            local okP, pos = pcall(function() return hitPart.Position end)
+            if not okP or not validPos(pos) then return end
+            local hum = nil
+            if inst:IsA("Model") then
+                local okH, h = pcall(function() return inst:FindFirstChildOfClass("Humanoid") end)
+                if okH then hum = h end
+            end
+            if humanoidOnly and not hum then return end
+            if hum and hum.Health <= 0 then return end
+            seen[key] = true
+            out[#out + 1] = { obj = inst, part = hitPart, hum = hum, pos = pos, dist = (pos - myPos).Magnitude, name = tostring(inst.Name) }
+        end
+        local function inspect(inst)
+            if not inst then return end
+            if inst:IsA("Model") then
+                if matchAny(inst.Name, patterns) then
+                    consider(inst, rootPartOf(inst))
+                else
+                    local okC, kids = pcall(function() return inst:GetChildren() end)
+                    if okC and kids then
+                        for i, c in ipairs(kids) do
+                            if i > 24 then break end
+                            if c:IsA("BasePart") and matchAny(c.Name, patterns) then consider(inst, c) end
+                        end
+                    end
+                end
+            elseif inst:IsA("BasePart") and matchAny(inst.Name, patterns) then
+                consider(inst, inst)
+            end
+        end
+        local okW, wsKids = pcall(function() return Workspace:GetChildren() end)
+        if okW and wsKids then
+            for _, inst in ipairs(wsKids) do inspect(inst) end
+        end
+        for _, folderName in ipairs({ "Enemies", "Bosses", "SeaBeasts", "Fruits", "ChestModels" }) do
+            local folder = Workspace:FindFirstChild(folderName)
+            if folder then
+                local okF, kids = pcall(function() return folder:GetChildren() end)
+                if okF and kids then
+                    for _, inst in ipairs(kids) do inspect(inst) end
+                end
+            end
+        end
+        table.sort(out, function(a, b) return a.dist < b.dist end)
+        return out
+    end
+
+    local function hasTool(patterns)
+        local char = getChar()
+        local bag = LocalPlayer:FindFirstChildOfClass("Backpack")
+        local function scan(container)
+            if not container then return nil end
+            for _, tool in ipairs(container:GetChildren()) do
+                if tool:IsA("Tool") and matchAny(tool.Name, patterns) then return tool end
+            end
+            return nil
+        end
+        return scan(char) or scan(bag)
+    end
+
+    local function equipAny(patterns)
+        local tool = hasTool(patterns)
+        if not tool then return nil end
+        local char = getChar()
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        local parent = tool.Parent
+        if parent == char then return tool end
+        if hum and tool.Parent then pcall(function() hum:EquipTool(tool) end) end
+        return tool
+    end
+
+    local FRUIT_NAMES = {
+        "rocket","spin","chop","spring","bomb","smoke","spike","flame","falcon","ice","sand","dark",
+        "diamond","light","rubber","barrier","ghost","magma","quake","buddha","love","spider","sound",
+        "phoenix","portal","rumble","pain","blizzard","gravity","mammoth","t-rex","trex","dough","shadow",
+        "control","spirit","dragon","leopard","kitsune","venom","gas","eat","food","dough",
+    }
+    local function findFruitTool()
+        local char = getChar()
+        local bag = LocalPlayer:FindFirstChildOfClass("Backpack")
+        local function scan(container)
+            if not container then return nil end
+            for _, tool in ipairs(container:GetChildren()) do
+                if tool:IsA("Tool") then
+                    local low = string.lower(tool.Name)
+                    local isFruit = string.find(low, "fruit", 1, true) ~= nil or matchAny(low, FRUIT_NAMES)
+                    if isFruit then
+                        local okT, tip = pcall(function() return tostring(tool.ToolTip or "") end)
+                        if okT and (string.find(string.lower(tip), "fruit", 1, true) or string.find(string.lower(tip), "blox fruit", 1, true)) then isFruit = true end
+                        if isFruit and not string.find(low, "saver", 1, true) then return tool end
+                    end
+                end
+            end
+            return nil
+        end
+        return scan(char) or scan(bag)
+    end
+
+    local function firePrompt(prompt)
+        if not prompt then return false end
+        local ok = pcall(function()
+            if type(fireproximityprompt) == "function" then fireproximityprompt(prompt); return true end
+            return false
+        end)
+        if ok and ok ~= false then return true end
+        pcall(function() prompt:InputHoldBegin() end)
+        pcall(function() prompt:InputHoldEnd() end)
+        return true
+    end
+
+    local function interactNpc(names, posKeys)
+        local row = scanObjects(names, 12, false)[1]
+        local root = getRoot()
+        if row and root then
+            local part = row.part
+            local okD, prompts = pcall(function() return row.obj:GetDescendants() end)
+            if okD and prompts then
+                for _, d in ipairs(prompts) do
+                    if d:IsA("ProximityPrompt") then firePrompt(d) end
+                end
+            end
+            if (row.pos - root.Position).Magnitude > 18 then
+                tweenTo(row.pos + Vector3.new(0, 3, 0), S.speed, function() return S.running end)
+            end
+            return row
+        end
+        local p = Pos
+        if p and posKeys then
+            for _, k in ipairs(posKeys) do
+                local pos = p[k]
+                if pos and validPos(pos) and root then
+                    if (pos - root.Position).Magnitude > 20 then
+                        tweenTo(pos + Vector3.new(0, 3, 0), S.speed, function() return S.running end)
+                    end
+                    return { obj = nil, part = nil, pos = pos, name = tostring(k) }
+                end
+            end
+        end
+        return nil
+    end
+
+    local function notifyWebhook(text)
+        if not S.webhookOn or type(S.webhookUrl) ~= "string" or #S.webhookUrl < 8 then return end
+        local body = jsonEncode({ username = "RYAN MODS", content = "[Blox Fruits] " .. tostring(text) }) or tostring(text)
+        local ok = false
+        local fn = rawget(getfenv and getfenv() or _G, "request") or _G.request or _G.http_request
+        if type(fn) == "function" then
+            ok = pcall(fn, {
+                Url = S.webhookUrl, Method = "POST",
+                Headers = { ["Content-Type"] = "application/json" },
+                Body = body,
+            })
+        end
+        if not ok then
+            local syn = _G.syn
+            if syn and type(syn.request) == "function" then
+                ok = pcall(syn.request, {
+                    Url = S.webhookUrl, Method = "POST",
+                    Headers = { ["Content-Type"] = "application/json" },
+                    Body = body,
+                })
+            end
+        end
+        if not ok then pcall(function() game:HttpGet(S.webhookUrl .. "?content=" .. (S.urlEncode and S.urlEncode(body) or "")) end) end
+    end
+    S.v11SendWebhook = notifyWebhook
+
+    -- Optional notification hook used by existing Fruit Alert.
+    if type(S.notify) ~= "function" then S.notify = function(msg) pcall(notifyWebhook, msg) end end
+
+    -- Fight/collect target definitions for farming features.
+    local FIGHT = {
+        farmAllBosses = { label = "All Bosses", allBosses = true },
+        farmElite = { label = "Elite Hunters", patterns = { "elite", "hunter", "bounty" } },
+        farmCakePrince = { label = "Cake Prince / Dough King", patterns = { "cake prince", "dough king", "cake" }, spawnRemote = "CakePrince", pos = { "cakeLand2", "cakeLand1" } },
+        farmRipIndra = { label = "Rip_Indra", patterns = { "rip indra", "rip_indra", "indra" }, spawnRemote = "Indra", pos = { "hotSide", "coldSide" } },
+        farmDarkbeard = { label = "Darkbeard", patterns = { "darkbeard", "dark beard" }, pos = { "magma", "prison" } },
+        farmSoulReaper = { label = "Soul Reaper", patterns = { "soul reaper", "reaper" }, pos = { "hauntedCastle1", "graveyard" } },
+        farmTyrant = { label = "Tyrant / Raid Boss", patterns = { "tyrant", "titan", "raid boss", "ancient one", "awakened" }, pos = { "tiki1", "hydra1" } },
+        farmBone = { label = "Bone (Haunted Castle)", patterns = { "skeleton", "bone", "posessed", "mummy" }, pos = { "hauntedCastle2", "hauntedCastle1" } },
+        farmEctoplasm = { label = "Ectoplasm", patterns = { "ghost", "ectoplasm", "soul", "reaper" }, pos = { "graveyard", "hauntedShip1" } },
+        farmCocoa = { label = "Cocoa / Conjured Cocoa", patterns = { "cocoa", "candy cane", "conjured", "chocolate" }, pos = { "chocolate1", "cakeLand1" } },
+        farmCandy = { label = "Candy / Holiday", patterns = { "candy", "gingerbread", "holiday", "snowman" }, pos = { "winterCastle", "iceCream" } },
+        farmSeaBeast = { label = "Sea Beasts", patterns = { "sea beast", "seabeast", "terror shark", "leviathan", "shark" } },
+        farmLeviathan = { label = "Leviathan", patterns = { "leviathan", "frozen" }, pos = { "northPole", "winterCastle" } },
+        farmTerrorShark = { label = "Terror Shark", patterns = { "terror shark", "terrorshark", "shark" } },
+        farmShark = { label = "Piranha / Shark", patterns = { "piranha", "shark", "fish" } },
+        farmGhostShip = { label = "Ghost Ship / Pirate Raid", patterns = { "ghost ship", "pirate raid", "ship", "ghost" }, pos = { "hauntedShip1", "port" } },
+    }
+    V11.FIGHT = FIGHT
+
+    -- NPC / tool / quest-chain routines (groups 2, 3, 1 quest chains).
+    local INFO = {
+        autoBartilo = { tools = { "Sword" }, npcs = { "Bartilo", "Musketeer" }, pos = { "roseKingdom", "jungle" }, remote = { "Bartilo" } },
+        autoColosseum = { tools = { "Saber" }, npcs = { "Colosseum", "Gladiator", "Bartilo" }, pos = { "colosseum" }, remote = { "Colosseum" } },
+        autoSaber = { tools = { "Saber" }, npcs = { "Saber Expert", "Musketeer", "Bartilo" }, pos = { "jungle", "colosseum" }, remote = { "SaberExpert" } },
+        autoPole = { tools = { "Pole" }, npcs = { "Pole", "Thunder God" }, pos = { "sky1", "sky3" }, remote = { "Pole" } },
+        autoSaw = { tools = { "Saw", "Shark Saw" }, npcs = { "The Saw", "Thief" }, pos = { "jungle", "desert" }, remote = { "Saw" } },
+        autoWarden = { tools = { "Warden" }, npcs = { "Warden", "Prison Guard" }, pos = { "prison" }, remote = { "Warden" } },
+        autoSwanGlasses = { tools = { "Swan Glasses" }, npcs = { "Don Swan", "Swan" }, pos = { "mansion" }, remote = { "DonSwan" } },
+        styleSuperhuman = { tools = { "Superhuman" }, npcs = { "Martial Arts Master", "Black Leg" }, pos = { "sea1First", "pirateVillage" }, remote = { "BlackLeg" }, train = true },
+        styleDeathStep = { tools = { "Death Step" }, npcs = { "Black Leg", "Death Step" }, pos = { "iceCream", "pirateVillage" }, remote = { "DeathStep" }, train = true },
+        styleSharkman = { tools = { "Sharkman Karate" }, npcs = { "Sharkman", "Martial Arts Master" }, pos = { "underwater" }, remote = { "SharkmanKarate" }, train = true },
+        styleElectricClaw = { tools = { "Electric Claw" }, npcs = { "Electric Claw", "Martial Arts Master" }, pos = { "sky1", "sky3" }, remote = { "ElectricClaw" }, train = true },
+        styleDragonTalon = { tools = { "Dragon Talon" }, npcs = { "Dragon Talon", "Sage" }, pos = { "hydra1", "hydra2" }, remote = { "DragonTalon" }, train = true },
+        styleGodhuman = { tools = { "Godhuman" }, npcs = { "Godhuman", "Ancient Monk" }, pos = { "turtleCenter", "hauntedCastle1" }, remote = { "Godhuman" }, train = true },
+        styleSanguine = { tools = { "Sanguine Art" }, npcs = { "Sanguine", "Vampire" }, pos = { "hauntedCastle1", "graveyard" }, remote = { "SanguineArt" }, train = true },
+        weaponCDK = { tools = { "Cursed Dual Katana", "CDK" }, npcs = { "Cursed Dual Katana", "Katana" }, pos = { "hauntedCastle1" }, remote = { "CDK" } },
+        weaponTTK = { tools = { "True Triple Katana", "TTK" }, npcs = { "True Triple Katana", "Swordsmith" }, pos = { "wano", "hydra1" }, remote = { "TTK" } },
+        weaponHallow = { tools = { "Hallow Scythe" }, npcs = { "Hallow", "Reaper" }, pos = { "hauntedCastle1", "graveyard" }, remote = { "Hallow" } },
+        weaponTushita = { tools = { "Tushita" }, npcs = { "Tushita", "Sword Dealer" }, pos = { "hydra1", "sky1" }, remote = { "Tushita" } },
+        weaponYama = { tools = { "Yama" }, npcs = { "Yama", "Sword Dealer" }, pos = { "hydra1", "wano" }, remote = { "Yama" } },
+        weaponRengoku = { tools = { "Rengoku" }, npcs = { "Rengoku", "Sword Dealer" }, pos = { "wano", "hydra1" }, remote = { "Rengoku" } },
+        weaponBuddy = { tools = { "Buddy Sword" }, npcs = { "Buddy", "Sword Dealer" }, pos = { "jungle", "desert" }, remote = { "BuddySword" } },
+        weaponCanvander = { tools = { "Canvander" }, npcs = { "Canvander", "Sword Dealer" }, pos = { "port", "tiki1" }, remote = { "Canvander" } },
+        weaponSpikey = { tools = { "Spikey Trident" }, npcs = { "Spikey", "Sword Dealer" }, pos = { "underwater", "magma" }, remote = { "SpikeyTrident" } },
+        weaponDarkDagger = { tools = { "Dark Dagger" }, npcs = { "Dark Dagger", "Sword Dealer" }, pos = { "graveyard", "hauntedCastle1" }, remote = { "DarkDagger" } },
+        weaponSoulGuitar = { tools = { "Soul Guitar" }, npcs = { "Soul Guitar", "Skeleton" }, pos = { "graveyard", "hauntedCastle1" }, remote = { "SoulGuitar" } },
+        weaponKabucha = { tools = { "Kabucha" }, npcs = { "Kabucha", "Gun Dealer" }, pos = { "sky1", "desert" }, remote = { "Kabucha" } },
+        weaponAcidum = { tools = { "Acidum Rifle" }, npcs = { "Acidum", "Gun Dealer" }, pos = { "factory", "prison" }, remote = { "Acidum" } },
+        weaponSerpent = { tools = { "Serpent Bow" }, npcs = { "Serpent", "Bow" }, pos = { "greatTree", "hydra1" }, remote = { "SerpentBow" } },
+        buyLegendarySwords = { npcs = { "Legendary Sword Dealer", "Sword Dealer" }, pos = { "sea1First", "desert", "port" }, remote = { "LegendarySwordDealer" } },
+        upgradeWeapons = { npcs = { "Blacksmith", "Weapon Dealer" }, pos = { "pirateVillage", "sea1First" }, remote = { "Blacksmith", "UpgradeWeapon" } },
+        enchantWeapons = { npcs = { "Dragon Talon Sage", "Sage" }, pos = { "hydra1" }, remote = { "Enchant", "DragonTalonSage" } },
+        raceV2 = { npcs = { "Arowe", "Ancient Monk", "Tortoise", "Alchemist" }, pos = { "jungle", "sky1" }, remote = { "RaceV2" } },
+        raceV3 = { npcs = { "Tortoise", "Ancient Monk" }, pos = { "turtleCenter", "turtleEntrance" }, remote = { "RaceV3" } },
+        templeTime = { npcs = { "Temple of Time", "Time" }, pos = { "sky4", "sky5" }, remote = { "TempleOfTime" } },
+        raceV4Trial = { npcs = { "Ancient Monk", "Trial" }, pos = { "turtleCenter" }, remote = { "RaceV4" } },
+        trainRaceV4 = { npcs = { "Ancient Monk" }, pos = { "turtleCenter" }, remote = { "RaceV4", "Train" } },
+        buyGears = { npcs = { "Ancient Monk", "Gear" }, pos = { "turtleCenter" }, remote = { "BuyGear" } },
+        rerollRace = { npcs = { "Alchemist", "Reroll" }, pos = { "sky1", "turtleCenter" }, remote = { "RerollRace" } },
+        cyborgPuzzle = { npcs = { "Cyborg", "Doctor" }, pos = { "factory" }, remote = { "Cyborg" } },
+        ghoulRace = { npcs = { "Ghoul", "Ancient Monk" }, pos = { "graveyard", "hauntedCastle1" }, remote = { "Ghoul" } },
+        buyMicrochip = { npcs = { "Advanced Weapon Dealer", "Weapon Dealer", "Tortoise" }, pos = { "turtleCenter", "sea1First" }, remote = { "BuyMicrochip", "Microchip" } },
+        startRaid = { npcs = { "Raid", "Tortoise", "Advanced Weapon Dealer" }, pos = { "turtleCenter", "sea1First" }, remote = { "Raids", "Start" } },
+        lawRaid = { npcs = { "Law", "Tortoise" }, pos = { "turtleCenter" }, remote = { "Raids", "Law" } },
+        doughRaid = { npcs = { "Raid", "Tortoise" }, pos = { "turtleCenter" }, remote = { "Raids", "Dough" } },
+        craftAura = { npcs = { "Aura Crafting", "Master of Auras", "Witch" }, pos = { "sea1First", "jungle" }, remote = { "AuraCraft", "CraftAura" } },
+        buyHakiColors = { npcs = { "Master of Auras", "Aura" }, pos = { "sea1First", "jungle" }, remote = { "BuyHakiColor", "HakiColor" } },
+        activeHakiButtons = { npcs = { "Master of Auras", "Shrine" }, pos = { "sea1First" }, remote = { "SummonHaki", "ActiveHaki" } },
+        prayGravestone = { npcs = { "Gravestone", "Grave", "Tombstone" }, pos = { "hauntedCastle1", "graveyard" }, remote = { "Pray", "TryLuck" } },
+        rollBones = { npcs = { "Gravestone", "Bone", "Grave" }, pos = { "hauntedCastle1", "graveyard" }, remote = { "RollBones", "Bones" } },
+    }
+    V11.INFO = INFO
+
+    local REMOTE_CODES = {
+        "KITT_RESET","Sub2Unlock","Sub2Unlock2","Sub2Unlock3","Sub2Unlock4","THEGREATACE","2024UPD6",
+        "FountainCity","NoobSword","FruitNotifier","BloxFruits","Axiore","TantaiGaming","STRAWHAT",
+        "DEATHSTEP","MagicTicket","BANANA","CODE",
+    }
+
+    local cooldowns = {}
+    local function canRun(key, gap)
+        local now = clock()
+        if now - (cooldowns[key] or -1e9) < (gap or 1) then return false end
+        cooldowns[key] = now
+        return true
+    end
+
+    local function doInfo(key, info)
+        if hasTool(info.tools or {}) then
+            local tool = equipAny(info.tools or {})
+            if info.train and tool then
+                local list = scanLivingEnemies(nil)
+                if list[1] and list[1].dist <= 70 then
+                    if canRun("v11train_" .. key, 0.14) then
+                        pcall(function() tool:Activate() end)
+                        clickAttack()
+                        if S.remoteM1 and ensureNet() then remoteSwing(list[1].model, true) end
+                    end
+                elseif canRun(key, 2) then
+                    S.status = tr("V11: training %s", tool.Name)
+                end
+            elseif canRun(key, 3) then
+                S.status = tr("V11: owned %s", tostring((info.tools or {})[1] or key))
+            end
+            return true
+        end
+        if not canRun(key, 1.6) then return false end
+        local row = interactNpc(info.npcs or {}, info.pos)
+        local remotes = info.remote or {}
+        local okAny, res = false, nil
+        for _, r in ipairs(remotes) do
+            local args = info.args or {}
+            if #args == 0 then args = { info.tools and info.tools[1] or r } end
+            local ok, out = quietInvoke(r, table.unpack(args, 1, #args))
+            if ok then okAny = true; res = out end
+            break
+        end
+        S.status = tr("V11: %s -> %s", tostring(key), row and row.name or (okAny and tostring(res) or "searching"))
+        return false
+    end
+
+    -- Server hopping helpers (low pop / random / job id).
+    local function hopByFilter(mode, jobId)
+        local placeId = game.PlaceId
+        local function finish()
+            if jobId and #tostring(jobId) > 3 then
+                S.status = tr("Joining Job ID: %s", tostring(jobId))
+                game:GetService("TeleportService"):TeleportToPlaceInstance(placeId, tostring(jobId), LocalPlayer)
+                return true
+            end
+            local ok, err = pcall(function()
+                local url = "https://games.roblox.com/v1/games/" .. tostring(placeId)
+                    .. "/servers/Public?sortOrder=Asc&limit=100&excludeFullGames=true"
+                local raw = game:HttpGet(url)
+                local http = game:GetService("HttpService")
+                local data = http:JSONDecode(raw)
+                local currentJob = game.JobId
+                local pick, best = nil, nil
+                local list = (data and data.data) or {}
+                if mode == "random" and #list > 0 then
+                    local idx = math.random(1, #list)
+                    local srv = list[idx]
+                    if srv and srv.id and srv.id ~= currentJob then pick = srv.id; best = tonumber(srv.playing) or 0 end
+                else
+                    for _, srv in ipairs(list) do
+                        local playing = tonumber(srv.playing)
+                        if srv.id and srv.id ~= currentJob and playing then
+                            if best == nil or playing < best then pick, best = srv.id, playing end
+                        end
+                    end
+                end
+                if not pick then S.status = tr("Server hop: no server found"); return end
+                S.status = tr("Server hop: %d players...", best or 0)
+                game:GetService("TeleportService"):TeleportToPlaceInstance(placeId, pick, LocalPlayer)
+            end)
+            if not ok then S.status = tr("Server hop failed: %s", tostring(err)) end
+            return ok
+        end
+        S.status = tr("Server hop: searching...")
+        local spawned = false
+        pcall(function()
+            if type(task) == "function" then task.spawn(finish)
+            elseif _G.task and _G.task.spawn then _G.task.spawn(finish)
+            else finish() end
+            spawned = true
+        end)
+        if not spawned then finish() end
+        return true
+    end
+    S.v11Hop = hopByFilter
+
+    -- Action rows (one-shot operations).
+    S.runV11 = function(key, ctx)
+        local root = getRoot()
+        local function done()
+            if ctx and type(ctx.refresh) == "function" then pcall(ctx.refresh) end
+            if type(S.refreshGui) == "function" then pcall(S.refreshGui) end
+        end
+        if key == "teleSea" then
+            local nextSea = ((tonumber(S.teleSeaTarget) or 1) % 3) + 1
+            S.teleSeaTarget = nextSea
+            local places = { [1] = 2753915549, [2] = 4442272183, [3] = 7449423635 }
+            local targetPlace = places[nextSea]
+            if detectSea() == nextSea then
+                S.status = tr("V11: already in Sea %d", nextSea)
+            else
+                S.status = tr("V11: teleporting to Sea %d", nextSea)
+                pcall(function()
+                    game:GetService("TeleportService"):Teleport(targetPlace, LocalPlayer)
+                end)
+            end
+            done()
+        elseif key == "tpKitsune" then
+            local row = scanObjects({ "kitsune" }, 6, false)[1]
+            if row and root then
+                placeRoot(root, row.pos + Vector3.new(0, 4, 0))
+                S.status = tr("Teleport -> %s", "Kitsune Island")
+            else
+                S.status = tr("Teleport: no Kitsune found")
+            end
+            done()
+        elseif key == "openFruitShop" then
+            local row = interactNpc({ "Blox Fruit Dealer", "Cousin", "Fruit Dealer" }, { "sea1First", "jungle" })
+            S.status = tr("V11: Fruit Shop (%s)", row and tostring(row.name) or "open")
+            done()
+        elseif key == "openInventory" then
+            pcall(function()
+                if type(keypress) == "function" then keypress(Enum.KeyCode.Backpack) end
+            end)
+            local row = interactNpc({ "Title Specialist", "Title" }, { "sea1First", "pirateVillage" })
+            S.status = tr("V11: Inventory (%s)", row and tostring(row.name) or "open")
+            done()
+        elseif key == "jobJoin" then
+            if ctx and type(ctx.prompt) == "function" then
+                ctx.prompt(tr("Job ID Joiner"), tostring(game.JobId or ""), function(text)
+                    local jobId = tostring(text or ""):match("^%s*(.-)%s*$")
+                    if jobId ~= "" then hopByFilter("job", jobId) end
+                end)
+            end
+            done()
+        elseif key == "hopLowPlayer" then
+            hopByFilter("low")
+            done()
+        elseif key == "webhookSet" then
+            if ctx and type(ctx.prompt) == "function" then
+                ctx.prompt(tr("Webhook URL"), tostring(S.webhookUrl or ""), function(text)
+                    local url = tostring(text or ""):match("^%s*(.-)%s*$")
+                    S.webhookUrl = url
+                    if url ~= "" then S.webhookOn = true end
+                    S.status = tr("V11: webhook saved")
+                    if S.saveRuntime then pcall(S.saveRuntime) end
+                    done()
+                end)
+            end
+            done()
+        end
+    end
+
+    -- Fast per-frame movement/visual handlers.
+    V11.fast = function()
+        if not S.running then return end
+        local root, hum = getRoot()
+        if root and hum then
+            if S.infGeppo and not S.fly and not S.quiet then
+                local now = clock()
+                if now - (V11.lastGeppo or -1e9) > 0.12 then
+                    V11.lastGeppo = now
+                    local p = root.Position
+                    placeRoot(root, p + Vector3.new(0, 1.4, 0))
+                    pcall(function() root.AssemblyLinearVelocity = Vector3.new(root.AssemblyLinearVelocity.X, 48, root.AssemblyLinearVelocity.Z) end)
+                end
+            end
+            if S.walkWater and not S.fly and not S.quiet then
+                local okR, hit = pcall(function()
+                    local params = RaycastParams.new()
+                    params.FilterDescendantsInstances = { getChar() }
+                    return Workspace:Raycast(root.Position + Vector3.new(0, 12, 0), Vector3.new(0, -120, 0), params)
+                end)
+                if okR and hit then
+                    local isWater = false
+                    pcall(function()
+                        if hit.Material == Enum.Material.Water then isWater = true end
+                        local inst = hit.Instance
+                        if inst and matchAny(inst.Name, { "water", "sea", "ocean" }) then isWater = true end
+                    end)
+                    if isWater and hit.Position and validPos(hit.Position) then
+                        placeRoot(root, Vector3.new(root.Position.X, hit.Position.Y + 4, root.Position.Z))
+                    end
+                end
+            end
+            if S.boatSpeed or S.autoSail then
+                local okSeat, seat = pcall(function()
+                    local ws = Workspace:GetDescendants()
+                    for i, d in ipairs(ws) do
+                        if i > 1200 then break end
+                        if d:IsA("VehicleSeat") then return d end
+                    end
+                    return nil
+                end)
+                if okSeat and seat then
+                    pcall(function() seat:Sit(hum) end)
+                    pcall(function()
+                        local v = seat.AssemblyLinearVelocity or Vector3.new(0, 0, 0)
+                        local dir = S.autoSail and (seat.CFrame and seat.CFrame.LookVector or Vector3.new(1, 0, 0)) or Vector3.new(0, 0, 0)
+                        local speed = S.boatSpeed and 140 or 90
+                        seat.AssemblyLinearVelocity = Vector3.new(dir.X * speed, v.Y, dir.Z * speed)
+                    end)
+                end
+            end
+        end
+        if S.lookMoon then
+            local cam = Workspace.CurrentCamera
+            if cam and cam.CFrame then
+                pcall(function()
+                    local p = cam.CFrame.Position
+                    local target = p + Vector3.new(0, 1000, 0)
+                    cam.CFrame = CFrame.lookAt(p, target)
+                end)
+            end
+        end
+        -- white screen
+        if S.whiteScreen then
+            if not V11.whiteGui or not V11.whiteGui.Parent then
+                local okHidden, hidden = pcall(function() return gethui and gethui() end)
+                local parent = (okHidden and hidden) or LocalPlayer:WaitForChild("PlayerGui")
+                local gui = Instance.new("ScreenGui")
+                gui.Name = "RyanBF_White"
+                gui.DisplayOrder = 9996
+                gui.IgnoreGuiInset = true
+                gui.Parent = parent
+                local frame = Instance.new("Frame")
+                frame.Size = UDim2.new(1, 0, 1, 0)
+                frame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+                frame.BorderSizePixel = 0
+                frame.Parent = gui
+                V11.whiteGui = gui
+            end
+        elseif V11.whiteGui then
+            pcall(function() V11.whiteGui:Destroy() end)
+            V11.whiteGui = nil
+        end
+    end
+
+    -- Slow tick: non-fight automation (runs in the secondary action loop).
+    V11.tick = function()
+        if not S.running then return end
+        local root = getRoot()
+
+        -- Quest chains & NPC/tool routines (groups 1-3, 8)
+        for key, info in pairs(INFO) do
+            if S[key] then pcall(doInfo, key, info) end
+        end
+
+        -- Auto Mastery: equip matching category and swing at nearby enemies.
+        if S.autoMastery then
+            local mode = tostring(S.masteryMode or "Sword")
+            local found = nil
+            if mode == "Fruit" then found = findFruitTool()
+            elseif mode == "Gun" then found = hasTool({ "gun", "pistol", "rifle", "shotgun", "bow", "cannon", "sling" })
+            else found = hasTool({ "sword", "katana", "blade", "saber", "trident", "scythe", "dagger", "cursed", "hallow", "tushita", "yama", "rengoku", "buddy", "canvander", "spikey", "serpent", "soul" }) end
+            if found then
+                local char = getChar()
+                local hum = char and char:FindFirstChildOfClass("Humanoid")
+                if hum and found.Parent ~= char then pcall(function() hum:EquipTool(found) end) end
+                local list = scanLivingEnemies(nil)
+                if list[1] and list[1].dist <= 90 and canRun("v11mastery", 0.12) then
+                    pcall(function() found:Activate() end)
+                    clickAttack()
+                    if S.remoteM1 and ensureNet() then remoteSwing(list[1].model, true) end
+                    S.status = tr("V11: mastery %s", mode)
+                end
+            elseif canRun("v11masteryNone", 3) then
+                S.status = tr("V11: no %s weapon for mastery", mode)
+            end
+        end
+
+        -- Combat helpers
+        if S.autoQuest or S.autoNewWorld or S.autoThirdSea then
+            local targetSea = S.autoThirdSea and 3 or (S.autoNewWorld and 2 or nil)
+            if targetSea and detectSea() < targetSea and canRun("v11seaProg", 4) then
+                local lv = readLevel() or 1
+                local need = targetSea == 2 and 700 or 1500
+                if lv >= need then
+                    local places = { [2] = 4442272183, [3] = 7449423635 }
+                    S.status = tr("V11: sailing to Sea %d", targetSea)
+                    pcall(function() game:GetService("TeleportService"):Teleport(places[targetSea], LocalPlayer) end)
+                end
+            end
+        end
+
+        if S.aimbotSkill or S.aimbotGun or S.silentAim then
+            local list = scanLivingEnemies(nil)
+            local target = list[1]
+            if not target and (S.aimbotPlayer or S.silentAim) then
+                local myPos = root and root.Position or Vector3.new(0, 0, 0)
+                local bestD = 250
+                for _, plr in ipairs(Players:GetPlayers()) do
+                    if plr ~= LocalPlayer and plr.Character then
+                        local h = plr.Character:FindFirstChild("HumanoidRootPart")
+                        local hm = plr.Character:FindFirstChildOfClass("Humanoid")
+                        if h and hm and hm.Health > 0 then
+                            local d = (h.Position - myPos).Magnitude
+                            if d < bestD then bestD = d; target = { model = plr.Character, pos = h.Position, dist = d } end
+                        end
+                    end
+                end
+            end
+            if target then
+                local cam = Workspace.CurrentCamera
+                if (S.aimbotSkill or S.aimbotGun) and cam and cam.CFrame then
+                    pcall(function() cam.CFrame = CFrame.lookAt(cam.CFrame.Position, target.pos + Vector3.new(0, 1, 0)) end)
+                end
+                if S.aimbotGun and canRun("v11gun", 0.1) then
+                    local gun = equipAny({ "gun", "pistol", "rifle", "shotgun", "bow", "cannon" })
+                    if gun then pcall(function() gun:Activate() end) end
+                    clickAttack()
+                elseif S.aimbotSkill and canRun("v11skill", 0.15) then
+                    local char = getChar()
+                    local held = char and char:FindFirstChildOfClass("Tool")
+                    if held then pcall(function() held:Activate() end) end
+                    S.comboIndex = ((tonumber(S.comboIndex) or 0) % 4) + 1
+                    local keyName = comboKeys[S.comboIndex]
+                    if keyName and type(keypress) == "function" then
+                        local kc = Enum.KeyCode[keyName]
+                        pcall(function()
+                            keypress(kc)
+                            task.delay(0.05, function() if type(keyrelease) == "function" then pcall(keyrelease, kc) end end)
+                        end)
+                    end
+                    if S.remoteM1 and ensureNet() and target.dist <= 120 then remoteSwing(target.model, true) end
+                elseif S.silentAim and canRun("v11silent", 0.08) then
+                    if S.remoteM1 and ensureNet() and target.dist <= 180 then
+                        remoteSwing(target.model, true)
+                    else
+                        ensureWeapon()
+                        clickAttack()
+                    end
+                end
+            end
+        end
+
+        if S.infKenDodge and canRun("v11ken", 0.5) then
+            local char = getChar()
+            if char and not char:FindFirstChild("Ken") then quietInvoke("Ken") end
+            if root then
+                local p = root.Position
+                pcall(function() root.AssemblyLinearVelocity = Vector3.new(math.sin(clock() * 6) * 90, 20, math.cos(clock() * 6) * 90) end)
+                if not validPos(p) then S.status = tr("V11: Ken dodge") end
+            end
+        end
+
+        if S.enablePvp and canRun("v11pvp", 5) then
+            quietInvoke("EnablePvP")
+            S.status = tr("V11: PvP enabled")
+        end
+
+        -- Race / exploration helpers
+        if S.findMirage or S.findBlueGear then
+            local pats = S.findBlueGear and { "blue gear", "gear" } or { "mirage" }
+            local row = scanObjects(pats, 8, false)[1]
+            if row and root and canRun("v11find_" .. tostring(S.findBlueGear), 0.8) then
+                tweenTo(row.pos + Vector3.new(0, 4, 0), S.speed, function() return S.running end)
+                S.status = tr("V11: found %s", row.name)
+            end
+        end
+        if S.collectAzure and canRun("v11azure", 0.6) then
+            local row = scanObjects({ "azure", "ember" }, 8, false)[1]
+            if row and root then
+                tweenTo(row.pos + Vector3.new(0, 3, 0), S.speed, function() return S.running end)
+                holdAt(row.pos + Vector3.new(0, 3, 0), 0.12)
+                S.status = tr("V11: Azure Ember")
+            end
+        end
+        if S.killTrial and canRun("v11trial", 0.4) then
+            for _, plr in ipairs(Players:GetPlayers()) do
+                if plr ~= LocalPlayer and plr.Character then
+                    local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+                    local hm = plr.Character:FindFirstChildOfClass("Humanoid")
+                    if hrp and hm and hm.Health > 0 and root and (hrp.Position - root.Position).Magnitude < 300 then
+                        placeRoot(root, hrp.Position + Vector3.new(0, 3, 0))
+                        if S.remoteM1 and ensureNet() then remoteSwing(plr.Character, true) else clickAttack() end
+                        break
+                    end
+                end
+            end
+        end
+
+        -- Fruit & raid helpers
+        if S.storeFruit and canRun("v11store", 1.5) then
+            local tool = findFruitTool()
+            if tool then
+                local ok = quietInvoke("StoreFruit", tool.Name)
+                S.status = tr("V11: store fruit %s (%s)", tool.Name, tostring(ok))
+            end
+        elseif S.eatFruit and canRun("v11eat", 1.5) then
+            local tool = findFruitTool()
+            if tool then
+                local char = getChar()
+                local hum = char and char:FindFirstChildOfClass("Humanoid")
+                if hum and tool.Parent ~= char then pcall(function() hum:EquipTool(tool) end) end
+                local ok = quietInvoke("EatFruit", tool.Name)
+                pcall(function() tool:Activate() end)
+                S.status = tr("V11: eat fruit %s (%s)", tool.Name, tostring(ok))
+            end
+        elseif S.dropFruit and canRun("v11drop", 1.5) then
+            local tool = findFruitTool()
+            if tool then
+                local ok = quietInvoke("DropFruit", tool.Name)
+                S.status = tr("V11: drop fruit %s (%s)", tool.Name, tostring(ok))
+            end
+        end
+        if S.gachaFruit and canRun("v11gacha", 2) then
+            interactNpc({ "Blox Fruit Dealer", "Cousin", "Fruit Dealer" }, { "sea1First", "jungle" })
+            local ok, res = quietInvoke("BuyRandomFruit")
+            if not ok then ok, res = quietInvoke("RandomFruit") end
+            S.status = tr("V11: random fruit (%s)", tostring(res))
+        end
+        if S.fruitSniper and canRun("v11sniper", 2.5) then
+            interactNpc({ "Blox Fruit Dealer", "Cousin" }, { "sea1First", "jungle" })
+            local ok, res = quietInvoke("GetFruits")
+            if ok and type(res) == "table" then
+                local rare = { "Dough", "Dragon", "Leopard", "Kitsune", "Venom", "Control", "Spirit", "Shadow", "T-Rex", "Mammoth" }
+                for _, name in ipairs(rare) do
+                    for _, row in pairs(res) do
+                        if type(row) == "table" and row.Name == name then
+                            quietInvoke("PurchaseFruit", name)
+                            S.status = tr("V11: sniper buying %s", name)
+                            break
+                        end
+                    end
+                end
+            else
+                S.status = tr("V11: fruit sniper scanning")
+            end
+        end
+        if S.startRaid and canRun("v11raid", 3) then
+            interactNpc({ "Tortoise", "Advanced Weapon Dealer", "Raid" }, { "turtleCenter", "sea1First" })
+            local ok, res = quietInvoke("Raids", "Start")
+            S.status = tr("V11: raid start (%s)", tostring(res))
+        end
+        if S.raidNextIsland and canRun("v11nextisland", 1.2) then
+            local row = scanObjects({ "raid island", "island portal", "next island", "portal" }, 6, false)[1]
+            if row and root then
+                tweenTo(row.pos + Vector3.new(0, 4, 0), S.speed, function() return S.running end)
+                S.status = tr("V11: next raid island")
+            end
+        end
+        if S.awakenFruit and canRun("v11awaken", 2) then
+            local tool = findFruitTool()
+            if tool then
+                local char = getChar()
+                local hum = char and char:FindFirstChildOfClass("Humanoid")
+                if hum and tool.Parent ~= char then pcall(function() hum:EquipTool(tool) end) end
+                pcall(function() tool:Activate() end)
+            end
+            local ok, res = quietInvoke("AwakenFruit")
+            S.status = tr("V11: awaken fruit (%s)", tostring(res))
+        end
+        if S.lawRaid and canRun("v11law", 3) then
+            interactNpc({ "Tortoise", "Law" }, { "turtleCenter" })
+            local ok, res = quietInvoke("Raids", "Law")
+            if not ok then ok, res = quietInvoke("LawRaid") end
+            S.status = tr("V11: Law raid (%s)", tostring(res))
+        end
+        if S.doughRaid and canRun("v11dough", 3) then
+            interactNpc({ "Tortoise", "Raid" }, { "turtleCenter" })
+            local ok, res = quietInvoke("Raids", "Dough")
+            if not ok then ok, res = quietInvoke("PhoenixRaid") end
+            S.status = tr("V11: Dough/Phoenix raid (%s)", tostring(res))
+        end
+
+        -- Items / chests / utilities
+        if S.chestHop and canRun("v11chesthop", 35) and not S.autoFarm and not S.fighting then
+            local row = scanObjects({ "chest" }, 4, false)[1]
+            if not row then hopByFilter("random") end
+        end
+        if S.collectBerries and canRun("v11berry", 0.6) then
+            local row = scanObjects({ "berry", "bush" }, 8, false)[1]
+            if row and root then
+                tweenTo(row.pos + Vector3.new(0, 3, 0), S.speed, function() return S.running end)
+                holdAt(row.pos + Vector3.new(0, 3, 0), 0.12)
+                S.status = tr("V11: berry collected")
+            end
+        end
+        if S.autoTrade and canRun("v11trade", 0.8) then
+            local pg = LocalPlayer:FindFirstChild("PlayerGui")
+            if pg then
+                local okD, descendants = pcall(function() return pg:GetDescendants() end)
+                if okD and descendants then
+                    for _, o in ipairs(descendants) do
+                        if o:IsA("TextButton") and matchAny(o.Text, { "accept", "trade" }) then
+                            if type(firesignal) == "function" then pcall(firesignal, o.MouseButton1Click) end
+                            pcall(function() o.MouseButton1Click:Fire() end)
+                            break
+                        end
+                    end
+                end
+            end
+            quietInvoke("AcceptTrade")
+        end
+        if S.redeemCodes and canRun("v11code", 0.9) then
+            V11.codeIndex = (V11.codeIndex or 0) + 1
+            if V11.codeIndex <= #REMOTE_CODES then
+                local code = REMOTE_CODES[V11.codeIndex]
+                local ok, res = quietInvoke("RedeemCode", code)
+                if not ok then ok, res = quietInvoke("Code", code) end
+                S.status = tr("V11: code %s -> %s", code, tostring(res))
+            else
+                S.redeemCodes = false
+            end
+        end
+        if S.hopFullMoon and canRun("v11moon", 60) then
+            local okL, Lighting = pcall(function() return game:GetService("Lighting") end)
+            local night = false
+            if okL and Lighting then
+                local ct = tonumber(Lighting.ClockTime) or 12
+                night = ct >= 18 or ct < 6
+            end
+            if night then
+                S.status = tr("V11: Full Moon night")
+            else
+                hopByFilter("random")
+            end
+        end
+        if S.hopLegendary and canRun("v11legend", 90) then
+            local owned = hasTool({ "cursed", "hallow", "tushita", "yama", "rengoku", "buddy", "canvander", "spikey", "dark dagger", "soul guitar", "kabucha", "acidum", "serpent" })
+            if owned then
+                S.status = tr("V11: legendary sword owned")
+            else
+                hopByFilter("random")
+            end
+        end
+        if S.hopBounty and canRun("v11hopbounty", 60) and not S.killTargetName and not S.fighting then
+            local list = collectKillPlayers()
+            if #list == 0 then
+                S.status = tr("V11: hopping for bounty target")
+                hopByFilter("random")
+            end
+        end
+        if S.removeParticles and canRun("v11particles", 0.7) then
+            V11.particleOff = V11.particleOff or {}
+            local okD, ws = pcall(function() return Workspace:GetDescendants() end)
+            if okD and ws then
+                local count = 0
+                for _, d in ipairs(ws) do
+                    if count > 400 then break end
+                    local cls = d.ClassName
+                    if cls == "ParticleEmitter" or cls == "Beam" or cls == "Trail" or cls == "Smoke" or cls == "Fire" or cls == "Sparkles" then
+                        local okE, en = pcall(function() return d.Enabled end)
+                        if okE and en then
+                            V11.particleOff[d] = true
+                            pcall(function() d.Enabled = false end)
+                            count = count + 1
+                        end
+                    end
+                end
+            end
+        elseif not S.removeParticles and V11.particleOff and next(V11.particleOff) ~= nil then
+            for obj in pairs(V11.particleOff) do
+                pcall(function() if obj and obj.Parent then obj.Enabled = true end end)
+            end
+            table.clear(V11.particleOff)
+        end
+        if S.autoSaveConfig and canRun("v11save", 15) then
+            if type(S.saveRuntime) == "function" then pcall(S.saveRuntime) end
+        end
+    end
+
+    -- Fight loop for active group-1/group-4 target toggles.
+    V11.loop = function()
+        if not S.running or V11.busy then return end
+        if S.autoFarm or S.autoQuest or S.autoNewWorld or S.autoThirdSea or S.killTargetName or S.autoBoss or S.autoScanKill then return end
+        local activeKey = nil
+        for key in pairs(FIGHT) do
+            if S[key] then activeKey = key; break end
+        end
+        if not activeKey then return end
+        local info = FIGHT[activeKey]
+        local pick = nil
+        if info.allBosses then
+            local list = scanBosses()
+            pick = list[1] and { model = list[1].model, name = list[1].model.Name, pos = list[1].pos } or nil
+        else
+            local row = scanObjects(info.patterns or {}, 14, true)[1]
+            if row then pick = { model = row.obj, name = row.name, pos = row.pos } end
+        end
+        if pick and pick.model then
+            V11.busy = true
+            S.status = tr("V11 %s: %s", info.label, pick.name)
+            local ok, killed = pcall(fightEnemy, pick.model, function() return S.running and S[activeKey] end)
+            V11.busy = false
+            if ok and killed then
+                notifyWebhook("Killed " .. tostring(pick.name) .. " (" .. tostring(info.label) .. ")")
+            end
+            return
+        end
+        if info.spawnRemote and canRun("v11spawn_" .. activeKey, 8) then
+            pcall(quietInvoke, info.spawnRemote, "Spawn")
+        end
+        if info.pos and canRun("v11wait_" .. activeKey, 2.5) then
+            local root = getRoot()
+            if root and Pos then
+                for _, k in ipairs(info.pos) do
+                    local p = Pos[k]
+                    if p and validPos(p) then
+                        if (p - root.Position).Magnitude > 30 then
+                            tweenTo(p + Vector3.new(0, 4, 0), S.speed, function() return S.running and S[activeKey] end)
+                        end
+                        break
+                    end
+                end
+            end
+        end
+        if canRun("v11waitstatus_" .. activeKey, 3) then
+            S.status = tr("V11 %s: searching...", info.label)
+        end
+    end
+
+    -- Extra ESP categories rendered through the existing ESP entry system.
+    S.v11EspOn = function()
+        return S.espFlowers or S.espMirage or S.espKitsune or S.espFrozen or S.espSeaBeast or S.espBoss or S.espBerry
+    end
+    S.v11EspExtra = function(add)
+        local function addList(patterns, kind, label, limit)
+            local rows = scanObjects(patterns, limit or 30, false)
+            for _, row in ipairs(rows) do
+                add(row.obj, kind, row.part, label .. " " .. row.name, row.hum, "ESP")
+            end
+        end
+        if S.espFlowers then addList({ "flower" }, "flower", "[FLOWER]", 30) end
+        if S.espMirage then addList({ "mirage" }, "boss", "[MIRAGE]", 10) end
+        if S.espKitsune then addList({ "kitsune" }, "fruit", "[KITSUNE]", 12) end
+        if S.espFrozen then addList({ "frozen", "dimension", "leviathan" }, "boss", "[FROZEN]", 20) end
+        if S.espSeaBeast then addList({ "sea beast", "seabeast", "leviathan", "terror shark", "shark" }, "boss", "[SEA]", 20) end
+        if S.espBoss then
+            local list = scanBosses()
+            for i = 1, math.min(#list, 20) do
+                local row = list[i]
+                local hrp = row.model:FindFirstChild("HumanoidRootPart")
+                local hum = row.model:FindFirstChildOfClass("Humanoid")
+                add(row.model, "boss", hrp, "[BOSS] " .. row.model.Name, hum, "ESP")
+            end
+        end
+        if S.espBerry then addList({ "berry", "bush" }, "chest", "[BERRY]", 30) end
+    end
+
+    -- 150-feature registry: 1..150 across 9 groups, mapped to UI tabs.
+    local function D(id, group, tab, key, label, kind, existing, extra)
+        local def = { id = id, group = group, tab = tab, key = key, label = label, kind = kind or "toggle", existing = existing == true }
+        if extra then for k, v in pairs(extra) do def[k] = v end end
+        return def
+    end
+    S.v11Defs = {
+        -- Group 1: AUTO FARM & LEVELING (1-30)
+        D(1, 1, "farm", "autoFarm", "Auto Farm Level", "toggle", true),
+        D(2, 1, "farm", "autoScanKill", "Auto Farm Nearest Mobs", "toggle", true),
+        D(3, 1, "farm", "autoBoss", "Auto Farm Boss", "toggle", true),
+        D(4, 1, "farm", "farmAllBosses", "Auto Farm All Bosses"),
+        D(5, 1, "farm", "farmElite", "Auto Farm Elite Hunter"),
+        D(6, 1, "farm", "farmCakePrince", "Auto Farm Cake Prince / Dough King"),
+        D(7, 1, "farm", "farmRipIndra", "Auto Farm Rip_Indra"),
+        D(8, 1, "farm", "farmDarkbeard", "Auto Farm Darkbeard"),
+        D(9, 1, "farm", "farmSoulReaper", "Auto Farm Soul Reaper"),
+        D(10, 1, "farm", "farmTyrant", "Auto Farm Tyrant / Raid Boss"),
+        D(11, 1, "farm", "autoMastery", "Auto Farm Mastery (Fruit / Gun / Sword)"),
+        D(12, 1, "farm", "farmBone", "Auto Farm Bone (Haunted Castle)"),
+        D(13, 1, "farm", "farmEctoplasm", "Auto Farm Ectoplasm"),
+        D(14, 1, "farm", "farmCocoa", "Auto Farm Cocoa / Conjured Cocoa"),
+        D(15, 1, "farm", "farmCandy", "Auto Farm Candy / Holiday Events"),
+        D(16, 1, "farm", "farmSeaBeast", "Auto Farm Sea Beasts"),
+        D(17, 1, "farm", "farmLeviathan", "Auto Farm Leviathan"),
+        D(18, 1, "farm", "farmTerrorShark", "Auto Farm Terror Shark"),
+        D(19, 1, "farm", "farmShark", "Auto Farm Piranha / Shark"),
+        D(20, 1, "farm", "farmGhostShip", "Auto Farm Ghost Ship / Pirate Raid"),
+        D(21, 1, "quest", "autoQuest", "Auto Quest (Accept / Turn-in)"),
+        D(22, 1, "quest", "autoNewWorld", "Auto New World (Quest to Sea 2)"),
+        D(23, 1, "quest", "autoThirdSea", "Auto Third Sea (Quest to Sea 3)"),
+        D(24, 1, "quest", "autoBartilo", "Auto Bartilo Quest"),
+        D(25, 1, "quest", "autoColosseum", "Auto Colosseum Puzzle"),
+        D(26, 1, "quest", "autoSaber", "Auto Saber Quest"),
+        D(27, 1, "quest", "autoPole", "Auto Pole (1st & 2nd Form)"),
+        D(28, 1, "quest", "autoSaw", "Auto Saw / Shark Saw"),
+        D(29, 1, "quest", "autoWarden", "Auto Warden Sword"),
+        D(30, 1, "quest", "autoSwanGlasses", "Auto Swan Glasses"),
+        -- Group 2: WEAPONS, SWORDS & FIGHTING STYLES (31-54)
+        D(31, 2, "pvp", "styleSuperhuman", "Auto Superhuman"),
+        D(32, 2, "pvp", "styleDeathStep", "Auto Death Step"),
+        D(33, 2, "pvp", "styleSharkman", "Auto Sharkman Karate"),
+        D(34, 2, "pvp", "styleElectricClaw", "Auto Electric Claw"),
+        D(35, 2, "pvp", "styleDragonTalon", "Auto Dragon Talon"),
+        D(36, 2, "pvp", "styleGodhuman", "Auto Godhuman"),
+        D(37, 2, "pvp", "styleSanguine", "Auto Sanguine Art"),
+        D(38, 2, "pvp", "weaponCDK", "Auto Cursed Dual Katana (CDK)"),
+        D(39, 2, "pvp", "weaponTTK", "Auto True Triple Katana (TTK)"),
+        D(40, 2, "pvp", "weaponHallow", "Auto Hallow Scythe"),
+        D(41, 2, "pvp", "weaponTushita", "Auto Tushita"),
+        D(42, 2, "pvp", "weaponYama", "Auto Yama"),
+        D(43, 2, "pvp", "weaponRengoku", "Auto Rengoku"),
+        D(44, 2, "pvp", "weaponBuddy", "Auto Buddy Sword"),
+        D(45, 2, "pvp", "weaponCanvander", "Auto Canvander"),
+        D(46, 2, "pvp", "weaponSpikey", "Auto Spikey Trident"),
+        D(47, 2, "pvp", "weaponDarkDagger", "Auto Dark Dagger"),
+        D(48, 2, "pvp", "weaponSoulGuitar", "Auto Soul Guitar"),
+        D(49, 2, "pvp", "weaponKabucha", "Auto Kabucha"),
+        D(50, 2, "pvp", "weaponAcidum", "Auto Acidum Rifle"),
+        D(51, 2, "pvp", "weaponSerpent", "Auto Serpent Bow"),
+        D(52, 2, "pvp", "buyLegendarySwords", "Auto Buy Legendary Swords (Dealer)"),
+        D(53, 2, "pvp", "upgradeWeapons", "Auto Upgrade Weapons (Blacksmith)"),
+        D(54, 2, "pvp", "enchantWeapons", "Auto Enchant Weapons (Sage)"),
+        -- Group 3: RACE AWAKENING & TRIALS (55-67)
+        D(55, 3, "char", "raceV2", "Auto Race V2"),
+        D(56, 3, "char", "raceV3", "Auto Race V3"),
+        D(57, 3, "char", "findMirage", "Auto Mirage Island (Find)"),
+        D(58, 3, "char", "lookMoon", "Auto Look Moon (Gear)"),
+        D(59, 3, "char", "findBlueGear", "Auto Find Blue Gear"),
+        D(60, 3, "char", "templeTime", "Auto Temple of Time"),
+        D(61, 3, "char", "raceV4Trial", "Auto Race V4 Trial"),
+        D(62, 3, "char", "killTrial", "Auto Kill Players in Trial"),
+        D(63, 3, "char", "trainRaceV4", "Auto Train Race V4"),
+        D(64, 3, "char", "buyGears", "Auto Buy Gears"),
+        D(65, 3, "char", "rerollRace", "Auto Reroll Race"),
+        D(66, 3, "char", "cyborgPuzzle", "Auto Cyborg Puzzle"),
+        D(67, 3, "char", "ghoulRace", "Auto Ghoul Race"),
+        -- Group 4: DEVIL FRUITS & RAIDS (68-80)
+        D(68, 4, "farm", "gachaFruit", "Auto Random Fruit (Gacha)"),
+        D(69, 4, "farm", "storeFruit", "Auto Store Fruit"),
+        D(70, 4, "farm", "autoFruit", "Auto Grab / Bring Fruit", "toggle", true),
+        D(71, 4, "farm", "fruitSniper", "Fruit Sniper"),
+        D(72, 4, "farm", "eatFruit", "Auto Eat Fruit"),
+        D(73, 4, "farm", "dropFruit", "Auto Drop Fruit"),
+        D(74, 4, "farm", "buyMicrochip", "Auto Buy Microchip"),
+        D(75, 4, "farm", "startRaid", "Auto Start Raid"),
+        D(76, 4, "farm", "raidNextIsland", "Auto Next Island (Raid)"),
+        D(77, 4, "pvp", "killAura", "Kill Aura (Raid / Nearby)", "toggle", true),
+        D(78, 4, "farm", "awakenFruit", "Auto Awaken Fruit"),
+        D(79, 4, "farm", "lawRaid", "Auto Law Raid (Order)"),
+        D(80, 4, "farm", "doughRaid", "Auto Dough Raid / Phoenix Raid"),
+        -- Group 5: COMBAT & PVP (81-98)
+        D(81, 5, "pvp", "fastAttack", "Fast Attack (No Delay)", "toggle", true),
+        D(82, 5, "pvp", "ultraFastAttack", "Super Fast Attack", "toggle", true),
+        D(83, 5, "pvp", "gatherMobs", "Bring Mobs (Gather)", "toggle", true),
+        D(84, 5, "pvp", "autoHaki", "Auto Haki (Buso)", "toggle", true),
+        D(85, 5, "pvp", "autoKen", "Auto Ken Haki (Observation)", "toggle", true),
+        D(86, 5, "pvp", "infKenDodge", "Infinite Ken Dodge"),
+        D(87, 5, "pvp", "aimbotSkill", "Aimbot Skill"),
+        D(88, 5, "pvp", "aimbotGun", "Aimbot Gun / Tap"),
+        D(89, 5, "pvp", "silentAim", "Silent Aim"),
+        D(90, 5, "pvp", "bountyHunter", "Auto Bounty Hunt", "toggle", true),
+        D(91, 5, "pvp", "hopBounty", "Auto Hop Server Bounty"),
+        D(92, 5, "pvp", "enablePvp", "Auto Enable PvP"),
+        D(93, 5, "pvp", "lowHpEscape", "Auto Safe Mode (Low HP)", "toggle", true),
+        D(94, 5, "pvp", "autoSkillPve", "Auto Spam Skills (Combo)", "toggle", true),
+        D(95, 5, "pvp", "autoEquipMelee", "Auto Equip Weapon", "toggle", true),
+        D(96, 5, "pvp", "hitboxExpand", "Hitbox Expander", "toggle", true),
+        D(97, 5, "pvp", "antiStun", "No Stun", "toggle", true),
+        D(98, 5, "pvp", "antiKnockback", "Anti-Knockback", "toggle", true),
+        -- Group 6: MOVEMENT & TELEPORT (99-113)
+        D(99, 6, "tp", "tpIsland", "Teleport to Islands", "action", true),
+        D(100, 6, "tp", "tpNpc", "Teleport to NPCs", "action", true),
+        D(101, 6, "tp", "tpPlayer", "Teleport to Players", "action", true),
+        D(102, 6, "tp", "teleSea", "Teleport to Sea 1 / 2 / 3", "action"),
+        D(103, 6, "tp", "speed", "Tween Speed Control", "action", true),
+        D(104, 6, "tp", "walkSpeedOn", "Walk Speed Modifier", "toggle", true),
+        D(105, 6, "tp", "highJump", "Jump Power Modifier", "toggle", true),
+        D(106, 6, "tp", "infGeppo", "Infinite Geppo"),
+        D(107, 6, "tp", "noClip", "No Clip", "toggle", true),
+        D(108, 6, "tp", "walkWater", "Walk on Water"),
+        D(109, 6, "tp", "fly", "Fly Mode", "toggle", true),
+        D(110, 6, "tp", "boatSpeed", "Boat Speed / Fly Boat"),
+        D(111, 6, "tp", "autoSail", "Auto Sail / Drive Boat"),
+        D(112, 6, "tp", "tpKitsune", "Teleport to Kitsune Island", "action"),
+        D(113, 6, "tp", "collectAzure", "Auto Collect Azure Ember"),
+        -- Group 7: ESP & VISUALS (114-125)
+        D(114, 7, "esp", "espPlayer", "ESP Players", "toggle", true),
+        D(115, 7, "esp", "espChest", "ESP Chests", "toggle", true),
+        D(116, 7, "esp", "espFruit", "ESP Devil Fruits", "toggle", true),
+        D(117, 7, "esp", "espFlowers", "ESP Flowers"),
+        D(118, 7, "esp", "espMirage", "ESP Mirage Island"),
+        D(119, 7, "esp", "espKitsune", "ESP Kitsune Island"),
+        D(120, 7, "esp", "espFrozen", "ESP Frozen Dimension"),
+        D(121, 7, "esp", "espSeaBeast", "ESP Sea Beasts / Leviathan"),
+        D(122, 7, "esp", "espBoss", "ESP Bosses / Elite Hunters"),
+        D(123, 7, "esp", "espBerry", "ESP Berry Bushes"),
+        D(124, 7, "esp", "fullbright", "Fullbright", "toggle", true),
+        D(125, 7, "esp", "noFog", "Remove Fog / Dark Screen", "toggle", true),
+        -- Group 8: ITEMS, CHESTS & UTILITIES (126-138)
+        D(126, 8, "farm", "autoChest", "Auto Farm Chests", "toggle", true),
+        D(127, 8, "world", "chestHop", "Auto Farm Chests Hop"),
+        D(128, 8, "world", "collectBerries", "Auto Collect Berries"),
+        D(129, 8, "world", "craftAura", "Auto Craft Aura Colors"),
+        D(130, 8, "world", "buyHakiColors", "Auto Buy Haki Colors"),
+        D(131, 8, "world", "activeHakiButtons", "Auto Active Haki Buttons"),
+        D(132, 8, "world", "prayGravestone", "Auto Pray / Try Luck"),
+        D(133, 8, "world", "rollBones", "Auto Roll Bones"),
+        D(134, 8, "world", "autoTrade", "Auto Trade / Accept Trade"),
+        D(135, 8, "world", "autoStats", "Auto Stats", "toggle", true),
+        D(136, 8, "world", "redeemCodes", "Auto Redeem Codes"),
+        D(137, 8, "world", "openFruitShop", "Auto Open Devil Fruit Shop", "action"),
+        D(138, 8, "world", "openInventory", "Auto Open Inventory / Title Specialist", "action"),
+        -- Group 9: SERVER, SECURITY & PERFORMANCE (139-150)
+        D(139, 9, "system", "serverHop", "Server Hop (Random)", "action", true),
+        D(140, 9, "system", "hopLowPlayer", "Hop Low Player Server", "action"),
+        D(141, 9, "system", "rejoin", "Rejoin Server", "action", true),
+        D(142, 9, "system", "jobJoin", "Job ID Joiner", "action"),
+        D(143, 9, "system", "hopFullMoon", "Auto Hop Full Moon"),
+        D(144, 9, "system", "hopLegendary", "Auto Hop Legendary Sword / Haki"),
+        D(145, 9, "system", "antiAfk", "Anti-AFK", "toggle", true),
+        D(146, 9, "system", "whiteScreen", "White Screen Mode"),
+        D(147, 9, "system", "lowGraphics", "FPS Booster / Low Graphics", "toggle", true),
+        D(148, 9, "system", "removeParticles", "Remove Damage Counter / Particles"),
+        D(149, 9, "system", "webhookOn", "Webhook Notification"),
+        D(150, 9, "system", "autoSaveConfig", "Auto Execute / Save Config"),
+    }
+
+    -- Extra control rows that belong to a numbered feature (not counted in 1..150).
+    S.v11ExtraDefs = {
+        D(0, 1, "farm", "masteryMode", "Mastery Type", "cycle", false, { values = { "Sword", "Gun", "Fruit" } }),
+        D(0, 9, "system", "webhookSet", "Webhook URL", "action"),
+    }
+
+    -- Expose profile persistence for every new v11 field.
+    if type(S.profileFields) == "table" then
+        for _, list in ipairs({ S.v11Defs, S.v11ExtraDefs }) do
+            for _, def in ipairs(list) do
+                if not def.existing and def.kind ~= "action" and S[def.key] ~= nil then
+                    local exists = false
+                    for _, f in ipairs(S.profileFields) do if f == def.key then exists = true; break end end
+                    if not exists then S.profileFields[#S.profileFields + 1] = def.key end
+                end
+            end
+        end
+    end
+end)() end
 
 local function buildGui()
     local okHidden, hidden = pcall(function() return gethui and gethui() end)
@@ -4470,14 +5651,27 @@ local function buildGui()
     }, gui)
     round(panel, 5)
     stroke(panel, C.accent, 0.84, 1)
-    make("UIGradient", {
-        Rotation = 90,
-        Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 22, 27)),
-            ColorSequenceKeypoint.new(0.45, Color3.fromRGB(11, 11, 13)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(7, 7, 8)),
-        }),
-    }, panel)
+    -- v11: keep the gradient on its own background layer. UIGradient tints
+    -- all descendants, which turned the preview image / logo into black boxes.
+    do
+        local panelBg = make("Frame", {
+            Name = "PanelBg",
+            Position = UDim2.fromOffset(0, 0),
+            Size = UDim2.fromScale(1, 1),
+            BackgroundColor3 = Color3.fromRGB(13, 13, 16),
+            BorderSizePixel = 0,
+            ZIndex = 1,
+        }, panel)
+        round(panelBg, 5)
+        make("UIGradient", {
+            Rotation = 90,
+            Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 22, 27)),
+                ColorSequenceKeypoint.new(0.45, Color3.fromRGB(11, 11, 13)),
+                ColorSequenceKeypoint.new(1, Color3.fromRGB(7, 7, 8)),
+            }),
+        }, panelBg)
+    end
 
     -- liquid-glass light sweep
     local shimmer = make("Frame", {
@@ -5023,6 +6217,34 @@ local function buildGui()
         end
     end
 
+    L.addV11Group = function(tabId)
+        local any = false
+        for _, list in ipairs({ S.v11Defs or {}, S.v11ExtraDefs or {} }) do
+            for _, def in ipairs(list) do
+                if def.tab == tabId and not def.existing and not rows[def.key] then
+                    if not any then
+                        sectionTitle("V11  F E A T U R E S")
+                        any = true
+                    end
+                    if def.kind == "toggle" then
+                        toggleRow(def.key, def.label)
+                    elseif def.kind == "cycle" then
+                        cycleAction(def.key, def.label, def.key, def.values or { "A", "B" }, "  >")
+                    else
+                        local defKey = def.key
+                        local r, v, _, b = actionRow(def.key, def.label, "GO  >")
+                        rows[def.key] = { button = r, value = v, bar = b, isAction = true }
+                        r.MouseButton1Click:Connect(function()
+                            if clock() < suppressClickUntil then return end
+                            flash(r)
+                            if S.runV11 then pcall(S.runV11, defKey, L.utilCtx) end
+                        end)
+                    end
+                end
+            end
+        end
+    end
+
     -- FARM
     beginTab("farm")
     sectionTitle("F A R M")
@@ -5053,11 +6275,13 @@ local function buildGui()
     toggleRow("gatherMobs", "Gather Quest Mobs (Farm)")
     cycleAction("gatherRadius", "Gather Radius", "gatherRadius", { 80, 120, 150, 220, 320 }, "")
     cycleAction("gatherSpeed", "Gather Speed", "gatherSpeed", { 60, 100, 140, 200, 300 }, "")
+    cycleAction("gatherHeight", "Gather Safe Height", "gatherHeight", { 12, 18, 24, 32, 40 }, "")
     toggleRow("bossTimer", "Boss Respawn Timer")
     cycleAction("bossRespawnSec", "Boss Respawn Time", "bossRespawnSec", { 60, 90, 120, 180, 300 }, "s")
     overlayAction("statsOpen", "Farm Statistics", "OPEN  >", function()
         showListOverlay("stats")
     end)
+    L.addV11Group("farm")
     endTab()
 
     -- QUEST
@@ -5076,6 +6300,7 @@ local function buildGui()
         S.status = okA and tr("Quest abandoned (%s)", tostring(res)) or tr("Abandon failed")
         refresh()
     end)
+    L.addV11Group("quest")
     endTab()
 
     -- PVP
@@ -5175,6 +6400,7 @@ local function buildGui()
         flash(killOpenRow)
         showListOverlay("kill")
     end)
+    L.addV11Group("pvp")
     endTab()
 
     -- ESP
@@ -5190,6 +6416,7 @@ local function buildGui()
         if S.fruitAlert then fruitAlertPrimed = true end
         showListOverlay("fruitlog")
     end)
+    L.addV11Group("esp")
     endTab()
 
     -- TELEPORT
@@ -5269,6 +6496,7 @@ local function buildGui()
     overlayAction("wpList", "Waypoint List", "OPEN  >", function()
         showListOverlay("waypoints")
     end)
+    L.addV11Group("tp")
     endTab()
 
     -- CHARACTER
@@ -5342,6 +6570,7 @@ local function buildGui()
     toggleRow("autoHaki", "Auto Haki (Buso)")
     toggleRow("autoSpawn", "Auto Set Spawn")
     toggleRow("autoEquipMelee", "Auto Equip Melee")
+    L.addV11Group("char")
     endTab()
 
     -- WORLD
@@ -5370,6 +6599,7 @@ local function buildGui()
     cursor = cursor + 3
     sectionTitle("H U D   &   D I S P L A Y")
     L.addUtilGroup("display")
+    L.addV11Group("world")
     endTab()
 
     -- SYSTEM
@@ -5391,7 +6621,7 @@ local function buildGui()
             game:GetService("TeleportService"):Teleport(game.PlaceId, LocalPlayer)
         end)
     end)
-    local hopRow, hopValue, _, hopBar = actionRow("serverHop", "Server Hop (Low Pop)", "GO  >", function(r, on)
+    local hopRow, hopValue, _, hopBar = actionRow("serverHop", "Server Hop (Random)", "GO  >", function(r, on)
         if not on and rows.serverHop then rows.serverHop.bar.BackgroundTransparency = 1 end
     end)
     rows.serverHop = { button = hopRow, value = hopValue, bar = hopBar, isAction = true }
@@ -5456,6 +6686,7 @@ local function buildGui()
     cursor = cursor + 3
     sectionTitle("C H A R   &   T P")
     L.addUtilGroup("char")
+    L.addV11Group("system")
     endTab()
 
     -- ------------------------------------------------------------------
@@ -5693,9 +6924,9 @@ local function buildGui()
             listSub.Text = tr("Version & information")
             local lines = {
                 "RYAN MODS — Blox Fruits Hub",
-                "Version: v10",
+                "Version: v11",
                 "Repo: github.com/hiliuq/ryan-mods-bloxfruits",
-                "Loader: blox_fruits_ryan.lua?v=10",
+                "Loader: blox_fruits_ryan.lua?v=11",
                 "Stand-still Gather + Ultra Combat",
                 "Google Hub Browser + YouTube Hub",
                 "Client-side only; use at your own risk",
@@ -6507,13 +7738,24 @@ local function buildGui()
     }, footer)
     round(statusBox, 3)
     stroke(statusBox, C.line2, 0.2, 1)
-    make("UIGradient", {
-        Rotation = 90,
-        Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(18, 18, 22)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(9, 9, 11)),
-        }),
-    }, statusBox)
+    do
+        local statusBg = make("Frame", {
+            Name = "StatusBg",
+            Position = UDim2.fromOffset(0, 0),
+            Size = UDim2.fromScale(1, 1),
+            BackgroundColor3 = Color3.fromRGB(13, 13, 16),
+            BorderSizePixel = 0,
+            ZIndex = 5,
+        }, statusBox)
+        round(statusBg, 3)
+        make("UIGradient", {
+            Rotation = 90,
+            Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, Color3.fromRGB(18, 18, 22)),
+                ColorSequenceKeypoint.new(1, Color3.fromRGB(9, 9, 11)),
+            }),
+        }, statusBg)
+    end
     make("Frame", {
         Position = UDim2.fromOffset(0, 5),
         Size = UDim2.fromOffset(2, L.statusH - 10),
@@ -6631,6 +7873,8 @@ local function buildGui()
         if rows.bossRespawnSec then rows.bossRespawnSec.value.Text = tostring(S.bossRespawnSec or 120) .. "s  >" end
         if rows.gatherRadius then rows.gatherRadius.value.Text = tostring(S.gatherRadius or 150) .. "  >" end
         if rows.gatherSpeed then rows.gatherSpeed.value.Text = tostring(S.gatherSpeed or 120) .. "  >" end
+        if rows.gatherHeight then rows.gatherHeight.value.Text = tostring(S.gatherHeight or 24) .. "  >" end
+        if rows.masteryMode then rows.masteryMode.value.Text = tostring(S.masteryMode or "Sword") .. "  >" end
         if rows.hitboxSuperSize then rows.hitboxSuperSize.value.Text = tostring(S.hitboxSuperSize or 90) .. "  >" end
         if rows.cameraFov then rows.cameraFov.value.Text = tostring(S.cameraFov or 70) .. "  >" end
         if rows.aimPredict then rows.aimPredict.value.Text = tostring(S.aimPredict or 0.2) .. "s  >" end
@@ -6722,13 +7966,27 @@ local function buildGui()
     }, gui)
     round(iconBtn, 14)
     local iconStroke = stroke(iconBtn, C.accent, 0.5, 1.5)
-    make("UIGradient", {
-        Rotation = 90,
-        Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(44, 44, 52)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(15, 15, 19)),
-        }),
-    }, iconBtn)
+    -- v11: icon background is a separate layer; no UIGradient on iconBtn so
+    -- preview.png is rendered with its true colors instead of tinted black.
+    do
+        local iconBg = make("Frame", {
+            Name = "IconBg",
+            Position = UDim2.fromOffset(0, 0),
+            Size = UDim2.fromScale(1, 1),
+            BackgroundColor3 = C.surface4,
+            BorderSizePixel = 0,
+            ZIndex = 30,
+        }, iconBtn)
+        round(iconBg, 14)
+        make("UIGradient", {
+            Rotation = 90,
+            Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, Color3.fromRGB(44, 44, 52)),
+                ColorSequenceKeypoint.new(1, Color3.fromRGB(15, 15, 19)),
+            }),
+        }, iconBg)
+    end
+    iconBtn.BackgroundTransparency = 1
     local iconGhost = make("Frame", {
         Name = "IconPreview",
         Position = UDim2.fromOffset(6, 6),
@@ -6802,7 +8060,19 @@ local function buildGui()
             lang = S.lang, profile = S.profile,
             whitelist = S.targetWhitelist or {}, blacklist = S.targetBlacklist or {},
             webHistory = S.webHistory or {},
+            autoSaveConfig = S.autoSaveConfig == true,
+            config = {},
         }
+        for _, field in ipairs(S.profileFields or {}) do
+            local v = S[field]
+            if type(v) == "table" then
+                local copy = {}
+                for k, val in pairs(v) do copy[k] = val end
+                data.config[field] = copy
+            elseif type(v) == "string" or type(v) == "number" or type(v) == "boolean" then
+                data.config[field] = v
+            end
+        end
         pcall(saveJsonFile, RUNTIME_PATH, data)
     end
 
@@ -7304,6 +8574,20 @@ if type(savedRuntime) == "table" then
     if type(rt.blacklist) == "table" then S.targetBlacklist = rt.blacklist end
     if type(rt.profile) == "string" then S.profile = rt.profile end
     if type(rt.webHistory) == "table" then S.webHistory = rt.webHistory end
+    if rt.autoSaveConfig == true and type(rt.config) == "table" then
+        for _, field in ipairs(S.profileFields or {}) do
+            local v = rt.config[field]
+            if v ~= nil then
+                if type(v) == "table" then
+                    local copy = {}
+                    for k, val in pairs(v) do copy[k] = val end
+                    S[field] = copy
+                else
+                    S[field] = v
+                end
+            end
+        end
+    end
 end
 S.stats = S.stats or { kills = 0, quests = 0, startedAt = 0, lastKillAt = 0 }
 S.stats.kills = tonumber(S.stats.kills) or 0
