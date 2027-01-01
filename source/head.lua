@@ -1,11 +1,11 @@
 --[[
   Ryan Blox Fruits Hub
   Keyless, self-contained Blox Fruits automation menu.
-  - Auto Farm Level  : teleport + quest accept + remote M1 (or click fallback)
+  - Auto Farm Level  : gather mobs to one point + remote M1 / click fallback
   - Auto Stats / Haki / Set Spawn / Chests / Fruit grab / Anti AFK
   Runs in any Luau executor with standard Roblox APIs (Instance, task, getgenv optional).
 
-  Unload: button in the window header, or getgenv().RyanBF.stop()
+  Stop: getgenv().RyanBF.stop()
 ]]
 
 local env = (type(getgenv) == "function" and getgenv()) or _G
@@ -129,7 +129,6 @@ local S = {
     bossRespawnSec = 120,
     stats = { kills = 0, quests = 0, startedAt = 0, lastKillAt = 0 },
     profile = "DEFAULT",
-    quickBar = true,
     panic = false,
     lowFx = false,
     aimPredictOn = false,
@@ -154,7 +153,7 @@ local S = {
     wpSort = "name",
     bossRespawn = {},
     espEntries = {},
-    -- v9: ultra combat, mob gathering, web hubs, 50 utilities
+    -- v10: ultra combat, stand-still gather, browser hubs, 31 utilities
     ultraKillAura = false,
     ultraFastAttack = false,
     hitboxSuper = false,
@@ -163,10 +162,15 @@ local S = {
     gatherRadius = 150,
     gatherSpeed = 120,
     gatherCount = 0,
+    gatherAnchor = nil,
+    gatherPoint = nil,
+    gatherAnchorMob = nil,
+    gatherFocus = nil,
     autoCombat = true,
     currentFarmKey = nil,
     currentFarmMob = nil,
     webHistory = {},
+    webNav = {},
     webHubMode = "youtube",
     hudInfo = false,
     hideAccessories = false,
@@ -175,12 +179,6 @@ local S = {
     autoClicker = false,
     minimalUi = false,
     cameraFov = 70,
-    stopwatchAt = nil,
-    stopwatchRunning = false,
-    stopwatchElapsed = 0,
-    timerEnd = nil,
-    timerTotal = 0,
-    timerAlerted = true,
     lastResult = "",
     lastCopied = "",
     lastOpenedUrl = "",

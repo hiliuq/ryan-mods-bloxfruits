@@ -42,7 +42,7 @@ local I18N_VI = {
     ["Time Rewind (Back 5s)"]="Tua thời gian (Lùi 5s)", ["Stealth / Anti-Scan"]="Tàng hình / Chống quét", ["Anti AFK"]="Chống AFK", ["Anti Kick"]="Chống kick",
     ["Auto Rejoin on Death"]="Tự vào lại khi chết", ["Rejoin Server"]="Vào lại server", ["Server Hop (Low Pop)"]="Đổi server (Ít người)",
     ["Language"]="Ngôn ngữ", ["Config Profile"]="Hồ sơ cấu hình", ["Save Profile"]="Lưu hồ sơ", ["Load Profile"]="Tải hồ sơ",
-    ["Quick Bar"]="Thanh nút nổi", ["Low FX (Auto FPS)"]="Hiệu ứng thấp (Tự FPS)", ["Feature Search"]="Tìm chức năng",
+    ["Low FX (Auto FPS)"]="Hiệu ứng thấp (Tự FPS)", ["Feature Search"]="Tìm chức năng",
     ["Capability Diagnostics"]="Chẩn đoán Executor", ["Panic Hide"]="Ẩn khẩn cấp", ["Hotkeys Info"]="Thông tin phím tắt",
     ["TARGET LIST"]="DANH SÁCH MỤC TIÊU", ["Tap a target to select"]="Chạm mục tiêu để chọn", ["Tap a target to teleport"]="Chạm mục tiêu để dịch chuyển",
     ["KILL PLAYER LIST"]="DANH SÁCH KILL PLAYER", ["Tap a player to teleport + attack continuously"]="Chạm người chơi để bám và đánh liên tục",
@@ -50,7 +50,7 @@ local I18N_VI = {
     ["WAYPOINT LIST"]="DANH SÁCH WAYPOINT", ["Tap to teleport / toggle delete"]="Chạm để dịch chuyển / bật xóa",
     ["DELETE: OFF"]="XÓA: TẮT", ["DELETE: ON"]="XÓA: BẬT", ["SORT: NAME"]="XẾP: TÊN", ["SORT: DIST"]="XẾP: KHOẢNG CÁCH",
     ["FARM STATS"]="THỐNG KÊ FARM", ["FRUIT ALERT LOG"]="LỊCH SỬ BÁO TRÁI", ["DIAGNOSTICS"]="CHẨN ĐOÁN", ["SEARCH FEATURES"]="TÌM CHỨC NĂNG",
-    ["Type a feature name..."]="Nhập tên chức năng...", ["UNLOAD   //   >_"]="GỠ SCRIPT   //   >_", ["R Y A N  M O D S"]="R Y A N  M O D S",
+    ["Type a feature name..."]="Nhập tên chức năng...", ["R Y A N  M O D S"]="R Y A N  M O D S",
     ["// BLOX FRUITS HUB"]="// BLOX FRUITS HUB", ["R Y A N"]="R Y A N",
     ["Starting..."]="Đang khởi động...", ["Ready — turn on Auto Farm Level"]="Sẵn sàng — bật Tự động cày cấp",
     ["Waiting for character..."]="Đang chờ nhân vật...", ["Reading level..."]="Đang đọc cấp độ...",
@@ -101,12 +101,7 @@ local I18N_VI = {
     ["Gather Speed"]="Tốc độ gom quái",
     ["Auto Enable Combat (Farm/PVP)"]="Tự bật chiến đấu (Farm/PVP)",
     -- v9 web hub
-    ["YouTube Hub"]="YouTube Hub", ["Google Hub"]="Google Hub",
-    ["TikTok Search"]="Tìm trên TikTok", ["TikTok Trending"]="TikTok xu hướng",
-    ["Google Search"]="Tìm Google", ["Google Images"]="Tìm ảnh Google",
-    ["Google Translate"]="Dịch Google", ["Google Maps"]="Bản đồ Google",
-    ["Reddit Search"]="Tìm Reddit", ["Blox Fruits Wiki"]="Wiki Blox Fruits",
-    ["Blox Fruits Trello"]="Trello Blox Fruits", ["Open Custom URL"]="Mở URL tùy chỉnh",
+    ["YouTube Hub"]="YouTube Hub", ["Google Hub"]="Google Hub", ["Google Hub (Browser)"]="Google Hub (Trình duyệt)",
     -- v9 share / copy
     ["Copy Loader"]="Sao chép Loader", ["Copy Script Info"]="Sao chép thông tin script",
     ["Copy Server Job ID"]="Sao chép Job ID server", ["Copy Player List"]="Sao chép danh sách người chơi",
@@ -117,14 +112,11 @@ local I18N_VI = {
     ["Reset Camera"]="Đặt lại Camera", ["Hide Accessories"]="Ẩn phụ kiện",
     ["Mute Game Sounds"]="Tắt âm thanh game", ["Minimal UI"]="Giao diện tối giản",
     -- v9 tools
-    ["Start / Restart Stopwatch"]="Bắt đầu / Đặt lại đồng hồ bấm giây",
-    ["Stopwatch Time"]="Xem đồng hồ bấm giây", ["Countdown Timer"]="Hẹn giờ đếm ngược",
-    ["Calculator"]="Máy tính", ["Random Picker"]="Chọn ngẫu nhiên",
+    ["Random Picker"]="Chọn ngẫu nhiên",
     ["About Script"]="Giới thiệu script", ["Server Info"]="Thông tin server",
     ["Password Generator"]="Tạo mật khẩu", ["Text Counter"]="Đếm ký tự văn bản",
-    ["Base64 Encode"]="Mã hóa Base64", ["Base64 Decode"]="Giải mã Base64",
-    ["URL Encode"]="Mã hóa URL", ["UPPERCASE Text"]="Chữ IN HOA",
-    ["lowercase Text"]="chữ thường", ["Save Notepad"]="Lưu ghi chú", ["Load Notepad"]="Tải ghi chú",
+    ["UPPERCASE Text"]="Chữ IN HOA",
+    ["lowercase Text"]="chữ thường",
     -- v9 char / teleport
     ["Freeze Character (Anchor)"]="Đóng băng nhân vật (Neo)", ["Auto Clicker"]="Tự click",
     ["Respawn Character"]="Hồi sinh nhân vật", ["Teleport to Spawn"]="Tới điểm hồi sinh",
@@ -137,21 +129,18 @@ local I18N_VI = {
     ["T O O L S   &   I N F O"]="C Ô N G   C Ụ   &   T H Ô N G   T I N",
     ["C H A R   &   T P"]="N H Â N   V Ậ T   &   T P",
     ["YOUTUBE HUB"]="YOUTUBE HUB", ["GOOGLE HUB"]="GOOGLE HUB",
-    ["Search YouTube..."]="Tìm trên YouTube...", ["Search Google..."]="Tìm trên Google...",
-    ["SEARCH"]="TÌM", ["SWITCH"]="ĐỔI", ["ABOUT SCRIPT"]="GIỚI THIỆU SCRIPT",
-    ["SERVER INFO"]="THÔNG TIN SERVER", ["STOPWATCH"]="ĐỒNG HỒ BẤM GIÂY",
-    ["RESET STOPWATCH"]="ĐẶT LẠI ĐỒNG HỒ",
-    ["Tap a link to open"]="Chạm liên kết để mở", ["Quick links & recent searches"]="Liên kết nhanh & tìm gần đây",
+    ["SEARCH"]="TÌM", ["SWITCH"]="ĐỔI", ["GO"]="MỞ", ["BACK"]="LÙI", ["FWD"]="TIẾN", ["HOME"]="TRANG CHỦ", ["REFRESH"]="TẢI LẠI",
+    ["Search Google or type URL..."]="Tìm Google hoặc nhập URL...", ["Search YouTube or paste link..."]="Tìm YouTube hoặc dán liên kết...",
+    ["History cleared"]="Đã xóa lịch sử",
+    ["ABOUT SCRIPT"]="GIỚI THIỆU SCRIPT",
+    ["SERVER INFO"]="THÔNG TIN SERVER",
     ["Opened in browser: %s"]="Đã mở trình duyệt: %s",
     ["Link copied (browser unavailable): %s"]="Đã sao chép link (không mở được trình duyệt): %s",
     ["Open link failed: %s"]="Mở link thất bại: %s", ["Copied: %s"]="Đã sao chép: %s",
     ["Clipboard unavailable; result: %s"]="Không có clipboard; kết quả: %s",
-    ["Auto combat enabled"]="Đã tự bật chiến đấu", ["Timer finished!"]="Hết giờ!",
-    ["Timer set: %ds"]="Đã hẹn giờ: %ds", ["Stopwatch started"]="Đã bắt đầu đồng hồ",
+    ["Auto combat enabled"]="Đã tự bật chiến đấu",
     ["Camera FOV: %s"]="FOV Camera: %s", ["Camera reset"]="Đã đặt lại camera",
     ["Result: %s"]="Kết quả: %s", ["Invalid expression"]="Biểu thức không hợp lệ",
-    ["Notepad saved"]="Đã lưu ghi chú", ["Notepad saved in memory only"]="Chỉ lưu ghi chú trong phiên",
-    ["Notepad loaded"]="Đã tải ghi chú", ["Notepad empty"]="Ghi chú trống",
     ["Respawn requested"]="Đã yêu cầu hồi sinh", ["Search query empty"]="Chưa nhập nội dung tìm kiếm",
     ["Gather: %d mobs"]="Gom: %d quái", ["No quest giver"]="Không có NPC nhiệm vụ",
     ["No farm spot"]="Không có chỗ farm", ["No boss found"]="Không tìm thấy Boss",
@@ -955,7 +944,10 @@ local function spawnCentroid(mob)
 end
 
 -- ---------------------------------------------------------------------------
--- v9: Gather quest mobs into one spot near the player (client-side move)
+-- v10: Gather mobs to ONE point in front of a fixed standing spot.
+-- The character is parked at the anchor (never teleports to each mob), every
+-- matching mob is pulled to the same gather point, and the attack logic keeps
+-- swinging with remote M1 + real click fallback so damage is actually dealt.
 -- ---------------------------------------------------------------------------
 do
     local gathered = {}
@@ -969,16 +961,32 @@ do
         end
         table.clear(gathered)
         S.gatherCount = 0
+        S.gatherAnchor = nil
+        S.gatherPoint = nil
+        S.gatherAnchorMob = nil
     end
     S.cleanupGather = restoreGathered
+    local function establishAnchor(root, myPos)
+        local look = Vector3.new(0, 0, -1)
+        local okCF, cf = pcall(function() return root.CFrame end)
+        if okCF and cf then
+            local okL, lv = pcall(function() return cf.LookVector end)
+            if okL and lv then
+                local flat = Vector3.new(lv.X, 0, lv.Z)
+                if flat.Magnitude > 0.01 then look = flat.Unit end
+            end
+        end
+        S.gatherAnchor = myPos
+        S.gatherPoint = myPos + look * 4
+    end
     S.gatherTick = function()
         if not S.gatherMobs or not S.running then
-            if next(gathered) ~= nil then restoreGathered() end
+            if next(gathered) ~= nil or S.gatherAnchor ~= nil then restoreGathered() end
             return
         end
         local combatOn = S.autoFarm or S.killAura or S.ultraKillAura or S.killTargetName or S.autoBoss or S.autoScanKill
         if not combatOn then
-            if next(gathered) ~= nil then restoreGathered() end
+            if next(gathered) ~= nil or S.gatherAnchor ~= nil then restoreGathered() end
             return
         end
         local root = getRoot()
@@ -991,46 +999,74 @@ do
         if not folder then return end
         local radius = tonumber(S.gatherRadius) or 150
         local speed = tonumber(S.gatherSpeed) or 120
-        local center = root.Position
-        if not validPos(center) then return end
         local mob = (S.autoFarm and S.currentFarmMob) or nil
-        local count = 0
-        local seen = {}
+        local myPos = root.Position
+        if not validPos(myPos) then return end
+        -- New mob / user teleported while not fighting: drop the old anchor
+        if S.gatherAnchor ~= nil and S.gatherAnchorMob ~= mob and not S.fighting then
+            restoreGathered()
+        end
+        if S.gatherAnchor ~= nil and not S.fighting and (myPos - S.gatherAnchor).Magnitude > 14 then
+            restoreGathered()
+        end
+        local center = S.gatherAnchor or myPos
+        local list = {}
         for _, enemy in ipairs(folder:GetChildren()) do
             if enemy:IsA("Model") and enemyAlive(enemy) and (not mob or enemyNameMatches(enemy.Name, mob)) then
                 local hrp = enemy:FindFirstChild("HumanoidRootPart")
                 if hrp then
                     local okP, pos = pcall(function() return hrp.Position end)
                     if okP and validPos(pos) and (pos - center).Magnitude <= radius then
-                        seen[enemy] = true
-                        if not gathered[enemy] then
-                            local okCF, cf = pcall(function() return hrp.CFrame end)
-                            gathered[enemy] = { cframe = okCF and cf or nil }
-                        end
-                        count = count + 1
-                        local angle = (count * 137.5) % 360
-                        local ring = 4 + math.floor((count - 1) / 8) * 2.5
-                        local rad = math.rad(angle)
-                        local targetPos = center + Vector3.new(math.cos(rad) * ring, 1.5, math.sin(rad) * ring)
-                        local delta = targetPos - pos
-                        local d = delta.Magnitude
-                        if d > 0.35 then
-                            local step = math.min(d, math.max(6, speed * dt * 2.5))
-                            local newPos = pos + delta.Unit * step
-                            pcall(function() hrp.CFrame = CFrame.new(newPos) end)
-                            pcall(function()
-                                if hrp.AssemblyLinearVelocity ~= nil then hrp.AssemblyLinearVelocity = Vector3.new(0, 0, 0) end
-                                if hrp.Velocity ~= nil then hrp.Velocity = Vector3.new(0, 0, 0) end
-                            end)
-                        end
+                        list[#list + 1] = { model = enemy, hrp = hrp, pos = pos }
                     end
                 end
             end
         end
+        if #list == 0 then
+            if not S.fighting then
+                if S.gatherAnchor ~= nil or next(gathered) ~= nil then restoreGathered() end
+            else
+                S.gatherCount = 0
+            end
+            return
+        end
+        if S.gatherAnchor == nil then
+            establishAnchor(root, myPos)
+            S.gatherAnchorMob = mob
+        end
+        local anchor = S.gatherAnchor
+        local point = S.gatherPoint or (anchor + Vector3.new(0, 0, -4))
+        -- Hold the character at the fixed anchor (and clear velocity)
+        placeRoot(root, anchor)
+        local seen = {}
+        local count = 0
+        for _, row in ipairs(list) do
+            local enemy, hrp, pos = row.model, row.hrp, row.pos
+            seen[enemy] = true
+            if not gathered[enemy] then
+                local okCF, cf = pcall(function() return hrp.CFrame end)
+                gathered[enemy] = { cframe = okCF and cf or nil }
+            end
+            count = count + 1
+            -- Every mob converges to the SAME point (no rings/spread)
+            local delta = point - pos
+            local d = delta.Magnitude
+            if d > 0.05 then
+                local step = math.min(d, math.max(8, speed * dt * 2.5))
+                local newPos = pos + delta.Unit * step
+                pcall(function() hrp.CFrame = CFrame.new(newPos) end)
+            end
+            pcall(function()
+                if hrp.AssemblyLinearVelocity ~= nil then hrp.AssemblyLinearVelocity = Vector3.new(0, 0, 0) end
+                if hrp.Velocity ~= nil then hrp.Velocity = Vector3.new(0, 0, 0) end
+            end)
+        end
         for model in pairs(gathered) do
-            if not model.Parent then gathered[model] = nil end
+            if not model.Parent or not enemyAlive(model) then gathered[model] = nil end
         end
         S.gatherCount = count
+        -- Re-park after mob movement so attacks cannot drag the player around
+        placeRoot(root, anchor)
     end
 end
 
@@ -1189,43 +1225,79 @@ local function fightEnemy(enemy, keepFn)
     local keep = keepFn or function() return S.autoFarm and S.running end
     local started = clock()
     local useRemote = S.remoteM1 and ensureNet()
-    local head = (not useRemote) and makeHeadExpander(enemy) or nil
+    local head = nil
     local lastHp, lastHpAt = nil, clock()
-    local lastClick, lastEquip = 0, -10
+    local lastClick, lastEquip = -10, -10
     local reached = false
     S.fighting = true
     local ultra = S.ultraKillAura or S.ultraFastAttack
     while S.running and keep() and enemyAlive(enemy) and enemy.Parent do
-        if clock() - started > 45 then break end
-        if type(S.gatherTick) == "function" then pcall(S.gatherTick) end
+        if clock() - started > 60 then break end
         local root = getRoot()
         if not root then break end
         local ehrp = enemy:FindFirstChild("HumanoidRootPart")
         if not ehrp then break end
         local epos = ehrp.Position
         if not validPos(epos) then break end
+        -- v10 gather: choose the stand point once (near the target only if it
+        -- is out of gather range), then stay parked while mobs come to us.
+        local gathering = false
+        if S.gatherMobs then
+            if S.gatherAnchor == nil then
+                local gpos = root.Position
+                local gr = tonumber(S.gatherRadius) or 150
+                if validPos(gpos) and (epos - gpos).Magnitude > math.max(40, gr - 15) then
+                    local dir = Vector3.new(epos.X - gpos.X, 0, epos.Z - gpos.Z)
+                    if dir.Magnitude > 0.1 then dir = dir.Unit else dir = Vector3.new(0, 0, -1) end
+                    placeRoot(root, epos - dir * 6)
+                end
+            end
+            if type(S.gatherTick) == "function" then pcall(S.gatherTick) end
+            gathering = S.gatherAnchor ~= nil
+            if gathering then placeRoot(root, S.gatherAnchor) end
+        end
+        local now = clock()
         local dest = epos + (useRemote and not ultra and Vector3.new(0, 23, 0) or Vector3.new(0, 3, 0))
-        if not reached then
+        if gathering then
+            -- parked at anchor; gatherTick moves the mobs and holds root
+        elseif not reached then
             tweenTo(dest, S.speed, function() return keep() and enemyAlive(enemy) end)
             reached = true
         else
             placeRoot(root, dest)
         end
         if not useRemote then
-            local now = clock()
             local clickGap = S.ultraFastAttack and 0.012 or (S.fastAttack and 0.02 or 0.06)
             if now - lastClick >= clickGap then
                 lastClick = now
                 if S.ultraFastAttack or S.fastAttack or S.superAttack or S.noCooldown then boostCombatFramework() end
-                if head then head.apply() end
+                if now - lastEquip > (S.ultraFastAttack and 0.25 or 0.5) then
+                    lastEquip = now
+                    ensureWeapon()
+                end
+                if not head then head = makeHeadExpander(enemy) end
+                head.apply()
+                local char = getChar()
+                local held = char and char:FindFirstChildOfClass("Tool")
+                if held then pcall(function() held:Activate() end) end
                 clickAttack()
             end
         else
-            local now = clock()
             local equipGap = S.ultraFastAttack and 0.25 or (S.fastAttack and 0.5 or 1.5)
             if now - lastEquip > equipGap then lastEquip = now; ensureWeapon() end
             if S.ultraFastAttack or S.fastAttack or S.superAttack or S.noCooldown then boostCombatFramework() end
             remoteSwing(enemy)
+            -- Real foreground M1 swings run alongside remote M1 in gather mode
+            -- so the character visibly attacks and stacked mobs take real damage.
+            if gathering and now - lastClick >= (S.ultraFastAttack and 0.04 or 0.09) then
+                lastClick = now
+                if not head then head = makeHeadExpander(enemy) end
+                head.apply()
+                local char = getChar()
+                local held = char and char:FindFirstChildOfClass("Tool")
+                if held then pcall(function() held:Activate() end) end
+                clickAttack()
+            end
             local hum = enemy:FindFirstChildOfClass("Humanoid")
             local hp = hum and hum.Health or 0
             if lastHp == nil or hp < lastHp - 0.01 then
@@ -1234,22 +1306,22 @@ local function fightEnemy(enemy, keepFn)
                 lastHp = hp
                 lastHpAt = now
             end
-            -- Remote M1 may be patched/blocked: lower onto the enemy and mix in
-            -- real click attacks; if it still does no damage, switch fully to
-            -- click mode with a head expander so farm never stalls.
-            if now - lastHpAt > 1.1 and now - lastClick > 0.18 then
+            local fallbackDelay = gathering and 0.75 or 1.1
+            if now - lastHpAt > fallbackDelay and now - lastClick > (gathering and 0.1 or 0.18) then
                 lastClick = now
                 ensureWeapon()
                 local char = getChar()
                 local held = char and char:FindFirstChildOfClass("Tool")
                 if held then pcall(function() held:Activate() end) end
-                placeRoot(root, epos + Vector3.new(0, 3, 0))
+                if not head then head = makeHeadExpander(enemy) end
+                head.apply()
+                if not gathering then placeRoot(root, epos + Vector3.new(0, 3, 0)) end
                 clickAttack()
             end
             if now - lastHpAt > 2.2 and now - started > 2.2 then
                 useRemote = false
                 if not head then head = makeHeadExpander(enemy) end
-                placeRoot(root, epos + Vector3.new(0, 3, 0))
+                if not gathering then placeRoot(root, epos + Vector3.new(0, 3, 0)) end
                 lastHpAt = now
                 lastEquip = now
                 warnThrottled("m1fallback", "Remote M1 not damaging; switched to click attack", 10)
@@ -1261,6 +1333,7 @@ local function fightEnemy(enemy, keepFn)
                 warnThrottled("m1profile", "Remote M1 profile -> " .. M1.profiles[M1.profile].name, 5)
             end
         end
+        if gathering and S.gatherAnchor ~= nil then placeRoot(root, S.gatherAnchor) end
         task.wait(1 / 60)
     end
     S.fighting = false
@@ -3518,7 +3591,7 @@ S.startClickTp = function()
 end
 
 -- ---------------------------------------------------------------------------
--- v9: 50 utilities + YouTube/Google hub helpers
+-- v10: 31 utilities + browser hubs helpers
 -- (wrapped in a closure to keep the main chunk below the Lua local limit)
 -- ---------------------------------------------------------------------------
 do (function()
@@ -3559,120 +3632,6 @@ do (function()
         return (string.gsub(tostring(str or ""), "([^%w%-%_%.%~])", function(c)
             return string.format("%%%02X", string.byte(c))
         end))
-    end
-
-    local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-    local function b64encode(data)
-        data = tostring(data or "")
-        local out = {}
-        local i = 1
-        while i <= #data do
-            local a = string.byte(data, i) or 0
-            local b = string.byte(data, i + 1)
-            local c = string.byte(data, i + 2)
-            local n = a * 65536 + (b or 0) * 256 + (c or 0)
-            local c1 = math.floor(n / 262144) % 64
-            local c2 = math.floor(n / 4096) % 64
-            local c3 = math.floor(n / 64) % 64
-            local c4 = n % 64
-            local chunk = B64:sub(c1 + 1, c1 + 1) .. B64:sub(c2 + 1, c2 + 1)
-            chunk = chunk .. (b and B64:sub(c3 + 1, c3 + 1) or "=")
-            chunk = chunk .. (c and B64:sub(c4 + 1, c4 + 1) or "=")
-            out[#out + 1] = chunk
-            i = i + 3
-        end
-        return table.concat(out)
-    end
-
-    local function b64decode(data)
-        data = string.gsub(tostring(data or ""), "[^%w%+/%=]", "")
-        local function val(ch)
-            if not ch or ch == "=" then return nil end
-            local p = B64:find(ch, 1, true)
-            return p and (p - 1) or nil
-        end
-        local out = {}
-        local i = 1
-        while i <= #data do
-            local v1 = val(data:sub(i, i)) or 0
-            local v2 = val(data:sub(i + 1, i + 1)) or 0
-            local v3 = val(data:sub(i + 2, i + 2))
-            local v4 = val(data:sub(i + 3, i + 3))
-            local n = v1 * 262144 + v2 * 4096 + (v3 or 0) * 64 + (v4 or 0)
-            out[#out + 1] = string.char(math.floor(n / 65536) % 256)
-            if v3 then out[#out + 1] = string.char(math.floor(n / 256) % 256) end
-            if v4 then out[#out + 1] = string.char(n % 256) end
-            i = i + 4
-        end
-        return table.concat(out)
-    end
-
-    local function evalMath(expr)
-        local s = string.gsub(tostring(expr or ""), "%s+", "")
-        if s == "" or #s > 160 then return nil end
-        local pos = 1
-        local parseExpression
-        local function peek() return s:sub(pos, pos) end
-        local function parseNumber()
-            local rest = s:sub(pos)
-            local num = rest:match("^%d+%.?%d*") or rest:match("^%.%d+")
-            if not num or #num == 0 then error("number expected") end
-            pos = pos + #num
-            return tonumber(num)
-        end
-        local function parseFactor()
-            local ch = peek()
-            if ch == "+" then pos = pos + 1; return parseFactor() end
-            if ch == "-" then pos = pos + 1; return -parseFactor() end
-            if ch == "(" then
-                pos = pos + 1
-                local v = parseExpression()
-                if peek() ~= ")" then error("missing )") end
-                pos = pos + 1
-                return v
-            end
-            return parseNumber()
-        end
-        local function parsePower()
-            local base = parseFactor()
-            if peek() == "^" then pos = pos + 1; return base ^ parsePower() end
-            return base
-        end
-        local function parseTerm()
-            local v = parsePower()
-            while true do
-                local ch = peek()
-                if ch == "*" then pos = pos + 1; v = v * parsePower()
-                elseif ch == "/" then pos = pos + 1; local d = parsePower(); if d == 0 then error("div0") end; v = v / d
-                elseif ch == "%" then pos = pos + 1; local d = parsePower(); if d == 0 then error("div0") end; v = v % d
-                else break end
-            end
-            return v
-        end
-        parseExpression = function()
-            local v = parseTerm()
-            while true do
-                local ch = peek()
-                if ch == "+" then pos = pos + 1; v = v + parseTerm()
-                elseif ch == "-" then pos = pos + 1; v = v - parseTerm()
-                else break end
-            end
-            return v
-        end
-        local ok, res = pcall(function()
-            local v = parseExpression()
-            if pos <= #s then error("bad char") end
-            return v
-        end)
-        if ok and type(res) == "number" then return res end
-        return nil
-    end
-
-    local function fmtTime(sec)
-        sec = math.max(0, tonumber(sec) or 0)
-        local m = math.floor(sec / 60)
-        local s = sec - m * 60
-        return string.format("%02d:%04.1f", m, s)
     end
 
     local function addWebHistory(mode, query)
@@ -3717,12 +3676,11 @@ do (function()
         return bestPos
     end
 
-    local NOTE_PATH = "ryan_mods_v9_note.txt"
-    local LOADER_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=9"
+    local LOADER_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=10"
     local ABOUT_TEXT = table.concat({
-        "RYAN MODS — Blox Fruits Hub v9",
+        "RYAN MODS — Blox Fruits Hub v10",
         "Loader: loadstring(game:HttpGet(\"" .. LOADER_URL .. "\"))()",
-        "50 utilities: YouTube Hub, Google Hub, TikTok search, tools, HUD, copy/share, teleports...",
+        "Google Hub (browser UI) + YouTube Hub (youtube.com), HUD, copy/share, teleports...",
         "Repo: https://github.com/hiliuq/ryan-mods-bloxfruits",
     }, "\n")
 
@@ -3756,44 +3714,10 @@ do (function()
 
     S.runUtil = function(key, ctx)
         local root = getRoot()
-        local function promptSearch(title, urlPrefix)
-            ask(ctx, title, "", function(text)
-                local q = tostring(text or ""):match("^%s*(.-)%s*$")
-                if q == "" then S.status = tr("Search query empty"); return end
-                openUrl(urlPrefix .. urlEncode(q))
-                done(ctx)
-            end)
-        end
         if key == "youtubeHub" then
             if ctx and ctx.openHub then ctx.openHub("youtube") end
         elseif key == "googleHub" then
             if ctx and ctx.openHub then ctx.openHub("google") end
-        elseif key == "tiktokSearch" then
-            promptSearch("TikTok Search", "https://www.tiktok.com/search?q=")
-        elseif key == "tiktokTrending" then
-            openUrl("https://www.tiktok.com/discover")
-        elseif key == "googleSearch" then
-            promptSearch("Google Search", "https://www.google.com/search?q=")
-        elseif key == "googleImages" then
-            promptSearch("Google Images", "https://www.google.com/search?tbm=isch&q=")
-        elseif key == "googleTranslate" then
-            promptSearch("Google Translate", "https://translate.google.com/?sl=auto&tl=vi&op=translate&text=")
-        elseif key == "googleMaps" then
-            promptSearch("Google Maps", "https://www.google.com/maps/search/")
-        elseif key == "redditSearch" then
-            promptSearch("Reddit Search", "https://www.reddit.com/search/?q=")
-        elseif key == "bloxWiki" then
-            openUrl("https://bloxfruits.fandom.com/wiki/Blox_Fruits_Wiki")
-        elseif key == "bloxTrello" then
-            openUrl("https://www.google.com/search?q=" .. urlEncode("Blox Fruits Trello"))
-        elseif key == "openCustomUrl" then
-            ask(ctx, "Open Custom URL", "https://", function(text)
-                local url = tostring(text or ""):match("^%s*(.-)%s*$")
-                if url == "" then return end
-                if not string.find(url, "://", 1, true) then url = "https://" .. url end
-                openUrl(url)
-                done(ctx)
-            end)
         elseif key == "copyLoader" then
             local text = "loadstring(game:HttpGet(\"" .. LOADER_URL .. "\"))()"
             copyResult(text, text)
@@ -3849,46 +3773,6 @@ do (function()
             end)
             S.status = tr("Camera reset")
             done(ctx)
-        elseif key == "stopwatchStart" then
-            S.stopwatchAt = clock()
-            S.stopwatchRunning = true
-            S.stopwatchElapsed = 0
-            S.status = tr("Stopwatch started")
-            done(ctx)
-        elseif key == "stopwatchView" then
-            if S.stopwatchRunning and S.stopwatchAt then
-                S.stopwatchElapsed = math.max(0, clock() - S.stopwatchAt)
-            end
-            if ctx and type(ctx.list) == "function" then ctx.list("stopwatch") end
-        elseif key == "timerSet" then
-            ask(ctx, "Countdown Timer", "60", function(text)
-                local raw = tostring(text or ""):match("^%s*(.-)%s*$")
-                local sec = tonumber(raw)
-                if not sec then
-                    local mm, ss = raw:match("^(%d+):(%d+)$")
-                    if mm and ss then sec = tonumber(mm) * 60 + tonumber(ss) end
-                end
-                sec = tonumber(sec) or 0
-                if sec <= 0 then S.status = tr("Invalid expression"); done(ctx); return end
-                S.timerTotal = sec
-                S.timerEnd = clock() + sec
-                S.timerAlerted = false
-                S.status = tr("Timer set: %ds", math.floor(sec))
-                done(ctx)
-            end)
-        elseif key == "calculator" then
-            ask(ctx, "Calculator", "2+2*2", function(text)
-                local res = evalMath(text)
-                if res == nil then
-                    S.status = tr("Invalid expression")
-                else
-                    local out = string.format("%.10g", res)
-                    S.lastResult = out
-                    copyText(out)
-                    S.status = tr("Result: %s", out)
-                end
-                done(ctx)
-            end)
         elseif key == "randomPick" then
             ask(ctx, "Random Picker", "A, B, C", function(text)
                 local items = {}
@@ -3933,30 +3817,6 @@ do (function()
                 S.status = summary
                 done(ctx)
             end)
-        elseif key == "base64Encode" then
-            ask(ctx, "Base64 Encode", "", function(text)
-                local out = b64encode(text)
-                S.lastResult = out
-                copyText(out)
-                S.status = tr("Result: %s", out:sub(1, 100))
-                done(ctx)
-            end)
-        elseif key == "base64Decode" then
-            ask(ctx, "Base64 Decode", "", function(text)
-                local out = b64decode(text)
-                S.lastResult = out
-                copyText(out)
-                S.status = tr("Result: %s", out:sub(1, 100))
-                done(ctx)
-            end)
-        elseif key == "urlEncode" then
-            ask(ctx, "URL Encode", "", function(text)
-                local out = urlEncode(text)
-                S.lastResult = out
-                copyText(out)
-                S.status = tr("Result: %s", out:sub(1, 100))
-                done(ctx)
-            end)
         elseif key == "caseUpper" then
             ask(ctx, "UPPERCASE Text", "", function(text)
                 local out = string.upper(tostring(text or ""))
@@ -3973,31 +3833,6 @@ do (function()
                 S.status = tr("Result: %s", out:sub(1, 100))
                 done(ctx)
             end)
-        elseif key == "noteSave" then
-            ask(ctx, "Save Notepad", tostring(S.notes or ""), function(text)
-                local data = tostring(text or "")
-                S.notes = data
-                local okSave = false
-                if type(writefile) == "function" then
-                    okSave = pcall(writefile, NOTE_PATH, data)
-                end
-                S.status = okSave and tr("Notepad saved") or tr("Notepad saved in memory only")
-                done(ctx)
-            end)
-        elseif key == "noteLoad" then
-            local data = nil
-            if type(readfile) == "function" then
-                local okR, raw = pcall(readfile, NOTE_PATH)
-                if okR then data = raw end
-            end
-            if data and #tostring(data) > 0 then
-                S.notes = tostring(data)
-                copyText(S.notes)
-                S.status = tr("Notepad loaded")
-            else
-                S.status = tr("Notepad empty")
-            end
-            done(ctx)
         elseif key == "respawnChar" then
             local char = getChar()
             local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -4066,19 +3901,9 @@ do (function()
     end
 
     S.utilDefs = {
-        -- WEB & SEARCH (12)
+        -- WEB (2)
         { key = "youtubeHub", group = "web", label = "YouTube Hub", value = "OPEN  >" },
-        { key = "googleHub", group = "web", label = "Google Hub", value = "OPEN  >" },
-        { key = "tiktokSearch", group = "web", label = "TikTok Search" },
-        { key = "tiktokTrending", group = "web", label = "TikTok Trending" },
-        { key = "googleSearch", group = "web", label = "Google Search" },
-        { key = "googleImages", group = "web", label = "Google Images" },
-        { key = "googleTranslate", group = "web", label = "Google Translate" },
-        { key = "googleMaps", group = "web", label = "Google Maps" },
-        { key = "redditSearch", group = "web", label = "Reddit Search" },
-        { key = "bloxWiki", group = "web", label = "Blox Fruits Wiki" },
-        { key = "bloxTrello", group = "web", label = "Blox Fruits Trello" },
-        { key = "openCustomUrl", group = "web", label = "Open Custom URL" },
+        { key = "googleHub", group = "web", label = "Google Hub (Browser)", value = "OPEN  >" },
         -- DISPLAY (6)
         { key = "hudInfo", group = "display", label = "Info HUD", kind = "toggle" },
         { key = "cameraFov", group = "display", label = "Camera FOV", value = "70  >" },
@@ -4095,23 +3920,14 @@ do (function()
         { key = "copyStatus", group = "share", label = "Copy Status" },
         { key = "copyQuest", group = "share", label = "Copy Quest Info" },
         { key = "copyWaypoints", group = "share", label = "Copy Waypoints" },
-        -- TOOLS & INFO (16)
-        { key = "stopwatchStart", group = "tools", label = "Start / Restart Stopwatch" },
-        { key = "stopwatchView", group = "tools", label = "Stopwatch Time", value = "OPEN  >" },
-        { key = "timerSet", group = "tools", label = "Countdown Timer" },
-        { key = "calculator", group = "tools", label = "Calculator" },
+        -- TOOLS & INFO (7)
         { key = "randomPick", group = "tools", label = "Random Picker" },
         { key = "aboutScript", group = "tools", label = "About Script", value = "OPEN  >" },
         { key = "serverInfo", group = "tools", label = "Server Info", value = "OPEN  >" },
         { key = "passwordGen", group = "tools", label = "Password Generator" },
         { key = "textStats", group = "tools", label = "Text Counter" },
-        { key = "base64Encode", group = "tools", label = "Base64 Encode" },
-        { key = "base64Decode", group = "tools", label = "Base64 Decode" },
-        { key = "urlEncode", group = "tools", label = "URL Encode" },
         { key = "caseUpper", group = "tools", label = "UPPERCASE Text" },
         { key = "caseLower", group = "tools", label = "lowercase Text" },
-        { key = "noteSave", group = "tools", label = "Save Notepad" },
-        { key = "noteLoad", group = "tools", label = "Load Notepad" },
         -- CHAR & TP (8)
         { key = "freezeChar", group = "char", label = "Freeze Character (Anchor)", kind = "toggle" },
         { key = "autoClicker", group = "char", label = "Auto Clicker", kind = "toggle" },
@@ -4209,19 +4025,6 @@ local function startThreads()
                 S.lastAutoClick = nowAC
                 pcall(clickAttack)
             end
-        end
-        if S.timerEnd and not S.timerAlerted and clock() >= S.timerEnd then
-            S.timerAlerted = true
-            S.status = tr("Timer finished!")
-            pcall(function()
-                local SoundService = game:GetService("SoundService")
-                local sound = Instance.new("Sound")
-                sound.SoundId = "rbxasset://sounds/electronicpingshort.wav"
-                sound.Volume = 0.6
-                sound.Parent = SoundService
-                sound:Play()
-                task.delay(1.5, function() pcall(function() sound:Destroy() end) end)
-            end)
         end
         local okAim, errAim = pcall(aimbotTick)
         if not okAim then warnThrottled("aimErr", tostring(errAim), 10) end
@@ -4351,32 +4154,36 @@ end
 -- GUI
 -- ---------------------------------------------------------------------------
 
-local PREVIEW_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/preview.png?v=9"
+local PREVIEW_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/preview.png?v=10"
 local previewAsset = ""
 pcall(function()
     if type(getcustomasset) ~= "function" then return end
-    local path = "ryan_mods_preview_v9.png"
+    local path = "ryan_mods_preview_v10.png"
     local have = false
     if type(isfile) == "function" then
         local okF, exists = pcall(isfile, path)
         have = okF and exists == true
     end
     if not have and type(writefile) == "function" then
-        local okH, body = pcall(function() return game:HttpGet(PREVIEW_URL) end)
-        if okH and type(body) == "string" and #body > 0 then
-            local okW = pcall(writefile, path, body)
-            have = okW == true or (#body > 0)
+        local urls = {
+            PREVIEW_URL,
+            "https://cdn.jsdelivr.net/gh/hiliuq/ryan-mods-bloxfruits@main/preview.png?v=10",
+        }
+        for _, url in ipairs(urls) do
+            local okH, body = pcall(function() return game:HttpGet(url) end)
+            if okH and type(body) == "string" and #body > 0 and string.sub(body, 1, 4) == "\137PNG" then
+                local okW, wrote = pcall(writefile, path, body)
+                if okW and wrote ~= false then
+                    have = true
+                    break
+                end
+            end
         end
     end
-    local candidates = {}
-    if have then candidates[#candidates + 1] = path end
-    candidates[#candidates + 1] = "preview.png"
-    for _, candidate in ipairs(candidates) do
-        local okA, asset = pcall(getcustomasset, candidate)
-        if okA and type(asset) == "string" and #asset > 0 then
-            previewAsset = asset
-            break
-        end
+    if not have then return end
+    local okA, asset = pcall(getcustomasset, path)
+    if okA and type(asset) == "string" and #asset > 0 then
+        previewAsset = asset
     end
 end)
 
@@ -4448,7 +4255,7 @@ do
             "instantTp", "clickTp", "autoStats", "statIndex", "walkSpeedOn", "speed", "speedIndex", "fly", "highJump",
             "jumpPower", "invisible", "autoHaki", "autoSpawn", "autoEquipMelee", "fullbright", "noFog", "lowGraphics",
             "lowFx", "infJump", "noClip", "hidePlayers", "timeStop", "stealth", "antiAfk", "antiKick", "autoRejoinDeath",
-            "quickBar", "lang",
+            "lang",
         },
         {
             "ultraKillAura", "ultraFastAttack", "hitboxSuper", "hitboxSuperSize", "gatherMobs", "gatherRadius",
@@ -4563,15 +4370,15 @@ local function buildGui()
         L.PANEL_H = math.min(maxH, 640, math.max(220, math.floor(UI.Y * 0.90)))
         L.compact = L.PANEL_H < 470
         L.HEADER_H = L.compact and 42 or 50
-        L.TAB_H = L.compact and 52 or 62
-        L.FOOTER_H = L.compact and 70 or 86
-        L.BODY_H = L.PANEL_H - L.HEADER_H - L.TAB_H - L.FOOTER_H
-        L.BODY_TOP = L.HEADER_H + L.TAB_H
-        L.TRACK_TOP, L.TRACK_H = L.BODY_TOP + 4, L.BODY_H - 8
         L.statusH = L.compact and 36 or 46
         L.statusY = 4
-        L.unloadY = L.statusY + L.statusH + 3
-        L.unloadH = L.compact and 22 or 28
+        L.FOOTER_H = L.statusH + (L.compact and 8 or 10)
+        L.NAV_W = L.compact and math.min(92, math.floor(L.PANEL_W * 0.34)) or math.min(104, math.floor(L.PANEL_W * 0.28))
+        L.BODY_TOP = L.HEADER_H
+        L.BODY_H = L.PANEL_H - L.HEADER_H - L.FOOTER_H
+        L.BODY_GUTTER = 22
+        L.SCROLL_STEP = math.max(40, math.floor(L.BODY_H * 0.36))
+        L.TRACK_TOP, L.TRACK_H = L.BODY_TOP + 4, L.BODY_H - 8
         local overlayH = L.PANEL_H - 12
         local refreshH = L.compact and 22 or 26
         local entryTop = 42
@@ -4826,19 +4633,20 @@ local function buildGui()
     -- ------------------------------------------------------------------
     local body = make("ScrollingFrame", {
         Name = "Body",
-        Position = UDim2.fromOffset(0, L.BODY_TOP),
-        Size = UDim2.new(1, 0, 0, L.BODY_H),
+        Position = UDim2.fromOffset(L.NAV_W, L.BODY_TOP),
+        Size = UDim2.new(1, -(L.NAV_W + L.BODY_GUTTER), 0, L.BODY_H),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         CanvasSize = UDim2.new(0, 0, 0, 0),
+        CanvasPosition = Vector2.new(0, 0),
         ScrollBarThickness = 0,
         ScrollingDirection = Enum.ScrollingDirection.Y,
-        ScrollingEnabled = true,
+        ScrollingEnabled = false,
         ClipsDescendants = true,
         Active = true,
         ZIndex = 4,
     }, panel)
-    pcall(function() body.ElasticBehavior = Enum.ElasticBehavior.WhenScrollable end)
+    pcall(function() body.ElasticBehavior = Enum.ElasticBehavior.Never end)
 
     local content = make("Frame", {
         Name = "Content",
@@ -4854,6 +4662,7 @@ local function buildGui()
     local ROW_H, ROW_GAP = L.compact and 27 or 32, L.compact and 3 or 4
     local suppressClickUntil = 0
     local swipeMoved = false
+    L.modalOpen = false
     local showListOverlay, closeListOverlay, updateListOverlay, switchTab
     local showPrompt, showSearch, closeSearch
     local showToast
@@ -4894,7 +4703,7 @@ local function buildGui()
         currentPage.Size = UDim2.new(1, 0, 0, pageH[currentTab])
     end
 
-    -- Tab bar (4 x 2 grid, fixed below the header)
+    -- Vertical tab list down the left side: 1.FARM 2.QUEST ...
     local TABS = {
         { id = "farm", label = "FARM" },
         { id = "quest", label = "QUEST" },
@@ -4907,45 +4716,44 @@ local function buildGui()
     }
     local tabBar = make("Frame", {
         Name = "TabBar",
-        Position = UDim2.fromOffset(0, L.HEADER_H),
-        Size = UDim2.new(1, 0, 0, L.TAB_H),
+        Position = UDim2.fromOffset(0, L.BODY_TOP),
+        Size = UDim2.fromOffset(L.NAV_W, L.BODY_H),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ZIndex = 4,
     }, panel)
     make("Frame", {
-        Position = UDim2.new(0, 0, 0, L.TAB_H - 1),
-        Size = UDim2.new(1, 0, 0, 1),
+        Name = "NavDivider",
+        Position = UDim2.new(1, -1, 0, 0),
+        Size = UDim2.new(0, 1, 1, 0),
         BackgroundColor3 = C.line2,
         BorderSizePixel = 0,
         ZIndex = 4,
     }, tabBar)
     local tabButtons = {}
-    local tabGap = 3
-    local tabW = math.floor((L.PANEL_W - 24 - tabGap * 3) / 4)
-    local tabBtnH = L.compact and 21 or 24
-    local tabRowGap = L.compact and 3 or 4
-    local tabStartY = L.compact and 3 or 4
+    local tabGap = L.compact and 2 or 4
+    local tabStartY = L.compact and 4 or 6
+    local tabBtnH = math.max(11, math.floor((L.BODY_H - tabStartY * 2 - tabGap * 7) / 8))
+    local tabW = math.max(40, L.NAV_W - 12)
     for i, tab in ipairs(TABS) do
-        local col = (i - 1) % 4
-        local rowIdx = math.floor((i - 1) / 4)
         local btn = make("TextButton", {
             Name = "Tab_" .. tab.id,
-            Position = UDim2.fromOffset(12 + col * (tabW + tabGap), tabStartY + rowIdx * (tabBtnH + tabRowGap)),
+            Position = UDim2.fromOffset(6, tabStartY + (i - 1) * (tabBtnH + tabGap)),
             Size = UDim2.fromOffset(tabW, tabBtnH),
             BackgroundColor3 = C.rowOff,
             BackgroundTransparency = 0.15,
             BorderSizePixel = 0,
-            Text = tr(tab.label),
+            Text = string.format("%d. %s", i, tr(tab.label)),
             Font = FONT_MONO,
-            TextSize = L.compact and 8 or 9,
+            TextSize = L.compact and 7 or 8,
             TextColor3 = C.text6,
+            TextXAlignment = Enum.TextXAlignment.Left,
             AutoButtonColor = false,
             ZIndex = 5,
         }, tabBar)
         round(btn, 3)
         local st = stroke(btn, C.line2, 0.45, 1)
-        tabButtons[tab.id] = { button = btn, stroke = st, label = tab.label }
+        tabButtons[tab.id] = { button = btn, stroke = st, label = tab.label, index = i }
         btn.MouseButton1Click:Connect(function()
             if clock() < suppressClickUntil then return end
             if closeListOverlay then closeListOverlay() end
@@ -5196,7 +5004,7 @@ local function buildGui()
         return row, value
     end
 
-    -- v9: build a group of the 50 utility rows from S.utilDefs
+    -- build a group of the utility rows from S.utilDefs
     L.addUtilGroup = function(group)
         for _, def in ipairs(S.utilDefs or {}) do
             if def.group == group then
@@ -5624,7 +5432,6 @@ local function buildGui()
         pcall(function() if S.loadProfile then S.loadProfile() end end)
         refresh()
     end)
-    toggleRow("quickBar", "Quick Bar")
     overlayAction("searchOpen", "Feature Search", "OPEN  >", function()
         if type(showPrompt) ~= "function" then return end
         showPrompt(tr("Search Features"), "", function(text)
@@ -5875,10 +5682,9 @@ local function buildGui()
             local lines = {
                 "RightCtrl  : Open / Close panel",
                 "RightShift : Panic Hide / Restore",
-                "F2         : Toggle Quick Bar",
                 "Click TP   : Tap world to move",
                 "Panic      : stops actions + hides UI",
-                "Quick Bar  : floating shortcuts",
+                "Scroll     : drag body or use ^ / v",
             }
             for _, line in ipairs(lines) do items[#items + 1] = { text = line, good = true } end
             clickable = false
@@ -5887,11 +5693,11 @@ local function buildGui()
             listSub.Text = tr("Version & information")
             local lines = {
                 "RYAN MODS — Blox Fruits Hub",
-                "Version: v9",
+                "Version: v10",
                 "Repo: github.com/hiliuq/ryan-mods-bloxfruits",
-                "Loader: blox_fruits_ryan.lua?v=9",
-                "Ultra Kill Aura + Hitbox Super + Gather",
-                "YouTube Hub / Google Hub + 50 utilities",
+                "Loader: blox_fruits_ryan.lua?v=10",
+                "Stand-still Gather + Ultra Combat",
+                "Google Hub Browser + YouTube Hub",
                 "Client-side only; use at your own risk",
             }
             for _, line in ipairs(lines) do items[#items + 1] = { text = line, good = true } end
@@ -5921,18 +5727,6 @@ local function buildGui()
             for _, line in ipairs(lines) do items[#items + 1] = { text = line, good = true } end
             clickable = false
             listRefreshBtn.Text = tr("REFRESH LIST")
-        elseif listMode == "stopwatch" then
-            listTitle.Text = tr("STOPWATCH")
-            listSub.Text = tr("Version & information")
-            local elapsed = tonumber(S.stopwatchElapsed) or 0
-            if S.stopwatchRunning and S.stopwatchAt then elapsed = math.max(0, clock() - S.stopwatchAt) end
-            local lines = {
-                "Elapsed: " .. string.format("%02d:%05.2f", math.floor(elapsed / 60), elapsed % 60),
-                "Status: " .. (S.stopwatchRunning and tr("ON") or tr("OFF")),
-            }
-            for _, line in ipairs(lines) do items[#items + 1] = { text = line, good = true } end
-            clickable = false
-            listRefreshBtn.Text = tr("RESET STOPWATCH")
         else
             listTitle.Text = tr("TARGET LIST")
             listSub.Text = tr("Tap a target to select")
@@ -5963,6 +5757,7 @@ local function buildGui()
     closeListOverlay = function()
         listMode = nil
         listOverlay.Visible = false
+        L.modalOpen = (L.webHub and L.webHub.Visible == true) or false
     end
 
     showListOverlay = function(mode)
@@ -5978,6 +5773,7 @@ local function buildGui()
         end
         updateListOverlay()
         listOverlay.Visible = true
+        L.modalOpen = true
     end
 
     showSearch = function(query)
@@ -5995,6 +5791,7 @@ local function buildGui()
         listMode = "search"
         updateListOverlay()
         listOverlay.Visible = true
+        L.modalOpen = true
     end
 
     for i = 1, 8 do
@@ -6112,11 +5909,6 @@ local function buildGui()
             updateListOverlay()
         elseif listMode == "diagnostics" or listMode == "fruitlog" then
             updateListOverlay()
-        elseif listMode == "stopwatch" then
-            S.stopwatchAt = nil
-            S.stopwatchRunning = false
-            S.stopwatchElapsed = 0
-            updateListOverlay()
         elseif listMode == "about" or listMode == "server" then
             updateListOverlay()
         elseif listMode == "search" then
@@ -6205,6 +5997,7 @@ local function buildGui()
     local function closePrompt()
         promptOverlay.Visible = false
         promptCallback = nil
+        L.modalOpen = (listOverlay and listOverlay.Visible == true) or (L.webHub and L.webHub.Visible == true)
     end
 
     showPrompt = function(title, defaultText, callback)
@@ -6212,6 +6005,7 @@ local function buildGui()
         promptBox.Text = tostring(defaultText or "")
         promptCallback = callback
         promptOverlay.Visible = true
+        L.modalOpen = true
         pcall(function() promptBox:CaptureFocus() end)
     end
     promptOk.MouseButton1Click:Connect(function()
@@ -6237,10 +6031,11 @@ local function buildGui()
     end
 
     -- ------------------------------------------------------------------
-    -- v9: YouTube Hub / Google Hub overlay (search + quick links + history)
-    -- Roblox cannot embed YouTube/Google pages; searches open through
-    -- GuiService:OpenBrowserWindow when available, otherwise the link is
-    -- copied to clipboard with a status message.
+    -- v10: Google Hub (browser-style UI) + YouTube Hub (youtube.com)
+    -- Roblox cannot embed a real web page inside the game. The hub renders a
+    -- browser shell (address/search bar + back/forward/home/refresh/switch)
+    -- and opens every URL with GuiService:OpenBrowserWindow, falling back to
+    -- clipboard copy + status message when the platform has no browser API.
     -- ------------------------------------------------------------------
     do
         local webHub = make("Frame", {
@@ -6257,10 +6052,11 @@ local function buildGui()
         round(webHub, 5)
         stroke(webHub, C.accent, 0.45, 1.2)
         local webTitle = make("TextLabel", {
+            Name = "WebTitle",
             Position = UDim2.fromOffset(12, 8),
             Size = UDim2.new(1, -56, 0, 18),
             BackgroundTransparency = 1,
-            Text = "YOUTUBE HUB",
+            Text = "GOOGLE HUB",
             Font = FONT_MONO,
             TextSize = L.compact and 10 or 11,
             TextColor3 = C.text1,
@@ -6268,10 +6064,11 @@ local function buildGui()
             ZIndex = 73,
         }, webHub)
         local webSub = make("TextLabel", {
+            Name = "WebUrl",
             Position = UDim2.fromOffset(12, 24),
             Size = UDim2.new(1, -24, 0, 11),
             BackgroundTransparency = 1,
-            Text = tr("Tap a link to open"),
+            Text = "",
             Font = FONT_MONO,
             TextSize = 8,
             TextColor3 = C.text6,
@@ -6279,6 +6076,7 @@ local function buildGui()
             ZIndex = 73,
         }, webHub)
         local webClose = make("TextButton", {
+            Name = "WebClose",
             Position = UDim2.new(1, -36, 0, 7),
             Size = UDim2.fromOffset(26, 22),
             BackgroundColor3 = C.rowOff,
@@ -6293,50 +6091,68 @@ local function buildGui()
         round(webClose, 3)
         stroke(webClose, C.line2, 0.35, 1)
         local webBox = make("TextBox", {
+            Name = "WebAddress",
             Position = UDim2.fromOffset(10, 38),
-            Size = UDim2.new(1, -20, 0, 26),
+            Size = UDim2.new(1, -70, 0, 26),
             BackgroundColor3 = C.rowOff,
             BorderSizePixel = 0,
             Text = "",
-            PlaceholderText = tr("Search YouTube..."),
+            PlaceholderText = tr("Search Google or type URL..."),
             Font = FONT_MONO,
-            TextSize = 11,
+            TextSize = 10,
             TextColor3 = C.text1,
             PlaceholderColor3 = C.text6,
-            ClearTextOnFocus = false,
+            ClearTextOnFocus = true,
             ZIndex = 73,
         }, webHub)
         round(webBox, 3)
         stroke(webBox, C.line2, 0.2, 1)
-        local btnW = math.floor((L.PANEL_W - 30) / 2)
         local webSearch = make("TextButton", {
-            Position = UDim2.fromOffset(10, 68),
-            Size = UDim2.fromOffset(btnW, 23),
+            Name = "WebGo",
+            Position = UDim2.new(1, -56, 0, 38),
+            Size = UDim2.fromOffset(46, 26),
             BackgroundColor3 = C.rowOn,
             BorderSizePixel = 0,
-            Text = tr("SEARCH"),
+            Text = tr("GO"),
             Font = FONT_MONO,
-            TextSize = 9,
+            TextSize = 8,
             TextColor3 = C.accent,
             AutoButtonColor = false,
             ZIndex = 73,
         }, webHub)
         round(webSearch, 3)
         stroke(webSearch, C.accent, 0.5, 1)
-        local webSwitch = make("TextButton", {
-            Position = UDim2.fromOffset(20 + btnW, 68),
-            Size = UDim2.fromOffset(btnW, 23),
-            BackgroundColor3 = C.rowOff,
-            BorderSizePixel = 0,
-            Text = tr("SWITCH"),
-            Font = FONT_MONO,
-            TextSize = 9,
-            TextColor3 = C.text3,
-            AutoButtonColor = false,
-            ZIndex = 73,
-        }, webHub)
-        round(webSwitch, 3)
-        stroke(webSwitch, C.line2, 0.35, 1)
+
+        -- Browser navigation row
+        local nav = {}
+        local navSpecs = {
+            { name = "WebBack", label = "BACK" },
+            { name = "WebForward", label = "FWD" },
+            { name = "WebHome", label = "HOME" },
+            { name = "WebRefresh", label = "REFRESH" },
+            { name = "WebSwitch", label = "SWITCH" },
+        }
+        local navGap = 3
+        local navW = math.max(34, math.floor((L.PANEL_W - 44 - navGap * (#navSpecs - 1)) / #navSpecs))
+        for i, spec in ipairs(navSpecs) do
+            local b = make("TextButton", {
+                Name = spec.name,
+                Position = UDim2.fromOffset(10 + (i - 1) * (navW + navGap), 68),
+                Size = UDim2.fromOffset(navW, 22),
+                BackgroundColor3 = C.rowOff,
+                BackgroundTransparency = 0.05,
+                BorderSizePixel = 0,
+                Text = tr(spec.label),
+                Font = FONT_MONO,
+                TextSize = 8,
+                TextColor3 = C.text3,
+                AutoButtonColor = false,
+                ZIndex = 73,
+            }, webHub)
+            round(b, 3)
+            stroke(b, C.line2, 0.35, 1)
+            nav[i] = b
+        end
 
         local entryTop = 96
         local gap = 2
@@ -6375,13 +6191,11 @@ local function buildGui()
         local modal = (S.webHubMode == "google") and "google" or "youtube"
         local QUICK = {
             youtube = {
+                { label = "HOME", url = "https://www.youtube.com/" },
                 { label = "TRENDING", url = "https://www.youtube.com/feed/trending" },
                 { label = "MUSIC", url = "https://music.youtube.com/" },
-                { label = "MOVIES", url = "https://www.youtube.com/results?search_query=phim+moi" },
                 { label = "LIVE", url = "https://www.youtube.com/results?search_query=live" },
                 { label = "GAMING", url = "https://www.youtube.com/results?search_query=blox+fruits" },
-                { label = "TUTORIALS", url = "https://www.youtube.com/results?search_query=tutorial" },
-                { label = "HOME", url = "https://www.youtube.com/" },
                 { label = "CLEAR HISTORY", action = "clear" },
             },
             google = {
@@ -6390,34 +6204,50 @@ local function buildGui()
                 { label = "MAPS", url = "https://maps.google.com/" },
                 { label = "TRANSLATE", url = "https://translate.google.com/" },
                 { label = "NEWS", url = "https://news.google.com/" },
-                { label = "SHOPPING", url = "https://shopping.google.com/" },
-                { label = "REDDIT", url = "https://www.reddit.com/" },
                 { label = "CLEAR HISTORY", action = "clear" },
             },
         }
-        local function buildWebUrl(m, q)
-            local enc = (S.urlEncode or tostring)(q)
-            if m == "youtube" then
-                return "https://www.youtube.com/results?search_query=" .. enc
-            end
-            return "https://www.google.com/search?q=" .. enc
+        local function homeUrl(m)
+            return m == "youtube" and "https://www.youtube.com/" or "https://www.google.com/"
+        end
+        local function navState(m)
+            S.webNav = S.webNav or {}
+            local st = S.webNav[m]
+            if type(st) ~= "table" then st = { stack = {}, idx = 0 }; S.webNav[m] = st end
+            if type(st.stack) ~= "table" then st.stack = {} end
+            if #st.stack == 0 then st.stack[1] = homeUrl(m); st.idx = 1 end
+            if type(st.idx) ~= "number" or st.idx < 1 or st.idx > #st.stack then st.idx = #st.stack end
+            return st
+        end
+        local function currentUrl(m)
+            local st = navState(m)
+            return st.stack[st.idx] or homeUrl(m)
         end
         local function trimQ(q, n)
             local str = tostring(q or "")
             if #str > n then return string.sub(str, 1, n - 1) .. "…" end
             return str
         end
+        local function renderNav()
+            local st = navState(modal)
+            local url = currentUrl(modal)
+            webTitle.Text = modal == "youtube" and "YOUTUBE HUB" or "GOOGLE HUB"
+            webSub.Text = trimQ(url, 46)
+            webBox.PlaceholderText = modal == "youtube" and tr("Search YouTube or paste link...") or tr("Search Google or type URL...")
+            webBox.Text = url
+            nav[1].BackgroundTransparency = (st.idx <= 1) and 0.4 or 0.05
+            nav[2].BackgroundTransparency = (st.idx >= #st.stack) and 0.4 or 0.05
+        end
         local function refreshWebEntries()
             local out = {}
-            local hist = {}
             for _, row in ipairs(S.webHistory or {}) do
                 if row.mode == modal then
-                    hist[#hist + 1] = row
-                    if #hist >= 2 then break end
+                    local enc = (S.urlEncode or tostring)(row.q)
+                    local u = modal == "youtube" and ("https://www.youtube.com/results?search_query=" .. enc)
+                        or ("https://www.google.com/search?q=" .. enc)
+                    out[#out + 1] = { text = "H: " .. trimQ(row.q, 30), url = u }
                 end
-            end
-            for _, row in ipairs(hist) do
-                out[#out + 1] = { text = "H: " .. trimQ(row.q, 24), url = buildWebUrl(modal, row.q), history = true }
+                if #out >= 2 then break end
             end
             for _, item in ipairs(QUICK[modal] or {}) do
                 if #out >= 8 then break end
@@ -6438,20 +6268,59 @@ local function buildGui()
                 end
             end
         end
-        local function syncWebHeader()
-            webTitle.Text = modal == "youtube" and "YOUTUBE HUB" or "GOOGLE HUB"
-            webBox.PlaceholderText = modal == "youtube" and tr("Search YouTube...") or tr("Search Google...")
-            webSub.Text = tr("Quick links & recent searches")
+        local function navigate(url, push)
+            if type(url) ~= "string" or url == "" then return end
+            if not string.find(url, "://", 1, true) then url = "https://" .. url end
+            local st = navState(modal)
+            if push ~= false then
+                if st.idx < #st.stack then
+                    for i = #st.stack, st.idx + 1, -1 do table.remove(st.stack, i) end
+                end
+                if st.stack[st.idx] ~= url then
+                    st.stack[#st.stack + 1] = url
+                    st.idx = #st.stack
+                    while #st.stack > 30 do
+                        table.remove(st.stack, 1)
+                        st.idx = math.max(1, st.idx - 1)
+                    end
+                end
+            end
+            if S.openExternalUrl then S.openExternalUrl(url) end
+            renderNav()
+            refreshWebEntries()
+            if type(refresh) == "function" then pcall(refresh) end
         end
-        local function openWebSearch()
-            local q = tostring(webBox.Text or ""):match("^%s*(.-)%s*$")
-            if q == "" then
+        local function submitBox()
+            local raw = tostring(webBox.Text or ""):match("^%s*(.-)%s*$")
+            if raw == "" then
                 S.status = tr("Search query empty")
                 return
             end
-            local url = buildWebUrl(modal, q)
-            if S.addWebHistory then S.addWebHistory(modal, q) end
+            local hasScheme = raw:match("^https?://") ~= nil
+            local looksUrl = hasScheme or raw:match("^[%w%-]+%.[%w%.%-]+") ~= nil
+            local url
+            if looksUrl then
+                url = hasScheme and raw or ("https://" .. raw)
+            else
+                local enc = (S.urlEncode or tostring)(raw)
+                if modal == "youtube" then
+                    url = "https://www.youtube.com/results?search_query=" .. enc
+                else
+                    url = "https://www.google.com/search?q=" .. enc
+                end
+                if S.addWebHistory then S.addWebHistory(modal, raw) end
+                refreshWebEntries()
+            end
+            navigate(url)
+        end
+        local function historyStep(delta)
+            local st = navState(modal)
+            local nextIdx = st.idx + delta
+            if nextIdx < 1 or nextIdx > #st.stack then return end
+            st.idx = nextIdx
+            local url = st.stack[st.idx]
             if S.openExternalUrl then S.openExternalUrl(url) end
+            renderNav()
             refreshWebEntries()
             if type(refresh) == "function" then pcall(refresh) end
         end
@@ -6467,41 +6336,71 @@ local function buildGui()
                         if row.mode ~= modal then keep[#keep + 1] = row end
                     end
                     S.webHistory = keep
+                    S.webNav = S.webNav or {}
+                    S.webNav[modal] = { stack = { homeUrl(modal) }, idx = 1 }
                     if type(S.saveRuntime) == "function" then pcall(S.saveRuntime) end
-                    S.status = tr("Target lists cleared")
+                    S.status = tr("History cleared")
+                    renderNav()
                     refreshWebEntries()
                     return
                 end
-                if item.url and S.openExternalUrl then S.openExternalUrl(item.url) end
-                if type(refresh) == "function" then pcall(refresh) end
+                if item.url then navigate(item.url) end
             end)
         end
         webSearch.MouseButton1Click:Connect(function()
             if clock() < suppressClickUntil then return end
-            openWebSearch()
+            submitBox()
         end)
-        webSwitch.MouseButton1Click:Connect(function()
+        nav[1].MouseButton1Click:Connect(function()
+            if clock() < suppressClickUntil then return end
+            historyStep(-1)
+        end)
+        nav[2].MouseButton1Click:Connect(function()
+            if clock() < suppressClickUntil then return end
+            historyStep(1)
+        end)
+        nav[3].MouseButton1Click:Connect(function()
+            if clock() < suppressClickUntil then return end
+            navigate(homeUrl(modal))
+        end)
+        nav[4].MouseButton1Click:Connect(function()
+            if clock() < suppressClickUntil then return end
+            if S.openExternalUrl then S.openExternalUrl(currentUrl(modal)) end
+            if type(refresh) == "function" then pcall(refresh) end
+        end)
+        nav[5].MouseButton1Click:Connect(function()
             if clock() < suppressClickUntil then return end
             modal = modal == "youtube" and "google" or "youtube"
             S.webHubMode = modal
-            syncWebHeader()
-            refreshWebEntries()
-            if type(refresh) == "function" then pcall(refresh) end
+            navigate(homeUrl(modal))
         end)
+        local function syncModal()
+            L.modalOpen = (listOverlay and listOverlay.Visible == true)
+                or (promptOverlay and promptOverlay.Visible == true)
+                or (webHub and webHub.Visible == true)
+        end
         webClose.MouseButton1Click:Connect(function()
             if clock() < suppressClickUntil then return end
             webHub.Visible = false
+            syncModal()
         end)
         webBox.FocusLost:Connect(function(enterPressed)
-            if enterPressed and webHub.Visible then openWebSearch() end
+            if enterPressed and webHub.Visible then submitBox() end
         end)
-        L.closeWebHub = function() webHub.Visible = false end
+        L.closeWebHub = function()
+            webHub.Visible = false
+            syncModal()
+        end
         L.showWebHub = function(mode)
             modal = (mode == "google") and "google" or "youtube"
             S.webHubMode = modal
-            syncWebHeader()
+            S.webNav = S.webNav or {}
+            S.webNav[modal] = { stack = { homeUrl(modal) }, idx = 1 }
+            renderNav()
             refreshWebEntries()
             webHub.Visible = true
+            L.modalOpen = true
+            if S.openExternalUrl then S.openExternalUrl(homeUrl(modal)) end
         end
         L.webHub = webHub
     end
@@ -6532,7 +6431,7 @@ local function buildGui()
     -- custom scrollbar thumb
     local scrollThumb = make("Frame", {
         Name = "ScrollThumb",
-        Position = UDim2.new(1, -5, 0, L.TRACK_TOP),
+        Position = UDim2.new(1, -4, 0, L.TRACK_TOP),
         Size = UDim2.fromOffset(2, 48),
         BackgroundColor3 = C.accent,
         BackgroundTransparency = 0.5,
@@ -6542,8 +6441,44 @@ local function buildGui()
     }, panel)
     round(scrollThumb, 999)
 
+    -- Scroll arrow buttons (nudge content up/down without fling)
+    local function scrollArrow(text, yPos, name)
+        local b = make("TextButton", {
+            Name = name,
+            Position = UDim2.new(1, -20, 0, yPos),
+            Size = UDim2.fromOffset(14, 22),
+            BackgroundColor3 = C.surface4,
+            BackgroundTransparency = 0.08,
+            BorderSizePixel = 0,
+            Text = text,
+            Font = FONT_MONO,
+            TextSize = 10,
+            TextColor3 = C.text3,
+            AutoButtonColor = false,
+            ZIndex = 12,
+        }, panel)
+        round(b, 3)
+        stroke(b, C.line2, 0.35, 1)
+        return b
+    end
+    local scrollUpBtn = scrollArrow("^", L.BODY_TOP + 4, "ScrollUp")
+    local scrollDownBtn = scrollArrow("v", L.BODY_TOP + L.BODY_H - 26, "ScrollDown")
+    local aStep = L.SCROLL_STEP
+    scrollUpBtn.MouseButton1Click:Connect(function()
+        if L.modalOpen or clock() < suppressClickUntil then return end
+        local cur = (body.CanvasPosition and body.CanvasPosition.Y) or 0
+        if scrollTo then scrollTo(cur - aStep) end
+    end)
+    scrollDownBtn.MouseButton1Click:Connect(function()
+        if L.modalOpen or clock() < suppressClickUntil then return end
+        local cur = (body.CanvasPosition and body.CanvasPosition.Y) or 0
+        if scrollTo then scrollTo(cur + aStep) end
+    end)
+    L.scrollUpBtn = scrollUpBtn
+    L.scrollDownBtn = scrollDownBtn
+
     -- ------------------------------------------------------------------
-    -- Footer: live status + unload
+    -- Footer: live status
     -- ------------------------------------------------------------------
     local footer = make("Frame", {
         Name = "Footer",
@@ -6600,7 +6535,7 @@ local function buildGui()
         ZIndex = 6,
     }, statusBox)
 
-    -- v9: Info HUD (FPS / ping / coords / session / timer / stopwatch)
+    -- Info HUD (FPS / ping / coords / session)
     do
         local hud = make("Frame", {
             Name = "InfoHud",
@@ -6631,28 +6566,6 @@ local function buildGui()
         L.hudFrame = hud
         L.hudLabel = hudLabel
     end
-
-    local unloadBtn = make("TextButton", {
-        Name = "Unload",
-        Position = UDim2.fromOffset(12, L.unloadY),
-        Size = UDim2.new(1, -24, 0, L.unloadH),
-        BackgroundColor3 = C.danger,
-        BorderSizePixel = 0,
-        Text = "UNLOAD   //   >_",
-        Font = FONT_DISPLAY,
-        TextSize = L.compact and 10 or 12,
-        TextColor3 = Color3.fromRGB(255, 255, 255),
-        AutoButtonColor = false,
-        ZIndex = 4,
-    }, footer)
-    round(unloadBtn, 3)
-    stroke(unloadBtn, Color3.fromRGB(255, 255, 255), 0.8, 1)
-    unloadBtn.MouseEnter:Connect(function()
-        TweenService:Create(unloadBtn, TweenInfo.new(0.14), { BackgroundColor3 = Color3.fromRGB(255, 82, 86) }):Play()
-    end)
-    unloadBtn.MouseLeave:Connect(function()
-        TweenService:Create(unloadBtn, TweenInfo.new(0.14), { BackgroundColor3 = C.danger }):Play()
-    end)
 
     -- corner tech brackets
     local function bracket(pos, size, anchor)
@@ -6762,7 +6675,9 @@ local function buildGui()
             end
         end
         for pid, info in pairs(tabButtons) do
-            if info.label and info.button then info.button.Text = tr(info.label) end
+            if info.label and info.button then
+                info.button.Text = string.format("%d. %s", info.index or 0, tr(info.label))
+            end
         end
         if listMode then updateListOverlay() end
     end
@@ -6814,54 +6729,32 @@ local function buildGui()
             ColorSequenceKeypoint.new(1, Color3.fromRGB(15, 15, 19)),
         }),
     }, iconBtn)
-    make("TextLabel", {
-        Position = UDim2.fromOffset(4, 1),
-        Size = UDim2.fromOffset(20, 12),
-        BackgroundTransparency = 1,
-        Text = ">_",
-        Font = FONT_MONO,
-        TextSize = 9,
-        TextColor3 = C.accent,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        ZIndex = 33,
-    }, iconBtn)
     local iconGhost = make("Frame", {
         Name = "IconPreview",
-        Position = UDim2.fromOffset(8, 4),
-        Size = UDim2.fromOffset(38, 36),
+        Position = UDim2.fromOffset(6, 6),
+        Size = UDim2.fromOffset(42, 42),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ZIndex = 31,
     }, iconBtn)
-    local iconVec = makeGhostArt(iconGhost, 34, 0, 31)
-    iconVec.Position = UDim2.fromOffset(2, 1)
-    L.iconVec = iconVec
     if previewAsset ~= "" then
         local img = make("ImageLabel", {
             Name = "IconImage",
             Position = UDim2.fromOffset(0, 0),
-            Size = UDim2.fromOffset(38, 36),
+            Size = UDim2.fromOffset(42, 42),
             BackgroundTransparency = 1,
             BorderSizePixel = 0,
             Image = previewAsset,
             ImageTransparency = 0,
-            Visible = false,
+            Visible = true,
             ScaleType = Enum.ScaleType.Fit,
             ZIndex = 32,
         }, iconGhost)
         L.iconImage = img
+    else
+        local vec = makeGhostArt(iconGhost, 42, 0, 31)
+        L.iconVec = vec
     end
-    make("TextLabel", {
-        Position = UDim2.new(0, 0, 1, -11),
-        Size = UDim2.new(1, 0, 0, 10),
-        BackgroundTransparency = 1,
-        Text = "R Y A N",
-        Font = FONT_MONO,
-        TextSize = 7,
-        TextColor3 = C.text4,
-        TextXAlignment = Enum.TextXAlignment.Center,
-        ZIndex = 33,
-    }, iconBtn)
 
     local panelOpen = false
 
@@ -6906,7 +6799,7 @@ local function buildGui()
     do
     S.saveRuntime = function()
         local data = {
-            lang = S.lang, quickBar = S.quickBar, profile = S.profile,
+            lang = S.lang, profile = S.profile,
             whitelist = S.targetWhitelist or {}, blacklist = S.targetBlacklist or {},
             webHistory = S.webHistory or {},
         }
@@ -6964,62 +6857,9 @@ local function buildGui()
         S.saveRuntime()
     end
 
-    -- Quick Bar (floating shortcuts when panel is collapsed)
+    -- Panic restore button (only shown after Panic hides the UI)
     local qb = {}
     L.qb = qb
-    qb.frame = make("Frame", {
-        Name = "QuickBar",
-        Position = UDim2.new(1, -164, 0.64, 0),
-        Size = UDim2.fromOffset(144, 58),
-        BackgroundColor3 = C.surface1,
-        BackgroundTransparency = 0.08,
-        BorderSizePixel = 0,
-        Active = true,
-        Visible = false,
-        ZIndex = 28,
-    }, gui)
-    round(qb.frame, 5)
-    stroke(qb.frame, C.accent, 0.55, 1)
-    local function qbButton(text, pos, cb)
-        local b = make("TextButton", {
-            Position = pos,
-            Size = UDim2.fromOffset(66, 24),
-            BackgroundColor3 = C.rowOff,
-            BackgroundTransparency = 0.05,
-            BorderSizePixel = 0,
-            Text = text,
-            Font = FONT_MONO,
-            TextSize = 8,
-            TextColor3 = C.text3,
-            AutoButtonColor = false,
-            ZIndex = 30,
-        }, qb.frame)
-        round(b, 3)
-        stroke(b, C.line2, 0.4, 1)
-        b.MouseButton1Click:Connect(function()
-            if clock() < suppressClickUntil then return end
-            cb(b)
-            refresh()
-            if S.saveRuntime then pcall(S.saveRuntime) end
-        end)
-        return b
-    end
-    qb.farm = qbButton("FARM", UDim2.fromOffset(4, 4), function()
-        S.autoFarm = not S.autoFarm
-        if not S.autoFarm then S.fighting = false else
-            if S.autoEnableCombat then S.autoEnableCombat() end
-        end
-    end)
-    qb.aim = qbButton("AIM", UDim2.fromOffset(74, 4), function()
-        S.aimbotNpc = not S.aimbotNpc
-    end)
-    qb.esp = qbButton("ESP", UDim2.fromOffset(4, 30), function()
-        local on = not (S.espNpc or S.espPlayer)
-        S.espNpc = on; S.espPlayer = on
-    end)
-    qb.panicBtn = qbButton("PANIC", UDim2.fromOffset(74, 30), function()
-        if type(S.panicAction) == "function" then S.panicAction() end
-    end)
     qb.restore = make("TextButton", {
         Name = "PanicRestore",
         Position = UDim2.new(0, 8, 0.5, -14),
@@ -7062,7 +6902,6 @@ local function buildGui()
         pcall(applyExtras)
         if L.hudFrame then L.hudFrame.Visible = false end
         hidePanel()
-        qb.frame.Visible = false
         iconBtn.Visible = false
         qb.restore.Visible = true
         S.status = tr("Panic stopped all actions")
@@ -7088,9 +6927,6 @@ local function buildGui()
             else
                 S.panicAction()
             end
-        elseif input.KeyCode == Enum.KeyCode.F2 then
-            S.quickBar = not S.quickBar
-            refresh()
         end
     end)
     S.keysConn = keysConn
@@ -7146,8 +6982,44 @@ local function buildGui()
     switchTab("farm")
 
     local function scrollBy(delta)
-        scrollTo(body.CanvasPosition.Y + delta)
+        local cur = (body.CanvasPosition and body.CanvasPosition.Y) or 0
+        scrollTo(cur + delta)
     end
+
+    -- Controlled touch/mouse drag scrolling: no inertia, no over-scroll.
+    L.swipe = { input = nil, startPos = nil, startCanvas = 0, moved = false }
+    local function pointInBody(p)
+        local okB, ap, as = pcall(function() return body.AbsolutePosition, body.AbsoluteSize end)
+        if okB and ap and as and type(ap.X) == "number" and type(as.X) == "number" and as.X > 0 and as.Y > 0 then
+            return p.X >= ap.X and p.X <= ap.X + as.X and p.Y >= ap.Y and p.Y <= ap.Y + as.Y
+        end
+        local UI = uiSize()
+        local px = panel.Position.X.Scale * UI.X + panel.Position.X.Offset
+        local py = panel.Position.Y.Scale * UI.Y + panel.Position.Y.Offset
+        local bx, by = px + L.NAV_W, py + L.BODY_TOP
+        return p.X >= bx and p.X <= bx + (L.PANEL_W - L.NAV_W - L.BODY_GUTTER) and p.Y >= by and p.Y <= by + L.BODY_H
+    end
+    L.swipeBegan = UserInputService.InputBegan:Connect(function(input)
+        if not S.running or not panelOpen or L.modalOpen then return end
+        local ut = input.UserInputType
+        if ut ~= Enum.UserInputType.Touch and ut ~= Enum.UserInputType.MouseButton1 then return end
+        local p = input.Position
+        if not p or not pointInBody(p) then return end
+        local sw = L.swipe
+        sw.input = input
+        sw.startPos = p
+        sw.startCanvas = (body.CanvasPosition and body.CanvasPosition.Y) or 0
+        sw.moved = false
+    end)
+    L.swipeEnded = UserInputService.InputEnded:Connect(function(input)
+        local sw = L.swipe
+        if not sw or not sw.input then return end
+        local ut = input.UserInputType
+        if input == sw.input or ut == Enum.UserInputType.Touch or ut == Enum.UserInputType.MouseButton1 then
+            if sw.moved then suppressClickUntil = math.max(suppressClickUntil, clock() + 0.1) end
+            sw.input = nil; sw.startPos = nil; sw.moved = false
+        end
+    end)
 
     local inputConn = UserInputService.InputChanged:Connect(function(input)
         -- header drag
@@ -7165,9 +7037,28 @@ local function buildGui()
             local y = math.clamp(iconStartPos.Y + delta.Y, 4, math.max(4, vp.Y - 58))
             iconBtn.Position = UDim2.new(0, x, 0, y)
         end
-        -- mouse wheel scroll (touch scrolling is handled natively by the
-        -- ScrollingFrame, which is reliable under mobile game controls)
-        if input.UserInputType == Enum.UserInputType.MouseWheel and panelOpen and not listMode then
+        -- controlled body drag scroll
+        local sw = L.swipe
+        if sw and sw.input then
+            local ut = input.UserInputType
+            local moving = (sw.input.UserInputType == Enum.UserInputType.Touch and ut == Enum.UserInputType.Touch)
+                or (sw.input.UserInputType == Enum.UserInputType.MouseButton1 and ut == Enum.UserInputType.MouseMovement)
+            if moving then
+                if input.UserInputState == Enum.UserInputState.End then
+                    if sw.moved then suppressClickUntil = math.max(suppressClickUntil, clock() + 0.1) end
+                    sw.input = nil; sw.startPos = nil; sw.moved = false
+                else
+                    local dy = input.Position.Y - sw.startPos.Y
+                    if math.abs(dy) > 6 then
+                        sw.moved = true
+                        suppressClickUntil = math.max(suppressClickUntil, clock() + 0.12)
+                    end
+                    if sw.moved then scrollTo(sw.startCanvas - dy) end
+                end
+            end
+        end
+        -- mouse wheel scroll
+        if input.UserInputType == Enum.UserInputType.MouseWheel and panelOpen and not L.modalOpen then
             scrollBy(-input.Position.Y * 56)
         end
     end)
@@ -7214,37 +7105,15 @@ local function buildGui()
         ghostB.Rotation = math.sin(now * 1.0 + 2.1) * 12
         ghostC.Position = UDim2.new(0, 20 + math.sin(now * 0.7 + 3.0) * 5, 0, 392 + math.sin(now * 1.3 + 1.0) * 6)
         ghostC.Rotation = math.sin(now * 0.9 + 0.7) * 10
-        heroGhost.Position = UDim2.new(1, -82, 0, 9 + math.sin(now * 2.2) * 3)
-        heroGhost.Rotation = math.sin(now * 1.7) * 10
+        heroGhost.Position = UDim2.new(1, -(42 + heroSize), 0, math.floor((L.HEADER_H - heroSize) / 2))
+        heroGhost.Rotation = 0
 
-        -- preview launcher bob + pulse
-        iconGhost.Position = UDim2.fromOffset(8, 4 + math.sin(now * 2.4) * 1.5)
-        iconGhost.Rotation = math.sin(now * 1.8) * 7
-        if L.iconImage and now - (L.iconCheckAt or -1e9) > 0.4 then
-            L.iconCheckAt = now
-            local okLoad, loaded = pcall(function() return L.iconImage:IsLoaded() end)
-            local isLoaded = okLoad and loaded == true
-            L.iconImage.Visible = isLoaded
-            if L.iconVec then L.iconVec.Visible = not isLoaded end
-        end
+        -- preview launcher (clean upright preview.png, only border pulse)
+        iconGhost.Position = UDim2.fromOffset(6, 6)
+        iconGhost.Rotation = 0
         iconStroke.Transparency = 0.42 + math.sin(now * 2.6) * 0.2
         iconBtn.BackgroundTransparency = 0.04 + math.sin(now * 1.5) * 0.03
 
-        -- quick bar visibility
-        local qbUI = L.qb
-        if qbUI and qbUI.frame then
-            local qbWant = S.quickBar and not panelOpen and not S.panic
-            if qbUI.frame.Visible ~= qbWant then qbUI.frame.Visible = qbWant end
-            if qbWant then
-                qbUI.farm.BackgroundColor3 = S.autoFarm and C.rowOn or C.rowOff
-                qbUI.farm.TextColor3 = S.autoFarm and C.accent or C.text3
-                qbUI.aim.BackgroundColor3 = S.aimbotNpc and C.rowOn or C.rowOff
-                qbUI.aim.TextColor3 = S.aimbotNpc and C.accent or C.text3
-                local espOn = S.espNpc or S.espPlayer
-                qbUI.esp.BackgroundColor3 = espOn and C.rowOn or C.rowOff
-                qbUI.esp.TextColor3 = espOn and C.accent or C.text3
-            end
-        end
         fpsEstimate = math.floor(1 / math.max(0.001, dt or 0.016))
 
         -- glow pulse follows panel
@@ -7265,7 +7134,7 @@ local function buildGui()
                 local thumbH = math.max(28, L.TRACK_H * (winY / contentH))
                 local frac = math.clamp(body.CanvasPosition.Y / maxScroll, 0, 1)
                 scrollThumb.Size = UDim2.new(0, 2, 0, thumbH)
-                scrollThumb.Position = UDim2.new(1, -5, 0, L.TRACK_TOP + frac * (L.TRACK_H - thumbH))
+                scrollThumb.Position = UDim2.new(1, -4, 0, L.TRACK_TOP + frac * (L.TRACK_H - thumbH))
             else
                 scrollThumb.Visible = false
             end
@@ -7307,16 +7176,10 @@ local function buildGui()
                     local p = rootH.Position
                     posTxt = string.format("%.0f, %.0f, %.0f", p.X, p.Y, p.Z)
                 end
-                local swTxt = "00:00"
-                local swElapsed = S.stopwatchElapsed or 0
-                if S.stopwatchRunning and S.stopwatchAt then swElapsed = math.max(0, clock() - S.stopwatchAt) end
-                swTxt = string.format("%02d:%02d", math.floor(swElapsed / 60), math.floor(swElapsed % 60))
-                local timerTxt = "-"
-                if S.timerEnd then timerTxt = string.format("%ds", math.max(0, math.ceil(S.timerEnd - clock()))) end
                 local sessTxt = string.format("%02d:%02d", math.floor(now / 60), math.floor(now % 60))
                 L.hudLabel.Text = string.format(
-                    ">_ RYAN MODS HUD\nFPS %d  PING %s\nPOS %s\nSESS %s  SW %s  TMR %s",
-                    math.floor(tonumber(fpsEstimate) or 0), pingTxt, posTxt, sessTxt, swTxt, timerTxt
+                    ">_ RYAN MODS HUD\nFPS %d  PING %s\nPOS %s\nSESS %s",
+                    math.floor(tonumber(fpsEstimate) or 0), pingTxt, posTxt, sessTxt
                 )
             end
         end
@@ -7397,8 +7260,8 @@ local function buildGui()
         pcall(function() if S.keysConn then S.keysConn:Disconnect() end end)
         pcall(function() if statusConn then statusConn:Disconnect() end end)
         pcall(function() if inputConn then inputConn:Disconnect() end end)
-        pcall(function() if swipeBegan then swipeBegan:Disconnect() end end)
-        pcall(function() if swipeEnded then swipeEnded:Disconnect() end end)
+        pcall(function() if L.swipeBegan then L.swipeBegan:Disconnect() end end)
+        pcall(function() if L.swipeEnded then L.swipeEnded:Disconnect() end end)
         pcall(function() if S.idledConn then S.idledConn:Disconnect() end end)
         pcall(function() if S.aimConn then S.aimConn:Disconnect() end end)
         pcall(function() if S.jumpConn then S.jumpConn:Disconnect() end end)
@@ -7423,11 +7286,6 @@ local function buildGui()
         flash(closeBtn)
         hidePanel()
     end)
-    unloadBtn.MouseButton1Click:Connect(function()
-        if clock() < suppressClickUntil then return end
-        flash(unloadBtn)
-        stop()
-    end)
     return stop, togglePanel, iconBtn
 end
 
@@ -7442,7 +7300,6 @@ local savedRuntime = loadJsonFile(RUNTIME_PATH, nil)
 if type(savedRuntime) == "table" then
     local rt = savedRuntime
     if rt.lang == "vi" or rt.lang == "en" then S.lang = rt.lang end
-    if type(rt.quickBar) == "boolean" then S.quickBar = rt.quickBar end
     if type(rt.whitelist) == "table" then S.targetWhitelist = rt.whitelist end
     if type(rt.blacklist) == "table" then S.targetBlacklist = rt.blacklist end
     if type(rt.profile) == "string" then S.profile = rt.profile end
