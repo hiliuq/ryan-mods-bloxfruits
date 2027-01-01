@@ -5,7 +5,7 @@ Giao diện phong cách PHANTOM (tông đen `#070708`, accent trắng `#ededed`,
 ## Loader
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=8"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=9"))()
 ```
 
 File chính: `blox_fruits_ryan.lua`. Raw URL có thể bị cache vài phút sau mỗi lần push.
@@ -26,6 +26,19 @@ File chính: `blox_fruits_ryan.lua`. Raw URL có thể bị cache vài phút sau
 - **Tiện ích**: Fullbright, No Fog, Low Graphics (FPS), Infinite Jump, No Clip, Hide Other Players, chọn Walk Speed (120/220/320/480/650).
 - **Icon nổi (preview.png)**: khởi động chỉ hiện icon, kéo để di chuyển tự do, chạm để mở/ẩn menu; menu cuộn dọc bằng **vuốt lên/xuống** (cảm ứng) hoặc con lăn chuột, có thanh cuộn riêng. Vuốt có ngưỡng phân biệt tap/kéo để không vô tình bật/tắt hàng khi đang cuộn; kéo panel chỉ bằng chuột trên thanh tiêu đề.
 - Tắt: nút `X` (ẩn menu), `UNLOAD` hoặc `getgenv().RyanBF.stop()`.
+
+## Cập nhật v9 — Ultra Combat, gom quái, YouTube/Google Hub & 50 tiện ích mới
+
+- **Ultra Combat (Kill Aura + Ultra Fast Attack)**: thêm **Ultra Kill Aura (Auto Combat)**, **Ultra Fast Attack (200/s)** (nhịp remote M1 240 lần/giây kèm 3 lượt attack+hit mỗi nhịp, boost CombatFramework mạnh, fallback click), **Hitbox Super (Mega)** mở rộng Head/HumanoidRootPart/UpperTorso/LowerTorso/Torso (60/90/120/160) và tăng `hitboxMagnitude`/`increment`; **Auto Enable Combat** tự bật Kill Aura + Ultra Kill Aura + Ultra Fast Attack + Hitbox Super + Gather Mobs khi bật **Auto Farm Level** hoặc chọn **Kill Player**. Khi farm với ultra, nhân vật hạ sát mục tiêu (`+3` studs thay vì treo trên đầu `+23`), đánh liên tục bằng remote kèm click dự phòng nếu remote không gây sát thương; Kill Aura cũng tự đánh quanh nhân vật khi Farm/Boss/Scan Kill đang bật.
+- **Gom quái nhiệm vụ (Gather Quest Mobs)**: kéo toàn bộ quái còn sống đúng loại quest trong bán kính chọn (80–320) về vòng tròn quanh nhân vật theo tốc độ chọn (60–300), giữ vị trí gốc và **tự khôi phục** khi tắt gom, Panic hoặc Unload; HUD trạng thái hiển thị số quái đang gom.
+- **YouTube Hub & Google Hub**: overlay riêng trong menu với ô tìm kiếm, nút chuyển YouTube/Google, liên kết nhanh (Trending, Music, Movies, Live, Gaming, Tutorials, Home / Google, Images, Maps, Translate, News, Shopping, Reddit) và lịch sử tìm kiếm gần đây (tối đa 12, lưu trong runtime state). **Giới hạn nền tảng**: Roblox không cho nhúng iframe/webview hay phát YouTube/Google ngay trong game; hub mở link qua `GuiService:OpenBrowserWindow` nếu executor/client hỗ trợ, nếu không sẽ sao chép link vào clipboard và báo trạng thái. Trên nhiều thiết bị/mobile link mở ở trình duyệt ngoài (game có thể tạm dừng/mất focus), không phải cửa sổ xem phim trong game.
+- **50 chức năng tiện ích mới** (hiện trong tab WORLD và SYS, tìm được bằng ô tìm kiếm chức năng):
+  - **Web & tìm kiếm (12)**: YouTube Hub, Google Hub, TikTok Search, TikTok Trending, Google Search, Google Images, Google Translate, Google Maps, Reddit Search, Blox Fruits Wiki, Blox Fruits Trello, Open Custom URL.
+  - **Chia sẻ & sao chép (8)**: Copy Loader, Copy Script Info, Copy Server Job ID, Copy Player List, Copy Coordinates, Copy Status, Copy Quest Info, Copy Waypoints.
+  - **HUD & hiển thị (6)**: Info HUD nổi (FPS, ping, toạ độ, thời gian phiên, stopwatch, hẹn giờ), Camera FOV (70/85/100/120), Reset Camera, Hide Accessories, Mute Game Sounds, Minimal UI.
+  - **Công cụ & thông tin (16)**: Start/Restart Stopwatch, Stopwatch Time (overlay + nút reset), Countdown Timer (báo âm thanh), Calculator (biểu thức + - * / % ^ và ngoặc), Random Picker, About Script, Server Info (Place ID, Job ID, players, ping, uptime, FPS, profile), Password Generator, Text Counter, Base64 Encode/Decode, URL Encode, UPPERCASE/lowercase Text, Save/Load Notepad (`ryan_mods_v9_note.txt`).
+  - **Nhân vật & teleport (8)**: Freeze Character (neo HRP, tự bỏ neo khi tắt), Auto Clicker (~20 click/giây), Respawn Character, Teleport to Spawn, Teleport Quest Giver, Teleport Farm Spot, Teleport Nearest Boss, Teleport Nearest Chest.
+- **Lưu ý trung thực v9**: Ultra Kill Aura/Ultra Fast Attack/Hitbox Super/Gather Mobs là thay đổi client-side; server có thể ghi đè vị trí/sát thương hoặc anti-cheat phát hiện (gửi remote M1 dày đặc và gom quái rất dễ bị chú ý). `GuiService:OpenBrowserWindow` có thể bị chặn/không tồn tại; copy link cần `setclipboard`. Notepad cần `writefile`/`readfile` để lưu bền, nếu thiếu chỉ giữ trong phiên. v9 đã kiểm tra bằng `luac -p` và mock Roblox (hồi quy toàn bộ v7/v8, 50 hàng tiện ích, auto-enable combat, Hitbox Super, gom quái + khôi phục, hub YouTube/Google + lịch sử, công cụ/overlay/HUD, 5 kích thước màn hình và `noasset`), **chưa test trong Roblox thật**.
 
 ## Cập nhật v8 — Trợ thủ farm/PVP thông minh, ESP nâng cao, waypoint, hồ sơ & giao diện đa ngôn ngữ
 
@@ -85,7 +98,8 @@ cat source/head.lua source/data.lua source/body.lua > blox_fruits_ryan.lua
 ## Giới hạn
 
 - Chưa test trong Roblox thật; mọi thứ mới chỉ kiểm tra bằng `luac -p` và mock Roblox. Tên remote, cấu trúc tracker và tên quái có thể đổi theo bản cập nhật game.
-- Chức năng phía client (Anti Stun/Fling, No Cooldown, Instant TP, Anti Kick, Super Attack/Hitbox, Aim Prediction, Auto Dodge, Auto Ken, Click TP, ESP/Tracer, Fruit Alert, Anti Void/Unstuck) có thể bị server ghi đè hoặc anti-cheat phát hiện; script không đảm bảo bypass anti-cheat server-side.
-- Lưu profile/waypoint/runtime cần executor có `writefile`/`readfile`; nếu thiếu, dữ liệu chỉ giữ trong phiên hiện tại.
+- Chức năng phía client (Anti Stun/Fling, No Cooldown, Instant TP, Anti Kick, Super Attack/Hitbox, Hitbox Super, Ultra Kill Aura, Ultra Fast Attack, Gather Quest Mobs, Aim Prediction, Auto Dodge, Auto Ken, Click TP, ESP/Tracer, Fruit Alert, Anti Void/Unstuck) có thể bị server ghi đè hoặc anti-cheat phát hiện; script không đảm bảo bypass anti-cheat server-side.
+- **YouTube Hub / Google Hub không phải webview trong game**: Roblox chặn nhúng trang web/YouTube; hub chỉ tìm kiếm và mở link ngoài qua `GuiService:OpenBrowserWindow` (nếu được hỗ trợ) hoặc sao chép link vào clipboard. Một số executor/mobile không có `OpenBrowserWindow` hoặc `setclipboard`.
+- Lưu profile/waypoint/runtime/notepad cần executor có `writefile`/`readfile`; nếu thiếu, dữ liệu chỉ giữ trong phiên hiện tại. File v8 (`ryan_mods_v8_profiles.json`, `ryan_mods_v8_state.json`, `ryan_mods_v8_waypoints.json`) được tái sử dụng; ghi chú v9 dùng `ryan_mods_v9_note.txt`, lịch sử web nằm trong state.
 - Với Matcha Hybrid nên tắt "Remote Quest Accept" (từng gây crash client dưới Matcha).
 - Quest Submerged (lv 2600+) chỉ có toạ độ chỗ đánh quái, dùng remote accept cho vùng này.

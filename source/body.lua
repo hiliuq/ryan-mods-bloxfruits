@@ -91,6 +91,71 @@ local I18N_VI = {
     ["Unstuck Delay"]="Độ trễ chống kẹt", ["Auto Dodge!"]="Tự né!",
     ["Tap a player to select"]="Chạm người chơi để chọn", ["Tap a target to select"]="Chạm mục tiêu để chọn",
     ["Tap to teleport / toggle delete"]="Chạm để dịch chuyển / bật xóa",
+    -- v9 combat
+    ["Ultra Kill Aura (Auto Combat)"]="Ultra Kill Aura (Tự chiến)",
+    ["Ultra Fast Attack (200/s)"]="Siêu đánh nhanh (200/s)",
+    ["Hitbox Super (Mega)"]="Hitbox siêu to (Mega)",
+    ["Hitbox Super Size"]="Cỡ Hitbox siêu to",
+    ["Gather Quest Mobs (Farm)"]="Gom quái nhiệm vụ (Farm)",
+    ["Gather Radius"]="Bán kính gom quái",
+    ["Gather Speed"]="Tốc độ gom quái",
+    ["Auto Enable Combat (Farm/PVP)"]="Tự bật chiến đấu (Farm/PVP)",
+    -- v9 web hub
+    ["YouTube Hub"]="YouTube Hub", ["Google Hub"]="Google Hub",
+    ["TikTok Search"]="Tìm trên TikTok", ["TikTok Trending"]="TikTok xu hướng",
+    ["Google Search"]="Tìm Google", ["Google Images"]="Tìm ảnh Google",
+    ["Google Translate"]="Dịch Google", ["Google Maps"]="Bản đồ Google",
+    ["Reddit Search"]="Tìm Reddit", ["Blox Fruits Wiki"]="Wiki Blox Fruits",
+    ["Blox Fruits Trello"]="Trello Blox Fruits", ["Open Custom URL"]="Mở URL tùy chỉnh",
+    -- v9 share / copy
+    ["Copy Loader"]="Sao chép Loader", ["Copy Script Info"]="Sao chép thông tin script",
+    ["Copy Server Job ID"]="Sao chép Job ID server", ["Copy Player List"]="Sao chép danh sách người chơi",
+    ["Copy Coordinates"]="Sao chép tọa độ", ["Copy Status"]="Sao chép trạng thái",
+    ["Copy Quest Info"]="Sao chép thông tin nhiệm vụ", ["Copy Waypoints"]="Sao chép Waypoint",
+    -- v9 display
+    ["Info HUD"]="Bảng thông tin HUD", ["Camera FOV"]="Góc nhìn Camera (FOV)",
+    ["Reset Camera"]="Đặt lại Camera", ["Hide Accessories"]="Ẩn phụ kiện",
+    ["Mute Game Sounds"]="Tắt âm thanh game", ["Minimal UI"]="Giao diện tối giản",
+    -- v9 tools
+    ["Start / Restart Stopwatch"]="Bắt đầu / Đặt lại đồng hồ bấm giây",
+    ["Stopwatch Time"]="Xem đồng hồ bấm giây", ["Countdown Timer"]="Hẹn giờ đếm ngược",
+    ["Calculator"]="Máy tính", ["Random Picker"]="Chọn ngẫu nhiên",
+    ["About Script"]="Giới thiệu script", ["Server Info"]="Thông tin server",
+    ["Password Generator"]="Tạo mật khẩu", ["Text Counter"]="Đếm ký tự văn bản",
+    ["Base64 Encode"]="Mã hóa Base64", ["Base64 Decode"]="Giải mã Base64",
+    ["URL Encode"]="Mã hóa URL", ["UPPERCASE Text"]="Chữ IN HOA",
+    ["lowercase Text"]="chữ thường", ["Save Notepad"]="Lưu ghi chú", ["Load Notepad"]="Tải ghi chú",
+    -- v9 char / teleport
+    ["Freeze Character (Anchor)"]="Đóng băng nhân vật (Neo)", ["Auto Clicker"]="Tự click",
+    ["Respawn Character"]="Hồi sinh nhân vật", ["Teleport to Spawn"]="Tới điểm hồi sinh",
+    ["Teleport Quest Giver"]="Tới NPC nhận nhiệm vụ", ["Teleport Farm Spot"]="Tới chỗ farm nhiệm vụ",
+    ["Teleport Nearest Boss"]="Tới Boss gần nhất", ["Teleport Nearest Chest"]="Tới rương gần nhất",
+    -- v9 hub / overlay
+    ["W E B   &   S E A R C H"]="W E B   &   T Ì M   K I Ế M",
+    ["H U D   &   D I S P L A Y"]="H U D   &   H I Ể N   T H Ị",
+    ["S H A R E   &   C O P Y"]="C H I A   S Ẻ   &   S A O   C H É P",
+    ["T O O L S   &   I N F O"]="C Ô N G   C Ụ   &   T H Ô N G   T I N",
+    ["C H A R   &   T P"]="N H Â N   V Ậ T   &   T P",
+    ["YOUTUBE HUB"]="YOUTUBE HUB", ["GOOGLE HUB"]="GOOGLE HUB",
+    ["Search YouTube..."]="Tìm trên YouTube...", ["Search Google..."]="Tìm trên Google...",
+    ["SEARCH"]="TÌM", ["SWITCH"]="ĐỔI", ["ABOUT SCRIPT"]="GIỚI THIỆU SCRIPT",
+    ["SERVER INFO"]="THÔNG TIN SERVER", ["STOPWATCH"]="ĐỒNG HỒ BẤM GIÂY",
+    ["RESET STOPWATCH"]="ĐẶT LẠI ĐỒNG HỒ",
+    ["Tap a link to open"]="Chạm liên kết để mở", ["Quick links & recent searches"]="Liên kết nhanh & tìm gần đây",
+    ["Opened in browser: %s"]="Đã mở trình duyệt: %s",
+    ["Link copied (browser unavailable): %s"]="Đã sao chép link (không mở được trình duyệt): %s",
+    ["Open link failed: %s"]="Mở link thất bại: %s", ["Copied: %s"]="Đã sao chép: %s",
+    ["Clipboard unavailable; result: %s"]="Không có clipboard; kết quả: %s",
+    ["Auto combat enabled"]="Đã tự bật chiến đấu", ["Timer finished!"]="Hết giờ!",
+    ["Timer set: %ds"]="Đã hẹn giờ: %ds", ["Stopwatch started"]="Đã bắt đầu đồng hồ",
+    ["Camera FOV: %s"]="FOV Camera: %s", ["Camera reset"]="Đã đặt lại camera",
+    ["Result: %s"]="Kết quả: %s", ["Invalid expression"]="Biểu thức không hợp lệ",
+    ["Notepad saved"]="Đã lưu ghi chú", ["Notepad saved in memory only"]="Chỉ lưu ghi chú trong phiên",
+    ["Notepad loaded"]="Đã tải ghi chú", ["Notepad empty"]="Ghi chú trống",
+    ["Respawn requested"]="Đã yêu cầu hồi sinh", ["Search query empty"]="Chưa nhập nội dung tìm kiếm",
+    ["Gather: %d mobs"]="Gom: %d quái", ["No quest giver"]="Không có NPC nhiệm vụ",
+    ["No farm spot"]="Không có chỗ farm", ["No boss found"]="Không tìm thấy Boss",
+    ["No chest found"]="Không tìm thấy rương", ["No spawn found"]="Không tìm thấy điểm hồi sinh",
 }
 
 local function tr(text, ...)
@@ -430,6 +495,22 @@ local function ensureNet()
     return M1.regAttack ~= nil and M1.regHit ~= nil
 end
 
+-- v9: Farm LV / Kill Player automatically enables the combined combat suite
+-- (Ultra Kill Aura + Ultra Fast Attack + Hitbox Super + Gather Mobs).
+S.autoEnableCombat = function()
+    if not S.autoCombat then return false end
+    local changed = false
+    local flags = { "killAura", "ultraKillAura", "ultraFastAttack", "hitboxSuper", "gatherMobs" }
+    for _, key in ipairs(flags) do
+        if not S[key] then S[key] = true; changed = true end
+    end
+    if changed then
+        if type(S.refreshGui) == "function" then pcall(S.refreshGui) end
+        S.status = tr("Auto combat enabled")
+    end
+    return changed
+end
+
 local function enemyAlive(model)
     if not model or not model.Parent then return false end
     local hum = model:FindFirstChildOfClass("Humanoid")
@@ -447,8 +528,15 @@ local function enemyHitPart(model)
 end
 
 local function combatRange()
+    if S.hitboxSuper then
+        local base = math.max(tonumber(S.hitboxSize) or 35, tonumber(S.hitboxSuperSize) or 90)
+        return math.max(M1.maxDist, base + 80)
+    end
     if S.hitboxExpand then
         return math.max(M1.maxDist, (tonumber(S.hitboxSize) or 35) + 80)
+    end
+    if S.ultraKillAura or S.ultraFastAttack then
+        return math.max(M1.maxDist, tonumber(S.auraRadius) or 60)
     end
     return M1.maxDist
 end
@@ -459,11 +547,16 @@ local function collectHits(target, prof)
     local myPos = root.Position
     local maxDist = combatRange()
     local extraRange = maxDist
+    if S.ultraKillAura or S.ultraFastAttack or S.hitboxSuper then
+        extraRange = math.max(maxDist, tonumber(S.auraRadius) or 60, tonumber(S.gatherRadius) or 0)
+    end
     if S.multiTarget and S.autoFarm then
         extraRange = math.max(maxDist, tonumber(S.multiTargetRadius) or 60, (tonumber(S.hitboxSize) or 35) + 80)
+        if S.hitboxSuper then extraRange = math.max(extraRange, tonumber(S.hitboxSuperSize) or 90) end
     end
     local maxExtra = S.hitboxExpand and 18 or M1.maxExtra
     if S.multiTarget and S.autoFarm then maxExtra = math.max(maxExtra, 18) end
+    if S.ultraKillAura or S.ultraFastAttack or S.hitboxSuper then maxExtra = math.max(maxExtra, 42) end
     local function inRange(part, range)
         local ok, pos = pcall(function() return part.Position end)
         return ok and pos and (pos - myPos).Magnitude <= (range or maxDist)
@@ -490,15 +583,16 @@ local function collectHits(target, prof)
     if not primary then return nil, {}, nil end
 
     local extras = {}
+    local extraCap = (S.hitboxSuper or S.ultraKillAura or S.ultraFastAttack) and 90 or 60
     if prof.allParts then
         for _, enemy in ipairs(enemies) do
             for _, part in ipairs(enemy:GetChildren()) do
                 if part:IsA("BasePart") and inRange(part, extraRange) then
                     extras[#extras + 1] = { enemy, part }
-                    if #extras >= 60 then break end
+                    if #extras >= extraCap then break end
                 end
             end
-            if #extras >= 60 then break end
+            if #extras >= extraCap then break end
         end
     else
         for _, enemy in ipairs(enemies) do
@@ -519,9 +613,10 @@ local function remoteSwing(target, forceFast)
     if S.invokeBusy then return false end
     local now = clock()
     local rate = S.attackRate
-    if S.superAttack then rate = 130
+    if S.ultraFastAttack then rate = 240
+    elseif S.superAttack then rate = 130
     elseif S.fastAttack or forceFast then rate = 55
-    elseif S.killAura then rate = 22 end
+    elseif S.killAura or S.ultraKillAura or S.autoFarm then rate = 22 end
     if now - M1.lastFire < 1 / math.max(2, rate) then return false end
     if not ensureNet() then
         warnThrottled("net", "Modules.Net attack remotes not found; using click fallback", 20)
@@ -534,7 +629,7 @@ local function remoteSwing(target, forceFast)
     if now - M1.lastSwing > M1.comboReset then M1.combo = 0 end
     M1.combo = M1.combo % M1.comboLen + 1
     M1.lastSwing = now
-    local reps = S.superAttack and 2 or 1
+    local reps = S.ultraFastAttack and 3 or (S.superAttack and 2 or 1)
     local okHit = true
     for _ = 1, reps do
         if not primary.Parent then break end
@@ -575,8 +670,12 @@ local function boostCombatFramework()
                 controller.blocking = false
                 controller.timeToNextAttack = nowTick - 1
                 controller.timeToNextBlock = nowTick - 1
-                controller.increment = S.superAttack and 5 or 3
-                controller.hitboxMagnitude = S.hitboxExpand and math.max(150, (tonumber(S.hitboxSize) or 35) * 4) or 120
+                controller.increment = S.ultraFastAttack and 8 or (S.superAttack and 5 or 3)
+                if S.hitboxSuper then
+                    controller.hitboxMagnitude = math.max(220, (tonumber(S.hitboxSuperSize) or 90) * 5)
+                else
+                    controller.hitboxMagnitude = S.hitboxExpand and math.max(150, (tonumber(S.hitboxSize) or 35) * 4) or 120
+                end
                 if controller.attackType ~= nil then controller.attackType = 1 end
                 if type(controller.attack) == "function" then
                     pcall(controller.attack, controller)
@@ -856,6 +955,86 @@ local function spawnCentroid(mob)
 end
 
 -- ---------------------------------------------------------------------------
+-- v9: Gather quest mobs into one spot near the player (client-side move)
+-- ---------------------------------------------------------------------------
+do
+    local gathered = {}
+    local lastAt = 0
+    local function restoreGathered()
+        for model, data in pairs(gathered) do
+            if model and model.Parent and data and data.cframe then
+                local hrp = model:FindFirstChild("HumanoidRootPart")
+                if hrp then pcall(function() hrp.CFrame = data.cframe end) end
+            end
+        end
+        table.clear(gathered)
+        S.gatherCount = 0
+    end
+    S.cleanupGather = restoreGathered
+    S.gatherTick = function()
+        if not S.gatherMobs or not S.running then
+            if next(gathered) ~= nil then restoreGathered() end
+            return
+        end
+        local combatOn = S.autoFarm or S.killAura or S.ultraKillAura or S.killTargetName or S.autoBoss or S.autoScanKill
+        if not combatOn then
+            if next(gathered) ~= nil then restoreGathered() end
+            return
+        end
+        local root = getRoot()
+        if not root then return end
+        local now = clock()
+        local dt = now - lastAt
+        if not (dt > 0) or dt > 0.25 then dt = 1 / 60 end
+        lastAt = now
+        local folder = Workspace:FindFirstChild("Enemies")
+        if not folder then return end
+        local radius = tonumber(S.gatherRadius) or 150
+        local speed = tonumber(S.gatherSpeed) or 120
+        local center = root.Position
+        if not validPos(center) then return end
+        local mob = (S.autoFarm and S.currentFarmMob) or nil
+        local count = 0
+        local seen = {}
+        for _, enemy in ipairs(folder:GetChildren()) do
+            if enemy:IsA("Model") and enemyAlive(enemy) and (not mob or enemyNameMatches(enemy.Name, mob)) then
+                local hrp = enemy:FindFirstChild("HumanoidRootPart")
+                if hrp then
+                    local okP, pos = pcall(function() return hrp.Position end)
+                    if okP and validPos(pos) and (pos - center).Magnitude <= radius then
+                        seen[enemy] = true
+                        if not gathered[enemy] then
+                            local okCF, cf = pcall(function() return hrp.CFrame end)
+                            gathered[enemy] = { cframe = okCF and cf or nil }
+                        end
+                        count = count + 1
+                        local angle = (count * 137.5) % 360
+                        local ring = 4 + math.floor((count - 1) / 8) * 2.5
+                        local rad = math.rad(angle)
+                        local targetPos = center + Vector3.new(math.cos(rad) * ring, 1.5, math.sin(rad) * ring)
+                        local delta = targetPos - pos
+                        local d = delta.Magnitude
+                        if d > 0.35 then
+                            local step = math.min(d, math.max(6, speed * dt * 2.5))
+                            local newPos = pos + delta.Unit * step
+                            pcall(function() hrp.CFrame = CFrame.new(newPos) end)
+                            pcall(function()
+                                if hrp.AssemblyLinearVelocity ~= nil then hrp.AssemblyLinearVelocity = Vector3.new(0, 0, 0) end
+                                if hrp.Velocity ~= nil then hrp.Velocity = Vector3.new(0, 0, 0) end
+                            end)
+                        end
+                    end
+                end
+            end
+        end
+        for model in pairs(gathered) do
+            if not model.Parent then gathered[model] = nil end
+        end
+        S.gatherCount = count
+    end
+end
+
+-- ---------------------------------------------------------------------------
 -- Dialogue quest accept (fallback when the StartQuest remote is off/fails)
 -- ---------------------------------------------------------------------------
 
@@ -1015,15 +1194,17 @@ local function fightEnemy(enemy, keepFn)
     local lastClick, lastEquip = 0, -10
     local reached = false
     S.fighting = true
+    local ultra = S.ultraKillAura or S.ultraFastAttack
     while S.running and keep() and enemyAlive(enemy) and enemy.Parent do
         if clock() - started > 45 then break end
+        if type(S.gatherTick) == "function" then pcall(S.gatherTick) end
         local root = getRoot()
         if not root then break end
         local ehrp = enemy:FindFirstChild("HumanoidRootPart")
         if not ehrp then break end
         local epos = ehrp.Position
         if not validPos(epos) then break end
-        local dest = epos + (useRemote and Vector3.new(0, 23, 0) or Vector3.new(0, 3, 0))
+        local dest = epos + (useRemote and not ultra and Vector3.new(0, 23, 0) or Vector3.new(0, 3, 0))
         if not reached then
             tweenTo(dest, S.speed, function() return keep() and enemyAlive(enemy) end)
             reached = true
@@ -1032,18 +1213,18 @@ local function fightEnemy(enemy, keepFn)
         end
         if not useRemote then
             local now = clock()
-            local clickGap = S.fastAttack and 0.02 or 0.06
+            local clickGap = S.ultraFastAttack and 0.012 or (S.fastAttack and 0.02 or 0.06)
             if now - lastClick >= clickGap then
                 lastClick = now
-                if S.fastAttack then boostCombatFramework() end
+                if S.ultraFastAttack or S.fastAttack or S.superAttack or S.noCooldown then boostCombatFramework() end
                 if head then head.apply() end
                 clickAttack()
             end
         else
             local now = clock()
-            local equipGap = S.fastAttack and 0.5 or 1.5
+            local equipGap = S.ultraFastAttack and 0.25 or (S.fastAttack and 0.5 or 1.5)
             if now - lastEquip > equipGap then lastEquip = now; ensureWeapon() end
-            if S.fastAttack or S.superAttack then boostCombatFramework() end
+            if S.ultraFastAttack or S.fastAttack or S.superAttack or S.noCooldown then boostCombatFramework() end
             remoteSwing(enemy)
             local hum = enemy:FindFirstChildOfClass("Humanoid")
             local hp = hum and hum.Health or 0
@@ -1127,6 +1308,7 @@ local function smartQuestKey(sea, level, team)
 end
 
 local function farmStep()
+    if S.autoEnableCombat then S.autoEnableCombat() end
     local root = getRoot()
     if not root then S.status = tr("Waiting for character..."); task.wait(0.3); return end
     local level = readLevel()
@@ -1147,6 +1329,8 @@ local function farmStep()
     if not key then S.status = tr("No quest data for level %s", tostring(level)); task.wait(1); return end
     local info = QuestMob[key]
     local mob, need = info[1], info[2]
+    S.currentFarmKey = key
+    S.currentFarmMob = mob
 
     local prevAccepted = farm.accepted
     local prevKey = farm.key
@@ -2027,20 +2211,35 @@ local function aimbotTick()
 end
 
 local function killAuraTick()
-    if not S.killAura or S.invokeBusy then return end
+    if S.invokeBusy then return end
+    local auto = S.autoCombat and (S.autoFarm or S.killTargetName or S.autoBoss or S.autoScanKill)
+    if not (S.killAura or S.ultraKillAura or auto) then return end
     local list = scanLivingEnemies(nil)
-    local best = list[1]
+    if #list == 0 then return end
     local radius = tonumber(S.auraRadius) or 60
-    if not best or best.dist > radius then return end
-    if clock() - (aim.auraEquip or -10) > (S.superAttack and 0.35 or 0.8) then
-        aim.auraEquip = clock()
+    if S.hitboxSuper or S.ultraKillAura or S.ultraFastAttack then
+        radius = math.max(radius, 140)
+    end
+    local best = nil
+    for _, row in ipairs(list) do
+        if (row.dist or 1e9) <= radius then best = row; break end
+    end
+    if not best then return end
+    local now = clock()
+    local equipGap = S.ultraFastAttack and 0.25 or (S.superAttack and 0.35 or 0.8)
+    if now - (aim.auraEquip or -10) > equipGap then
+        aim.auraEquip = now
         ensureWeapon()
     end
-    if S.superAttack or S.fastAttack or S.noCooldown then boostCombatFramework() end
+    if S.ultraFastAttack or S.superAttack or S.fastAttack or S.noCooldown then boostCombatFramework() end
     if S.remoteM1 and ensureNet() then
-        remoteSwing(best.model, S.superAttack)
-    elseif clock() - (aim.auraClick or -10) > (S.superAttack and 0.025 or 0.08) then
-        aim.auraClick = clock()
+        local ok = remoteSwing(best.model, S.superAttack or S.ultraFastAttack)
+        if not ok and S.ultraFastAttack and now - (aim.auraClick or -10) > 0.02 then
+            aim.auraClick = now
+            clickAttack()
+        end
+    elseif now - (aim.auraClick or -10) > (S.ultraFastAttack and 0.015 or S.superAttack and 0.025 or 0.08) then
+        aim.auraClick = now
         clickAttack()
     end
 end
@@ -2070,6 +2269,7 @@ local function startKillPlayer(player)
         S.status = tr("Kill Player: target is dead or missing")
         return false
     end
+    if S.autoEnableCombat then S.autoEnableCombat() end
     kill.target = player
     S.killTargetName = player.Name
     kill.lastHp = hum.Health
@@ -2158,7 +2358,7 @@ local function killPlayerTick()
         end)
     end
 
-    if S.fastAttack then boostCombatFramework() end
+    if S.ultraFastAttack or S.fastAttack or S.superAttack then boostCombatFramework() end
     if S.remoteM1 and ensureNet() then
         remoteSwing(char, true)
         local hp = hum.Health
@@ -2799,6 +2999,39 @@ local function applyExtras()
         end
     end
 
+    -- v9: camera FOV
+    pcall(function()
+        local camera = Workspace.CurrentCamera
+        if camera and tonumber(S.cameraFov) then
+            camera.FieldOfView = tonumber(S.cameraFov) or 70
+        end
+    end)
+
+    -- v9: mute game sounds (restorable)
+    savedEnv.sound = savedEnv.sound or {}
+    local okSnd, SoundService = pcall(function() return game:GetService("SoundService") end)
+    if okSnd and SoundService then
+        if S.muteGame then
+            local count = 0
+            for _, d in ipairs(SoundService:GetDescendants()) do
+                if d:IsA("Sound") then
+                    if savedEnv.sound[d] == nil then
+                        local okV, v = pcall(function() return d.Volume end)
+                        if okV then savedEnv.sound[d] = v end
+                    end
+                    pcall(function() d.Volume = 0 end)
+                    count = count + 1
+                    if count >= 400 then break end
+                end
+            end
+        elseif next(savedEnv.sound) ~= nil then
+            for obj, vol in pairs(savedEnv.sound) do
+                pcall(function() if obj and obj.Parent then obj.Volume = vol end end)
+            end
+            table.clear(savedEnv.sound)
+        end
+    end
+
     for _, plr in ipairs(Players:GetPlayers()) do
         if plr ~= LocalPlayer and plr.Character then
             for _, part in ipairs(plr.Character:GetDescendants()) do
@@ -2811,6 +3044,49 @@ local function applyExtras()
 
     local char = getChar()
     if char then
+        -- v9: hide accessories
+        savedEnv.accessory = savedEnv.accessory or {}
+        for _, acc in ipairs(char:GetChildren()) do
+            local okAcc, isAcc = pcall(function() return acc:IsA("Accessory") or acc:IsA("Accoutrement") end)
+            if okAcc and isAcc then
+                for _, part in ipairs(acc:GetDescendants()) do
+                    if part:IsA("BasePart") then
+                        if S.hideAccessories then
+                            if savedEnv.accessory[part] == nil then
+                                local okT, tr = pcall(function() return part.Transparency end)
+                                savedEnv.accessory[part] = okT and tr or 0
+                            end
+                            pcall(function()
+                                part.LocalTransparencyModifier = 1
+                                part.Transparency = 1
+                            end)
+                        elseif savedEnv.accessory[part] ~= nil then
+                            local orig = savedEnv.accessory[part]
+                            pcall(function()
+                                part.Transparency = orig
+                                part.LocalTransparencyModifier = S.invisible and 1 or 0
+                            end)
+                            savedEnv.accessory[part] = nil
+                        end
+                    end
+                end
+            end
+        end
+        -- v9: freeze character by anchoring root
+        local rootF = getRoot()
+        if rootF then
+            if S.freezeChar then
+                if not savedEnv.anchor then
+                    local okA, a = pcall(function() return rootF.Anchored end)
+                    savedEnv.anchor = { root = rootF, value = okA and a or false }
+                end
+                pcall(function() rootF.Anchored = true end)
+            elseif savedEnv.anchor then
+                local savedA = savedEnv.anchor
+                if savedA.root then pcall(function() savedA.root.Anchored = savedA.value end) end
+                savedEnv.anchor = nil
+            end
+        end
         local hum = char:FindFirstChildOfClass("Humanoid")
         if hum and hum.Health > 0 then
             if S.walkSpeedOn then
@@ -2893,17 +3169,26 @@ local function restoreHitboxes()
 end
 
 local function hitboxTick()
-    if not S.hitboxExpand then
+    local superOn = S.hitboxSuper
+    if not S.hitboxExpand and not superOn then
         if next(hitboxSaved) ~= nil then restoreHitboxes() end
         return
     end
-    local size = math.clamp(tonumber(S.hitboxSize) or 35, 8, 120)
+    local size
+    if superOn then
+        size = math.clamp(math.max(tonumber(S.hitboxSize) or 35, tonumber(S.hitboxSuperSize) or 90), 20, 220)
+    else
+        size = math.clamp(tonumber(S.hitboxSize) or 35, 8, 120)
+    end
+    local partNames = superOn
+        and { "Head", "HumanoidRootPart", "UpperTorso", "LowerTorso", "Torso" }
+        or { "Head", "HumanoidRootPart" }
     local seen = {}
     local folder = Workspace:FindFirstChild("Enemies")
     if folder then
         for _, enemy in ipairs(folder:GetChildren()) do
             if enemy:IsA("Model") and enemyAlive(enemy) then
-                for _, partName in ipairs({ "Head", "HumanoidRootPart" }) do
+                for _, partName in ipairs(partNames) do
                     local part = enemy:FindFirstChild(partName)
                     if part and part:IsA("BasePart") then
                         seen[part] = true
@@ -3232,6 +3517,613 @@ S.startClickTp = function()
     end)
 end
 
+-- ---------------------------------------------------------------------------
+-- v9: 50 utilities + YouTube/Google hub helpers
+-- (wrapped in a closure to keep the main chunk below the Lua local limit)
+-- ---------------------------------------------------------------------------
+do (function()
+    local function copyText(text)
+        local s = tostring(text or "")
+        S.lastCopied = s
+        local fn = setclipboard or toclipboard
+        if type(fn) == "function" then
+            local ok = pcall(fn, s)
+            if ok then return true end
+        end
+        return false
+    end
+
+    local function openUrl(url)
+        S.lastOpenedUrl = tostring(url or "")
+        local ok = false
+        if type(url) == "string" and #url > 0 then
+            local okS, svc = pcall(function() return game:GetService("GuiService") end)
+            if okS and svc then
+                ok = pcall(function() svc:OpenBrowserWindow(url) end)
+            end
+        end
+        if ok then
+            S.status = tr("Opened in browser: %s", url)
+        else
+            local copied = copyText(url)
+            if copied then
+                S.status = tr("Link copied (browser unavailable): %s", url)
+            else
+                S.status = tr("Open link failed: %s", url)
+            end
+        end
+        return ok
+    end
+
+    local function urlEncode(str)
+        return (string.gsub(tostring(str or ""), "([^%w%-%_%.%~])", function(c)
+            return string.format("%%%02X", string.byte(c))
+        end))
+    end
+
+    local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    local function b64encode(data)
+        data = tostring(data or "")
+        local out = {}
+        local i = 1
+        while i <= #data do
+            local a = string.byte(data, i) or 0
+            local b = string.byte(data, i + 1)
+            local c = string.byte(data, i + 2)
+            local n = a * 65536 + (b or 0) * 256 + (c or 0)
+            local c1 = math.floor(n / 262144) % 64
+            local c2 = math.floor(n / 4096) % 64
+            local c3 = math.floor(n / 64) % 64
+            local c4 = n % 64
+            local chunk = B64:sub(c1 + 1, c1 + 1) .. B64:sub(c2 + 1, c2 + 1)
+            chunk = chunk .. (b and B64:sub(c3 + 1, c3 + 1) or "=")
+            chunk = chunk .. (c and B64:sub(c4 + 1, c4 + 1) or "=")
+            out[#out + 1] = chunk
+            i = i + 3
+        end
+        return table.concat(out)
+    end
+
+    local function b64decode(data)
+        data = string.gsub(tostring(data or ""), "[^%w%+/%=]", "")
+        local function val(ch)
+            if not ch or ch == "=" then return nil end
+            local p = B64:find(ch, 1, true)
+            return p and (p - 1) or nil
+        end
+        local out = {}
+        local i = 1
+        while i <= #data do
+            local v1 = val(data:sub(i, i)) or 0
+            local v2 = val(data:sub(i + 1, i + 1)) or 0
+            local v3 = val(data:sub(i + 2, i + 2))
+            local v4 = val(data:sub(i + 3, i + 3))
+            local n = v1 * 262144 + v2 * 4096 + (v3 or 0) * 64 + (v4 or 0)
+            out[#out + 1] = string.char(math.floor(n / 65536) % 256)
+            if v3 then out[#out + 1] = string.char(math.floor(n / 256) % 256) end
+            if v4 then out[#out + 1] = string.char(n % 256) end
+            i = i + 4
+        end
+        return table.concat(out)
+    end
+
+    local function evalMath(expr)
+        local s = string.gsub(tostring(expr or ""), "%s+", "")
+        if s == "" or #s > 160 then return nil end
+        local pos = 1
+        local parseExpression
+        local function peek() return s:sub(pos, pos) end
+        local function parseNumber()
+            local rest = s:sub(pos)
+            local num = rest:match("^%d+%.?%d*") or rest:match("^%.%d+")
+            if not num or #num == 0 then error("number expected") end
+            pos = pos + #num
+            return tonumber(num)
+        end
+        local function parseFactor()
+            local ch = peek()
+            if ch == "+" then pos = pos + 1; return parseFactor() end
+            if ch == "-" then pos = pos + 1; return -parseFactor() end
+            if ch == "(" then
+                pos = pos + 1
+                local v = parseExpression()
+                if peek() ~= ")" then error("missing )") end
+                pos = pos + 1
+                return v
+            end
+            return parseNumber()
+        end
+        local function parsePower()
+            local base = parseFactor()
+            if peek() == "^" then pos = pos + 1; return base ^ parsePower() end
+            return base
+        end
+        local function parseTerm()
+            local v = parsePower()
+            while true do
+                local ch = peek()
+                if ch == "*" then pos = pos + 1; v = v * parsePower()
+                elseif ch == "/" then pos = pos + 1; local d = parsePower(); if d == 0 then error("div0") end; v = v / d
+                elseif ch == "%" then pos = pos + 1; local d = parsePower(); if d == 0 then error("div0") end; v = v % d
+                else break end
+            end
+            return v
+        end
+        parseExpression = function()
+            local v = parseTerm()
+            while true do
+                local ch = peek()
+                if ch == "+" then pos = pos + 1; v = v + parseTerm()
+                elseif ch == "-" then pos = pos + 1; v = v - parseTerm()
+                else break end
+            end
+            return v
+        end
+        local ok, res = pcall(function()
+            local v = parseExpression()
+            if pos <= #s then error("bad char") end
+            return v
+        end)
+        if ok and type(res) == "number" then return res end
+        return nil
+    end
+
+    local function fmtTime(sec)
+        sec = math.max(0, tonumber(sec) or 0)
+        local m = math.floor(sec / 60)
+        local s = sec - m * 60
+        return string.format("%02d:%04.1f", m, s)
+    end
+
+    local function addWebHistory(mode, query)
+        if mode ~= "youtube" and mode ~= "google" then return end
+        query = tostring(query or ""):match("^%s*(.-)%s*$")
+        if query == "" then return end
+        S.webHistory = S.webHistory or {}
+        for i, row in ipairs(S.webHistory) do
+            if row.mode == mode and string.lower(tostring(row.q or "")) == string.lower(query) then
+                table.remove(S.webHistory, i)
+                break
+            end
+        end
+        table.insert(S.webHistory, 1, { mode = mode, q = query })
+        while #S.webHistory > 12 do table.remove(S.webHistory) end
+        if type(S.saveRuntime) == "function" then pcall(S.saveRuntime) end
+    end
+
+    local function nearestChestPos()
+        local root = getRoot()
+        local myPos = root and root.Position or Vector3.new(0, 0, 0)
+        local bestPos, bestDist = nil, math.huge
+        local function consider(part)
+            if not part then return end
+            local okP, p = pcall(function() return part.Position end)
+            if okP and validPos(p) then
+                local d = (p - myPos).Magnitude
+                if d < bestDist then bestPos, bestDist = p, d end
+            end
+        end
+        local models = Workspace:FindFirstChild("ChestModels")
+        if models then
+            for _, chest in ipairs(models:GetChildren()) do
+                consider(chest:FindFirstChild("RootPart") or chest:FindFirstChildWhichIsA("BasePart"))
+            end
+        end
+        for _, inst in ipairs(Workspace:GetChildren()) do
+            if inst:IsA("BasePart") and (inst.Name == "Chest1" or inst.Name == "Chest2" or inst.Name == "Chest3") then
+                consider(inst)
+            end
+        end
+        return bestPos
+    end
+
+    local NOTE_PATH = "ryan_mods_v9_note.txt"
+    local LOADER_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=9"
+    local ABOUT_TEXT = table.concat({
+        "RYAN MODS — Blox Fruits Hub v9",
+        "Loader: loadstring(game:HttpGet(\"" .. LOADER_URL .. "\"))()",
+        "50 utilities: YouTube Hub, Google Hub, TikTok search, tools, HUD, copy/share, teleports...",
+        "Repo: https://github.com/hiliuq/ryan-mods-bloxfruits",
+    }, "\n")
+
+    local function ask(ctx, title, defaultText, cb)
+        if ctx and type(ctx.prompt) == "function" then
+            ctx.prompt(tr(title), defaultText or "", cb)
+            return true
+        end
+        return false
+    end
+
+    local function done(ctx)
+        if ctx and type(ctx.refresh) == "function" then pcall(ctx.refresh) end
+    end
+
+    local function copyResult(text, label)
+        local copied = copyText(text)
+        if copied then
+            S.status = tr("Copied: %s", tostring(label or text))
+        else
+            S.status = tr("Clipboard unavailable; result: %s", tostring(text):sub(1, 100))
+        end
+        done(nil)
+        return copied
+    end
+
+    S.openExternalUrl = openUrl
+    S.copyText = copyText
+    S.addWebHistory = addWebHistory
+    S.urlEncode = urlEncode
+
+    S.runUtil = function(key, ctx)
+        local root = getRoot()
+        local function promptSearch(title, urlPrefix)
+            ask(ctx, title, "", function(text)
+                local q = tostring(text or ""):match("^%s*(.-)%s*$")
+                if q == "" then S.status = tr("Search query empty"); return end
+                openUrl(urlPrefix .. urlEncode(q))
+                done(ctx)
+            end)
+        end
+        if key == "youtubeHub" then
+            if ctx and ctx.openHub then ctx.openHub("youtube") end
+        elseif key == "googleHub" then
+            if ctx and ctx.openHub then ctx.openHub("google") end
+        elseif key == "tiktokSearch" then
+            promptSearch("TikTok Search", "https://www.tiktok.com/search?q=")
+        elseif key == "tiktokTrending" then
+            openUrl("https://www.tiktok.com/discover")
+        elseif key == "googleSearch" then
+            promptSearch("Google Search", "https://www.google.com/search?q=")
+        elseif key == "googleImages" then
+            promptSearch("Google Images", "https://www.google.com/search?tbm=isch&q=")
+        elseif key == "googleTranslate" then
+            promptSearch("Google Translate", "https://translate.google.com/?sl=auto&tl=vi&op=translate&text=")
+        elseif key == "googleMaps" then
+            promptSearch("Google Maps", "https://www.google.com/maps/search/")
+        elseif key == "redditSearch" then
+            promptSearch("Reddit Search", "https://www.reddit.com/search/?q=")
+        elseif key == "bloxWiki" then
+            openUrl("https://bloxfruits.fandom.com/wiki/Blox_Fruits_Wiki")
+        elseif key == "bloxTrello" then
+            openUrl("https://www.google.com/search?q=" .. urlEncode("Blox Fruits Trello"))
+        elseif key == "openCustomUrl" then
+            ask(ctx, "Open Custom URL", "https://", function(text)
+                local url = tostring(text or ""):match("^%s*(.-)%s*$")
+                if url == "" then return end
+                if not string.find(url, "://", 1, true) then url = "https://" .. url end
+                openUrl(url)
+                done(ctx)
+            end)
+        elseif key == "copyLoader" then
+            local text = "loadstring(game:HttpGet(\"" .. LOADER_URL .. "\"))()"
+            copyResult(text, text)
+        elseif key == "copyAbout" then
+            copyResult(ABOUT_TEXT, "script info")
+        elseif key == "copyServerId" then
+            local jobId = "?"
+            pcall(function() jobId = tostring(game.JobId) end)
+            copyResult(jobId, jobId)
+        elseif key == "copyPlayers" then
+            local names = {}
+            for _, plr in ipairs(Players:GetPlayers()) do names[#names + 1] = plr.Name end
+            if #names == 0 then names[1] = LocalPlayer.Name end
+            local text = table.concat(names, ", ")
+            copyResult(text, text)
+        elseif key == "copyCoords" then
+            local text = "0, 0, 0"
+            if root and root.Position then
+                local p = root.Position
+                text = string.format("%.1f, %.1f, %.1f", p.X, p.Y, p.Z)
+            end
+            copyResult(text, text)
+        elseif key == "copyStatus" then
+            copyResult(tostring(S.status or ""), "status")
+        elseif key == "copyQuest" then
+            local text = string.format("Sea %s | Lv %s | Faction %s | Quest %s | Mob %s",
+                tostring(S.sea or "?"), tostring(S.level or "?"), tostring(currentFaction() or "?"),
+                tostring(S.currentFarmKey or "-"), tostring(S.currentFarmMob or "-"))
+            copyResult(text, text)
+        elseif key == "copyWaypoints" then
+            local raw = jsonEncode(S.waypoints or {}) or "[]"
+            copyResult(raw, "waypoints")
+        elseif key == "cameraFov" then
+            local list = { 70, 85, 100, 120 }
+            local cur = tonumber(S.cameraFov) or 70
+            local idx = 1
+            for i, v in ipairs(list) do if v == cur then idx = i end end
+            S.cameraFov = list[idx % #list + 1]
+            pcall(function()
+                local camera = Workspace.CurrentCamera
+                if camera then camera.FieldOfView = S.cameraFov end
+            end)
+            S.status = tr("Camera FOV: %s", tostring(S.cameraFov))
+            done(ctx)
+        elseif key == "resetCamera" then
+            S.cameraFov = 70
+            pcall(function()
+                local camera = Workspace.CurrentCamera
+                if camera then
+                    camera.FieldOfView = 70
+                    camera.CameraType = Enum.CameraType.Custom
+                end
+            end)
+            S.status = tr("Camera reset")
+            done(ctx)
+        elseif key == "stopwatchStart" then
+            S.stopwatchAt = clock()
+            S.stopwatchRunning = true
+            S.stopwatchElapsed = 0
+            S.status = tr("Stopwatch started")
+            done(ctx)
+        elseif key == "stopwatchView" then
+            if S.stopwatchRunning and S.stopwatchAt then
+                S.stopwatchElapsed = math.max(0, clock() - S.stopwatchAt)
+            end
+            if ctx and type(ctx.list) == "function" then ctx.list("stopwatch") end
+        elseif key == "timerSet" then
+            ask(ctx, "Countdown Timer", "60", function(text)
+                local raw = tostring(text or ""):match("^%s*(.-)%s*$")
+                local sec = tonumber(raw)
+                if not sec then
+                    local mm, ss = raw:match("^(%d+):(%d+)$")
+                    if mm and ss then sec = tonumber(mm) * 60 + tonumber(ss) end
+                end
+                sec = tonumber(sec) or 0
+                if sec <= 0 then S.status = tr("Invalid expression"); done(ctx); return end
+                S.timerTotal = sec
+                S.timerEnd = clock() + sec
+                S.timerAlerted = false
+                S.status = tr("Timer set: %ds", math.floor(sec))
+                done(ctx)
+            end)
+        elseif key == "calculator" then
+            ask(ctx, "Calculator", "2+2*2", function(text)
+                local res = evalMath(text)
+                if res == nil then
+                    S.status = tr("Invalid expression")
+                else
+                    local out = string.format("%.10g", res)
+                    S.lastResult = out
+                    copyText(out)
+                    S.status = tr("Result: %s", out)
+                end
+                done(ctx)
+            end)
+        elseif key == "randomPick" then
+            ask(ctx, "Random Picker", "A, B, C", function(text)
+                local items = {}
+                for token in string.gmatch(tostring(text or ""), "[^,]+") do
+                    local t = token:match("^%s*(.-)%s*$")
+                    if t ~= "" then items[#items + 1] = t end
+                end
+                if #items == 0 then S.status = tr("Invalid expression"); done(ctx); return end
+                local pick = items[math.random(1, #items)]
+                S.lastResult = pick
+                copyText(pick)
+                S.status = tr("Result: %s", pick)
+                done(ctx)
+            end)
+        elseif key == "aboutScript" then
+            if ctx and type(ctx.list) == "function" then ctx.list("about") end
+        elseif key == "serverInfo" then
+            if ctx and type(ctx.list) == "function" then ctx.list("server") end
+        elseif key == "passwordGen" then
+            ask(ctx, "Password Generator", "16", function(text)
+                local len = math.clamp(tonumber(text) or 16, 4, 64)
+                local chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*-_=+"
+                local out = {}
+                for i = 1, len do
+                    local idx = math.random(1, #chars)
+                    out[i] = chars:sub(idx, idx)
+                end
+                local pwd = table.concat(out)
+                S.lastResult = pwd
+                copyText(pwd)
+                S.status = tr("Result: %s", pwd)
+                done(ctx)
+            end)
+        elseif key == "textStats" then
+            ask(ctx, "Text Counter", "", function(text)
+                local str = tostring(text or "")
+                local _, words = string.gsub(str, "%S+", "")
+                local _, nl = string.gsub(str, "\n", "")
+                local summary = string.format("Chars: %d | Words: %d | Lines: %d", #str, words, nl + 1)
+                S.lastResult = summary
+                copyText(summary)
+                S.status = summary
+                done(ctx)
+            end)
+        elseif key == "base64Encode" then
+            ask(ctx, "Base64 Encode", "", function(text)
+                local out = b64encode(text)
+                S.lastResult = out
+                copyText(out)
+                S.status = tr("Result: %s", out:sub(1, 100))
+                done(ctx)
+            end)
+        elseif key == "base64Decode" then
+            ask(ctx, "Base64 Decode", "", function(text)
+                local out = b64decode(text)
+                S.lastResult = out
+                copyText(out)
+                S.status = tr("Result: %s", out:sub(1, 100))
+                done(ctx)
+            end)
+        elseif key == "urlEncode" then
+            ask(ctx, "URL Encode", "", function(text)
+                local out = urlEncode(text)
+                S.lastResult = out
+                copyText(out)
+                S.status = tr("Result: %s", out:sub(1, 100))
+                done(ctx)
+            end)
+        elseif key == "caseUpper" then
+            ask(ctx, "UPPERCASE Text", "", function(text)
+                local out = string.upper(tostring(text or ""))
+                S.lastResult = out
+                copyText(out)
+                S.status = tr("Result: %s", out:sub(1, 100))
+                done(ctx)
+            end)
+        elseif key == "caseLower" then
+            ask(ctx, "lowercase Text", "", function(text)
+                local out = string.lower(tostring(text or ""))
+                S.lastResult = out
+                copyText(out)
+                S.status = tr("Result: %s", out:sub(1, 100))
+                done(ctx)
+            end)
+        elseif key == "noteSave" then
+            ask(ctx, "Save Notepad", tostring(S.notes or ""), function(text)
+                local data = tostring(text or "")
+                S.notes = data
+                local okSave = false
+                if type(writefile) == "function" then
+                    okSave = pcall(writefile, NOTE_PATH, data)
+                end
+                S.status = okSave and tr("Notepad saved") or tr("Notepad saved in memory only")
+                done(ctx)
+            end)
+        elseif key == "noteLoad" then
+            local data = nil
+            if type(readfile) == "function" then
+                local okR, raw = pcall(readfile, NOTE_PATH)
+                if okR then data = raw end
+            end
+            if data and #tostring(data) > 0 then
+                S.notes = tostring(data)
+                copyText(S.notes)
+                S.status = tr("Notepad loaded")
+            else
+                S.status = tr("Notepad empty")
+            end
+            done(ctx)
+        elseif key == "respawnChar" then
+            local char = getChar()
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            if hum then pcall(function() hum.Health = 0 end) end
+            S.status = tr("Respawn requested")
+            done(ctx)
+        elseif key == "teleportSpawn" then
+            local pos = nil
+            pcall(function()
+                local rl = LocalPlayer.RespawnLocation
+                if rl and rl.Position and type(rl.Position.X) == "number" then pos = rl.Position end
+            end)
+            if not pos then
+                pcall(function()
+                    local sp = Workspace:FindFirstChildWhichIsA("SpawnLocation")
+                    if sp and sp.Position then pos = sp.Position end
+                end)
+            end
+            if not pos and Pos then
+                pos = Pos.pirateStarter or Pos.sea1First or Pos.jungle
+            end
+            if root and pos and validPos(pos) then
+                placeRoot(root, pos + Vector3.new(0, 3, 0))
+                S.status = tr("Teleport -> %s", "Spawn")
+            else
+                S.status = tr("No spawn found")
+            end
+            done(ctx)
+        elseif key == "teleportQuest" or key == "teleportFarmSpot" then
+            local key2 = S.currentFarmKey
+            if not key2 then
+                key2 = selectQuestKey(detectSea(), readLevel() or S.level or 1, currentFaction())
+            end
+            local pos = nil
+            if key2 then
+                if key == "teleportQuest" then pos = giverPos(key2) else pos = farmPos(key2) end
+            end
+            if root and pos and validPos(pos) then
+                placeRoot(root, pos + Vector3.new(0, 3, 0))
+                S.status = tr("Teleport -> %s", key == "teleportQuest" and "Quest Giver" or "Farm Spot")
+            else
+                S.status = tr(key == "teleportQuest" and "No quest giver" or "No farm spot")
+            end
+            done(ctx)
+        elseif key == "teleportBoss" then
+            local pick = scanBosses()[1]
+            local pos = pick and pick.pos
+            if root and pos and validPos(pos) then
+                placeRoot(root, pos + Vector3.new(0, 3, 0))
+                S.status = tr("Teleport -> %s", tostring(pick.model and pick.model.Name or "Boss"))
+            else
+                S.status = tr("No boss found")
+            end
+            done(ctx)
+        elseif key == "teleportChest" then
+            local pos = nearestChestPos()
+            if root and pos and validPos(pos) then
+                placeRoot(root, pos + Vector3.new(0, 3, 0))
+                S.status = tr("Teleport -> %s", "Chest")
+            else
+                S.status = tr("No chest found")
+            end
+            done(ctx)
+        end
+        done(ctx)
+    end
+
+    S.utilDefs = {
+        -- WEB & SEARCH (12)
+        { key = "youtubeHub", group = "web", label = "YouTube Hub", value = "OPEN  >" },
+        { key = "googleHub", group = "web", label = "Google Hub", value = "OPEN  >" },
+        { key = "tiktokSearch", group = "web", label = "TikTok Search" },
+        { key = "tiktokTrending", group = "web", label = "TikTok Trending" },
+        { key = "googleSearch", group = "web", label = "Google Search" },
+        { key = "googleImages", group = "web", label = "Google Images" },
+        { key = "googleTranslate", group = "web", label = "Google Translate" },
+        { key = "googleMaps", group = "web", label = "Google Maps" },
+        { key = "redditSearch", group = "web", label = "Reddit Search" },
+        { key = "bloxWiki", group = "web", label = "Blox Fruits Wiki" },
+        { key = "bloxTrello", group = "web", label = "Blox Fruits Trello" },
+        { key = "openCustomUrl", group = "web", label = "Open Custom URL" },
+        -- DISPLAY (6)
+        { key = "hudInfo", group = "display", label = "Info HUD", kind = "toggle" },
+        { key = "cameraFov", group = "display", label = "Camera FOV", value = "70  >" },
+        { key = "resetCamera", group = "display", label = "Reset Camera" },
+        { key = "hideAccessories", group = "display", label = "Hide Accessories", kind = "toggle" },
+        { key = "muteGame", group = "display", label = "Mute Game Sounds", kind = "toggle" },
+        { key = "minimalUi", group = "display", label = "Minimal UI", kind = "toggle" },
+        -- SHARE & COPY (8)
+        { key = "copyLoader", group = "share", label = "Copy Loader" },
+        { key = "copyAbout", group = "share", label = "Copy Script Info" },
+        { key = "copyServerId", group = "share", label = "Copy Server Job ID" },
+        { key = "copyPlayers", group = "share", label = "Copy Player List" },
+        { key = "copyCoords", group = "share", label = "Copy Coordinates" },
+        { key = "copyStatus", group = "share", label = "Copy Status" },
+        { key = "copyQuest", group = "share", label = "Copy Quest Info" },
+        { key = "copyWaypoints", group = "share", label = "Copy Waypoints" },
+        -- TOOLS & INFO (16)
+        { key = "stopwatchStart", group = "tools", label = "Start / Restart Stopwatch" },
+        { key = "stopwatchView", group = "tools", label = "Stopwatch Time", value = "OPEN  >" },
+        { key = "timerSet", group = "tools", label = "Countdown Timer" },
+        { key = "calculator", group = "tools", label = "Calculator" },
+        { key = "randomPick", group = "tools", label = "Random Picker" },
+        { key = "aboutScript", group = "tools", label = "About Script", value = "OPEN  >" },
+        { key = "serverInfo", group = "tools", label = "Server Info", value = "OPEN  >" },
+        { key = "passwordGen", group = "tools", label = "Password Generator" },
+        { key = "textStats", group = "tools", label = "Text Counter" },
+        { key = "base64Encode", group = "tools", label = "Base64 Encode" },
+        { key = "base64Decode", group = "tools", label = "Base64 Decode" },
+        { key = "urlEncode", group = "tools", label = "URL Encode" },
+        { key = "caseUpper", group = "tools", label = "UPPERCASE Text" },
+        { key = "caseLower", group = "tools", label = "lowercase Text" },
+        { key = "noteSave", group = "tools", label = "Save Notepad" },
+        { key = "noteLoad", group = "tools", label = "Load Notepad" },
+        -- CHAR & TP (8)
+        { key = "freezeChar", group = "char", label = "Freeze Character (Anchor)", kind = "toggle" },
+        { key = "autoClicker", group = "char", label = "Auto Clicker", kind = "toggle" },
+        { key = "respawnChar", group = "char", label = "Respawn Character" },
+        { key = "teleportSpawn", group = "char", label = "Teleport to Spawn" },
+        { key = "teleportQuest", group = "char", label = "Teleport Quest Giver" },
+        { key = "teleportFarmSpot", group = "char", label = "Teleport Farm Spot" },
+        { key = "teleportBoss", group = "char", label = "Teleport Nearest Boss" },
+        { key = "teleportChest", group = "char", label = "Teleport Nearest Chest" },
+    }
+end)() end
+
 local function startThreads()
     -- main farm loop
     task.spawn(function()
@@ -3308,8 +4200,29 @@ local function startThreads()
     -- aimbot camera lock + swing
     S.aimConn = RunService.Heartbeat:Connect(function()
         if not S.running then return end
+        if type(S.gatherTick) == "function" then pcall(S.gatherTick) end
         local okAura, errAura = pcall(killAuraTick)
         if not okAura then warnThrottled("auraErr", tostring(errAura), 10) end
+        if S.autoClicker and not S.invokeBusy then
+            local nowAC = clock()
+            if nowAC - (S.lastAutoClick or -1e9) >= 0.05 then
+                S.lastAutoClick = nowAC
+                pcall(clickAttack)
+            end
+        end
+        if S.timerEnd and not S.timerAlerted and clock() >= S.timerEnd then
+            S.timerAlerted = true
+            S.status = tr("Timer finished!")
+            pcall(function()
+                local SoundService = game:GetService("SoundService")
+                local sound = Instance.new("Sound")
+                sound.SoundId = "rbxasset://sounds/electronicpingshort.wav"
+                sound.Volume = 0.6
+                sound.Parent = SoundService
+                sound:Play()
+                task.delay(1.5, function() pcall(function() sound:Destroy() end) end)
+            end)
+        end
         local okAim, errAim = pcall(aimbotTick)
         if not okAim then warnThrottled("aimErr", tostring(errAim), 10) end
         local okKill, errKill = pcall(killPlayerTick)
@@ -3438,11 +4351,11 @@ end
 -- GUI
 -- ---------------------------------------------------------------------------
 
-local PREVIEW_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/preview.png?v=8"
+local PREVIEW_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/preview.png?v=9"
 local previewAsset = ""
 pcall(function()
     if type(getcustomasset) ~= "function" then return end
-    local path = "ryan_mods_preview_v8.png"
+    local path = "ryan_mods_preview_v9.png"
     local have = false
     if type(isfile) == "function" then
         local okF, exists = pcall(isfile, path)
@@ -3536,6 +4449,11 @@ do
             "jumpPower", "invisible", "autoHaki", "autoSpawn", "autoEquipMelee", "fullbright", "noFog", "lowGraphics",
             "lowFx", "infJump", "noClip", "hidePlayers", "timeStop", "stealth", "antiAfk", "antiKick", "autoRejoinDeath",
             "quickBar", "lang",
+        },
+        {
+            "ultraKillAura", "ultraFastAttack", "hitboxSuper", "hitboxSuperSize", "gatherMobs", "gatherRadius",
+            "gatherSpeed", "autoCombat", "hudInfo", "hideAccessories", "muteGame", "freezeChar", "autoClicker",
+            "minimalUi", "cameraFov",
         },
     }
     for _, chunk in ipairs(chunks) do
@@ -4168,7 +5086,9 @@ local function buildGui()
             if key == "autoSpawn" and not S[key] then S.spawnDone = false end
             if key == "autoFarm" then
                 farm.key = nil; farm.kills = 0; farm.accepted = false; farm.lastAcceptAt = -1e9
-                if not S.autoFarm then S.fighting = false end
+                if not S.autoFarm then S.fighting = false else
+                    if S.autoEnableCombat then S.autoEnableCombat() end
+                end
             end
             if key == "fruitAlert" and S.fruitAlert then fruitAlertPrimed = true end
             flash(row)
@@ -4276,6 +5196,25 @@ local function buildGui()
         return row, value
     end
 
+    -- v9: build a group of the 50 utility rows from S.utilDefs
+    L.addUtilGroup = function(group)
+        for _, def in ipairs(S.utilDefs or {}) do
+            if def.group == group then
+                if def.kind == "toggle" then
+                    toggleRow(def.key, def.label)
+                else
+                    local r, v, _, b = actionRow(def.key, def.label, def.value or "GO  >")
+                    rows[def.key] = { button = r, value = v, bar = b, isAction = true }
+                    r.MouseButton1Click:Connect(function()
+                        if clock() < suppressClickUntil then return end
+                        flash(r)
+                        if S.runUtil then pcall(S.runUtil, def.key, L.utilCtx) end
+                    end)
+                end
+            end
+        end
+    end
+
     -- FARM
     beginTab("farm")
     sectionTitle("F A R M")
@@ -4302,6 +5241,10 @@ local function buildGui()
     cycleAction("unstuckDelay", "Unstuck Delay", "unstuckDelay", { 1, 2, 3, 5, 8 }, "s")
     toggleRow("multiTarget", "Multi-Target Farm")
     cycleAction("multiTargetRadius", "Multi Radius", "multiTargetRadius", { 40, 60, 80, 120, 160 }, "")
+    toggleRow("autoCombat", "Auto Enable Combat (Farm/PVP)")
+    toggleRow("gatherMobs", "Gather Quest Mobs (Farm)")
+    cycleAction("gatherRadius", "Gather Radius", "gatherRadius", { 80, 120, 150, 220, 320 }, "")
+    cycleAction("gatherSpeed", "Gather Speed", "gatherSpeed", { 60, 100, 140, 200, 300 }, "")
     toggleRow("bossTimer", "Boss Respawn Timer")
     cycleAction("bossRespawnSec", "Boss Respawn Time", "bossRespawnSec", { 60, 90, 120, 180, 300 }, "s")
     overlayAction("statsOpen", "Farm Statistics", "OPEN  >", function()
@@ -4330,9 +5273,11 @@ local function buildGui()
     -- PVP
     beginTab("pvp")
     sectionTitle("C O M B A T")
+    toggleRow("ultraKillAura", "Ultra Kill Aura (Auto Combat)")
+    toggleRow("ultraFastAttack", "Ultra Fast Attack (200/s)")
+    toggleRow("killAura", "Kill Aura (Nearby)")
     toggleRow("superAttack", "Super Attack (Ultra Fast)")
     toggleRow("fastAttack", "Fast Attack (No Cooldown)")
-    toggleRow("killAura", "Kill Aura (Nearby)")
     toggleRow("aimbotNpc", "Aimbot NPC (Lock + Hit)")
     toggleRow("aimbotPlayer", "Aimbot Player (Lock + Hit)")
     toggleRow("povAim", "POV Aim (First Person)")
@@ -4385,6 +5330,8 @@ local function buildGui()
 
     sectionTitle("H I T B O X")
     toggleRow("hitboxExpand", "Hitbox Expander")
+    toggleRow("hitboxSuper", "Hitbox Super (Mega)")
+    cycleAction("hitboxSuperSize", "Hitbox Super Size", "hitboxSuperSize", { 60, 90, 120, 160 }, "")
     local hbRow, hbValue, _, hbBar = actionRow("hitboxSize", "Hitbox Size", "35  >", function(r, on)
         if not on and rows.hitboxSize then rows.hitboxSize.bar.BackgroundTransparency = 1 end
     end)
@@ -4609,6 +5556,12 @@ local function buildGui()
         flash(rewindRow)
         rewindAction()
     end)
+    cursor = cursor + 3
+    sectionTitle("W E B   &   S E A R C H")
+    L.addUtilGroup("web")
+    cursor = cursor + 3
+    sectionTitle("H U D   &   D I S P L A Y")
+    L.addUtilGroup("display")
     endTab()
 
     -- SYSTEM
@@ -4687,6 +5640,15 @@ local function buildGui()
     overlayAction("panicHide", "Panic Hide", "PANIC  >", function()
         pcall(function() if S.panicAction then S.panicAction() end end)
     end)
+    cursor = cursor + 3
+    sectionTitle("S H A R E   &   C O P Y")
+    L.addUtilGroup("share")
+    cursor = cursor + 3
+    sectionTitle("T O O L S   &   I N F O")
+    L.addUtilGroup("tools")
+    cursor = cursor + 3
+    sectionTitle("C H A R   &   T P")
+    L.addUtilGroup("char")
     endTab()
 
     -- ------------------------------------------------------------------
@@ -4920,6 +5882,57 @@ local function buildGui()
             }
             for _, line in ipairs(lines) do items[#items + 1] = { text = line, good = true } end
             clickable = false
+        elseif listMode == "about" then
+            listTitle.Text = tr("ABOUT SCRIPT")
+            listSub.Text = tr("Version & information")
+            local lines = {
+                "RYAN MODS — Blox Fruits Hub",
+                "Version: v9",
+                "Repo: github.com/hiliuq/ryan-mods-bloxfruits",
+                "Loader: blox_fruits_ryan.lua?v=9",
+                "Ultra Kill Aura + Hitbox Super + Gather",
+                "YouTube Hub / Google Hub + 50 utilities",
+                "Client-side only; use at your own risk",
+            }
+            for _, line in ipairs(lines) do items[#items + 1] = { text = line, good = true } end
+            clickable = false
+        elseif listMode == "server" then
+            listTitle.Text = tr("SERVER INFO")
+            listSub.Text = tr("Version & information")
+            local jobId, placeId, players, uptime, ping = "?", "?", 0, 0, "?"
+            pcall(function() jobId = tostring(game.JobId or "?") end)
+            pcall(function() placeId = tostring(game.PlaceId or "?") end)
+            pcall(function() players = #Players:GetPlayers() end)
+            pcall(function() uptime = tonumber(Workspace.DistributedGameTime) or 0 end)
+            pcall(function()
+                local stats = game:GetService("Stats")
+                ping = tostring(math.floor(tonumber(stats.Network.ServerStatsItem["Data Ping"]:GetValue()) or 0)) .. "ms"
+            end)
+            local lines = {
+                "Place ID: " .. placeId,
+                "Job ID: " .. string.sub(jobId, 1, 22),
+                "Players: " .. tostring(players),
+                "Ping: " .. ping,
+                string.format("Uptime: %02d:%02d", math.floor(uptime / 60), math.floor(uptime % 60)),
+                "Sea: " .. tostring(S.sea or "?"),
+                "FPS: " .. tostring(math.floor(tonumber(fpsEstimate) or 0)),
+                "Profile: " .. tostring(S.profile or "DEFAULT"),
+            }
+            for _, line in ipairs(lines) do items[#items + 1] = { text = line, good = true } end
+            clickable = false
+            listRefreshBtn.Text = tr("REFRESH LIST")
+        elseif listMode == "stopwatch" then
+            listTitle.Text = tr("STOPWATCH")
+            listSub.Text = tr("Version & information")
+            local elapsed = tonumber(S.stopwatchElapsed) or 0
+            if S.stopwatchRunning and S.stopwatchAt then elapsed = math.max(0, clock() - S.stopwatchAt) end
+            local lines = {
+                "Elapsed: " .. string.format("%02d:%05.2f", math.floor(elapsed / 60), elapsed % 60),
+                "Status: " .. (S.stopwatchRunning and tr("ON") or tr("OFF")),
+            }
+            for _, line in ipairs(lines) do items[#items + 1] = { text = line, good = true } end
+            clickable = false
+            listRefreshBtn.Text = tr("RESET STOPWATCH")
         else
             listTitle.Text = tr("TARGET LIST")
             listSub.Text = tr("Tap a target to select")
@@ -5099,6 +6112,13 @@ local function buildGui()
             updateListOverlay()
         elseif listMode == "diagnostics" or listMode == "fruitlog" then
             updateListOverlay()
+        elseif listMode == "stopwatch" then
+            S.stopwatchAt = nil
+            S.stopwatchRunning = false
+            S.stopwatchElapsed = 0
+            updateListOverlay()
+        elseif listMode == "about" or listMode == "server" then
+            updateListOverlay()
         elseif listMode == "search" then
             updateListOverlay()
         end
@@ -5216,6 +6236,276 @@ local function buildGui()
     closeSearch = closePrompt
     end
 
+    -- ------------------------------------------------------------------
+    -- v9: YouTube Hub / Google Hub overlay (search + quick links + history)
+    -- Roblox cannot embed YouTube/Google pages; searches open through
+    -- GuiService:OpenBrowserWindow when available, otherwise the link is
+    -- copied to clipboard with a status message.
+    -- ------------------------------------------------------------------
+    do
+        local webHub = make("Frame", {
+            Name = "WebHub",
+            Position = UDim2.fromOffset(6, 6),
+            Size = UDim2.fromOffset(L.PANEL_W - 12, L.listOverlayH),
+            BackgroundColor3 = C.surface1,
+            BackgroundTransparency = 0.02,
+            BorderSizePixel = 0,
+            Active = true,
+            Visible = false,
+            ZIndex = 70,
+        }, panel)
+        round(webHub, 5)
+        stroke(webHub, C.accent, 0.45, 1.2)
+        local webTitle = make("TextLabel", {
+            Position = UDim2.fromOffset(12, 8),
+            Size = UDim2.new(1, -56, 0, 18),
+            BackgroundTransparency = 1,
+            Text = "YOUTUBE HUB",
+            Font = FONT_MONO,
+            TextSize = L.compact and 10 or 11,
+            TextColor3 = C.text1,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            ZIndex = 73,
+        }, webHub)
+        local webSub = make("TextLabel", {
+            Position = UDim2.fromOffset(12, 24),
+            Size = UDim2.new(1, -24, 0, 11),
+            BackgroundTransparency = 1,
+            Text = tr("Tap a link to open"),
+            Font = FONT_MONO,
+            TextSize = 8,
+            TextColor3 = C.text6,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            ZIndex = 73,
+        }, webHub)
+        local webClose = make("TextButton", {
+            Position = UDim2.new(1, -36, 0, 7),
+            Size = UDim2.fromOffset(26, 22),
+            BackgroundColor3 = C.rowOff,
+            BorderSizePixel = 0,
+            Text = "X",
+            Font = FONT_MONO,
+            TextSize = 10,
+            TextColor3 = C.badText,
+            AutoButtonColor = false,
+            ZIndex = 74,
+        }, webHub)
+        round(webClose, 3)
+        stroke(webClose, C.line2, 0.35, 1)
+        local webBox = make("TextBox", {
+            Position = UDim2.fromOffset(10, 38),
+            Size = UDim2.new(1, -20, 0, 26),
+            BackgroundColor3 = C.rowOff,
+            BorderSizePixel = 0,
+            Text = "",
+            PlaceholderText = tr("Search YouTube..."),
+            Font = FONT_MONO,
+            TextSize = 11,
+            TextColor3 = C.text1,
+            PlaceholderColor3 = C.text6,
+            ClearTextOnFocus = false,
+            ZIndex = 73,
+        }, webHub)
+        round(webBox, 3)
+        stroke(webBox, C.line2, 0.2, 1)
+        local btnW = math.floor((L.PANEL_W - 30) / 2)
+        local webSearch = make("TextButton", {
+            Position = UDim2.fromOffset(10, 68),
+            Size = UDim2.fromOffset(btnW, 23),
+            BackgroundColor3 = C.rowOn,
+            BorderSizePixel = 0,
+            Text = tr("SEARCH"),
+            Font = FONT_MONO,
+            TextSize = 9,
+            TextColor3 = C.accent,
+            AutoButtonColor = false,
+            ZIndex = 73,
+        }, webHub)
+        round(webSearch, 3)
+        stroke(webSearch, C.accent, 0.5, 1)
+        local webSwitch = make("TextButton", {
+            Position = UDim2.fromOffset(20 + btnW, 68),
+            Size = UDim2.fromOffset(btnW, 23),
+            BackgroundColor3 = C.rowOff,
+            BorderSizePixel = 0,
+            Text = tr("SWITCH"),
+            Font = FONT_MONO,
+            TextSize = 9,
+            TextColor3 = C.text3,
+            AutoButtonColor = false,
+            ZIndex = 73,
+        }, webHub)
+        round(webSwitch, 3)
+        stroke(webSwitch, C.line2, 0.35, 1)
+
+        local entryTop = 96
+        local gap = 2
+        local areaH = math.max(80, L.listOverlayH - entryTop - 8)
+        local entryH = math.clamp(math.floor((areaH - gap * 7) / 8), 15, 28)
+        local webEntries = {}
+        local currentItems = {}
+        for i = 1, 8 do
+            local btn = make("TextButton", {
+                Name = "WebEntry" .. i,
+                Position = UDim2.fromOffset(10, entryTop + (i - 1) * (entryH + gap)),
+                Size = UDim2.new(1, -20, 0, entryH),
+                BackgroundColor3 = C.rowOff,
+                BackgroundTransparency = 0.05,
+                BorderSizePixel = 0,
+                Text = "",
+                AutoButtonColor = false,
+                ZIndex = 72,
+            }, webHub)
+            round(btn, 3)
+            stroke(btn, C.line2, 0.45, 1)
+            local lbl = make("TextLabel", {
+                Position = UDim2.fromOffset(8, 0),
+                Size = UDim2.new(1, -16, 1, 0),
+                BackgroundTransparency = 1,
+                Text = "—",
+                Font = FONT_MONO,
+                TextSize = L.compact and 8 or 9,
+                TextColor3 = C.text3,
+                TextXAlignment = Enum.TextXAlignment.Left,
+                ZIndex = 73,
+            }, btn)
+            webEntries[i] = { button = btn, lbl = lbl }
+        end
+
+        local modal = (S.webHubMode == "google") and "google" or "youtube"
+        local QUICK = {
+            youtube = {
+                { label = "TRENDING", url = "https://www.youtube.com/feed/trending" },
+                { label = "MUSIC", url = "https://music.youtube.com/" },
+                { label = "MOVIES", url = "https://www.youtube.com/results?search_query=phim+moi" },
+                { label = "LIVE", url = "https://www.youtube.com/results?search_query=live" },
+                { label = "GAMING", url = "https://www.youtube.com/results?search_query=blox+fruits" },
+                { label = "TUTORIALS", url = "https://www.youtube.com/results?search_query=tutorial" },
+                { label = "HOME", url = "https://www.youtube.com/" },
+                { label = "CLEAR HISTORY", action = "clear" },
+            },
+            google = {
+                { label = "GOOGLE HOME", url = "https://www.google.com/" },
+                { label = "IMAGES", url = "https://images.google.com/" },
+                { label = "MAPS", url = "https://maps.google.com/" },
+                { label = "TRANSLATE", url = "https://translate.google.com/" },
+                { label = "NEWS", url = "https://news.google.com/" },
+                { label = "SHOPPING", url = "https://shopping.google.com/" },
+                { label = "REDDIT", url = "https://www.reddit.com/" },
+                { label = "CLEAR HISTORY", action = "clear" },
+            },
+        }
+        local function buildWebUrl(m, q)
+            local enc = (S.urlEncode or tostring)(q)
+            if m == "youtube" then
+                return "https://www.youtube.com/results?search_query=" .. enc
+            end
+            return "https://www.google.com/search?q=" .. enc
+        end
+        local function trimQ(q, n)
+            local str = tostring(q or "")
+            if #str > n then return string.sub(str, 1, n - 1) .. "…" end
+            return str
+        end
+        local function refreshWebEntries()
+            local out = {}
+            local hist = {}
+            for _, row in ipairs(S.webHistory or {}) do
+                if row.mode == modal then
+                    hist[#hist + 1] = row
+                    if #hist >= 2 then break end
+                end
+            end
+            for _, row in ipairs(hist) do
+                out[#out + 1] = { text = "H: " .. trimQ(row.q, 24), url = buildWebUrl(modal, row.q), history = true }
+            end
+            for _, item in ipairs(QUICK[modal] or {}) do
+                if #out >= 8 then break end
+                out[#out + 1] = { text = item.label, url = item.url, action = item.action }
+            end
+            currentItems = out
+            for i = 1, 8 do
+                local item = out[i]
+                local entry = webEntries[i]
+                if item then
+                    entry.lbl.Text = item.text
+                    entry.lbl.TextColor3 = C.text1
+                    entry.button.BackgroundTransparency = 0.05
+                else
+                    entry.lbl.Text = "—"
+                    entry.lbl.TextColor3 = C.text8
+                    entry.button.BackgroundTransparency = 0.35
+                end
+            end
+        end
+        local function syncWebHeader()
+            webTitle.Text = modal == "youtube" and "YOUTUBE HUB" or "GOOGLE HUB"
+            webBox.PlaceholderText = modal == "youtube" and tr("Search YouTube...") or tr("Search Google...")
+            webSub.Text = tr("Quick links & recent searches")
+        end
+        local function openWebSearch()
+            local q = tostring(webBox.Text or ""):match("^%s*(.-)%s*$")
+            if q == "" then
+                S.status = tr("Search query empty")
+                return
+            end
+            local url = buildWebUrl(modal, q)
+            if S.addWebHistory then S.addWebHistory(modal, q) end
+            if S.openExternalUrl then S.openExternalUrl(url) end
+            refreshWebEntries()
+            if type(refresh) == "function" then pcall(refresh) end
+        end
+        for i = 1, 8 do
+            local idx = i
+            webEntries[i].button.MouseButton1Click:Connect(function()
+                if clock() < suppressClickUntil then return end
+                local item = currentItems[idx]
+                if not item then return end
+                if item.action == "clear" then
+                    local keep = {}
+                    for _, row in ipairs(S.webHistory or {}) do
+                        if row.mode ~= modal then keep[#keep + 1] = row end
+                    end
+                    S.webHistory = keep
+                    if type(S.saveRuntime) == "function" then pcall(S.saveRuntime) end
+                    S.status = tr("Target lists cleared")
+                    refreshWebEntries()
+                    return
+                end
+                if item.url and S.openExternalUrl then S.openExternalUrl(item.url) end
+                if type(refresh) == "function" then pcall(refresh) end
+            end)
+        end
+        webSearch.MouseButton1Click:Connect(function()
+            if clock() < suppressClickUntil then return end
+            openWebSearch()
+        end)
+        webSwitch.MouseButton1Click:Connect(function()
+            if clock() < suppressClickUntil then return end
+            modal = modal == "youtube" and "google" or "youtube"
+            S.webHubMode = modal
+            syncWebHeader()
+            refreshWebEntries()
+            if type(refresh) == "function" then pcall(refresh) end
+        end)
+        webClose.MouseButton1Click:Connect(function()
+            if clock() < suppressClickUntil then return end
+            webHub.Visible = false
+        end)
+        webBox.FocusLost:Connect(function(enterPressed)
+            if enterPressed and webHub.Visible then openWebSearch() end
+        end)
+        L.closeWebHub = function() webHub.Visible = false end
+        L.showWebHub = function(mode)
+            modal = (mode == "google") and "google" or "youtube"
+            S.webHubMode = modal
+            syncWebHeader()
+            refreshWebEntries()
+            webHub.Visible = true
+        end
+        L.webHub = webHub
+    end
+
     local function applyPageHeight()
         contentH = pageH[activeTab] or 0
         content.Size = UDim2.new(1, 0, 0, contentH)
@@ -5310,6 +6600,38 @@ local function buildGui()
         ZIndex = 6,
     }, statusBox)
 
+    -- v9: Info HUD (FPS / ping / coords / session / timer / stopwatch)
+    do
+        local hud = make("Frame", {
+            Name = "InfoHud",
+            Position = UDim2.fromOffset(8, 8),
+            Size = UDim2.fromOffset(186, 84),
+            BackgroundColor3 = C.surface1,
+            BackgroundTransparency = 0.12,
+            BorderSizePixel = 0,
+            Active = false,
+            Visible = false,
+            ZIndex = 45,
+        }, gui)
+        round(hud, 4)
+        stroke(hud, C.accent, 0.65, 1)
+        local hudLabel = make("TextLabel", {
+            Position = UDim2.fromOffset(8, 4),
+            Size = UDim2.new(1, -16, 1, -8),
+            BackgroundTransparency = 1,
+            Text = ">_ HUD",
+            Font = FONT_MONO,
+            TextSize = 9,
+            TextColor3 = C.text3,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            TextYAlignment = Enum.TextYAlignment.Top,
+            TextWrapped = true,
+            ZIndex = 46,
+        }, hud)
+        L.hudFrame = hud
+        L.hudLabel = hudLabel
+    end
+
     local unloadBtn = make("TextButton", {
         Name = "Unload",
         Position = UDim2.fromOffset(12, L.unloadY),
@@ -5394,6 +6716,10 @@ local function buildGui()
         if rows.unstuckDelay then rows.unstuckDelay.value.Text = tostring(S.unstuckDelay or 2) .. "s  >" end
         if rows.multiTargetRadius then rows.multiTargetRadius.value.Text = tostring(S.multiTargetRadius or 60) .. "  >" end
         if rows.bossRespawnSec then rows.bossRespawnSec.value.Text = tostring(S.bossRespawnSec or 120) .. "s  >" end
+        if rows.gatherRadius then rows.gatherRadius.value.Text = tostring(S.gatherRadius or 150) .. "  >" end
+        if rows.gatherSpeed then rows.gatherSpeed.value.Text = tostring(S.gatherSpeed or 120) .. "  >" end
+        if rows.hitboxSuperSize then rows.hitboxSuperSize.value.Text = tostring(S.hitboxSuperSize or 90) .. "  >" end
+        if rows.cameraFov then rows.cameraFov.value.Text = tostring(S.cameraFov or 70) .. "  >" end
         if rows.aimPredict then rows.aimPredict.value.Text = tostring(S.aimPredict or 0.2) .. "s  >" end
         if rows.aimFovSize then rows.aimFovSize.value.Text = tostring(S.aimFovSize or 220) .. "  >" end
         if rows.aimSmooth then rows.aimSmooth.value.Text = string.format("%.2f  >", tonumber(S.aimSmooth) or 0.35) end
@@ -5441,6 +6767,19 @@ local function buildGui()
         if listMode then updateListOverlay() end
     end
     refresh()
+    S.refreshGui = function() refresh() end
+    L.utilCtx = {
+        prompt = function(title, def, cb)
+            if type(showPrompt) == "function" then showPrompt(title, def, cb) end
+        end,
+        list = function(mode)
+            if type(showListOverlay) == "function" then showListOverlay(mode) end
+        end,
+        refresh = function() refresh() end,
+        openHub = function(mode)
+            if type(L.showWebHub) == "function" then L.showWebHub(mode) end
+        end,
+    }
 
     local function refreshTeleList()
         teleList = collectTeleTargets(S.teleMode)
@@ -5543,6 +6882,7 @@ local function buildGui()
         if not panelOpen then return end
         panelOpen = false
         if closeListOverlay then closeListOverlay() end
+        if L.closeWebHub then pcall(L.closeWebHub) end
         iconBtn.Visible = true
         local tween = TweenService:Create(panel, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
             Position = panelPos(28),
@@ -5568,6 +6908,7 @@ local function buildGui()
         local data = {
             lang = S.lang, quickBar = S.quickBar, profile = S.profile,
             whitelist = S.targetWhitelist or {}, blacklist = S.targetBlacklist or {},
+            webHistory = S.webHistory or {},
         }
         pcall(saveJsonFile, RUNTIME_PATH, data)
     end
@@ -5665,7 +7006,9 @@ local function buildGui()
     end
     qb.farm = qbButton("FARM", UDim2.fromOffset(4, 4), function()
         S.autoFarm = not S.autoFarm
-        if not S.autoFarm then S.fighting = false end
+        if not S.autoFarm then S.fighting = false else
+            if S.autoEnableCombat then S.autoEnableCombat() end
+        end
     end)
     qb.aim = qbButton("AIM", UDim2.fromOffset(74, 4), function()
         S.aimbotNpc = not S.aimbotNpc
@@ -5701,6 +7044,8 @@ local function buildGui()
         "fastAttack", "noCooldown", "hitboxExpand", "autoDash", "lowHpEscape", "bountyHunter",
         "autoDodge", "aimFovOn", "espFruit", "espPlayer", "espNpc", "espChest", "espTracer",
         "fly", "invisible", "timeStop", "noClip", "infJump", "autoUnstuck", "clickTp",
+        "ultraKillAura", "ultraFastAttack", "hitboxSuper", "gatherMobs", "autoClicker", "freezeChar", "hudInfo",
+        "muteGame", "hideAccessories",
     }
     S.panicAction = function()
         S.panic = true
@@ -5710,8 +7055,12 @@ local function buildGui()
         pcall(restorePov)
         pcall(restoreTimeStop)
         pcall(cleanupFly)
+        pcall(function() if S.cleanupGather then S.cleanupGather() end end)
         pcall(function() if closeListOverlay then closeListOverlay() end end)
         pcall(function() if closeSearch then closeSearch() end end)
+        pcall(function() if L.closeWebHub then L.closeWebHub() end end)
+        pcall(applyExtras)
+        if L.hudFrame then L.hudFrame.Visible = false end
         hidePanel()
         qb.frame.Visible = false
         iconBtn.Visible = false
@@ -5930,6 +7279,48 @@ local function buildGui()
             pcall(refreshKillList)
         end
 
+        -- v9: minimal UI hides decorative ghosts/shimmer
+        do
+            local deco = not S.minimalUi
+            if ghostA.Visible ~= deco then ghostA.Visible = deco end
+            if ghostB.Visible ~= deco then ghostB.Visible = deco end
+            if ghostC.Visible ~= deco then ghostC.Visible = deco end
+            if heroGhost.Visible ~= deco then heroGhost.Visible = deco end
+            if shimmer.Visible ~= deco then shimmer.Visible = deco end
+        end
+
+        -- v9: floating info HUD
+        if L.hudFrame then
+            local showHud = S.hudInfo and not S.panic
+            if L.hudFrame.Visible ~= showHud then L.hudFrame.Visible = showHud end
+            if showHud and now - (L.hudAt or -1e9) >= 0.2 then
+                L.hudAt = now
+                local pingTxt = "?"
+                pcall(function()
+                    local stats = game:GetService("Stats")
+                    local item = stats.Network.ServerStatsItem["Data Ping"]
+                    pingTxt = tostring(math.floor(tonumber(item:GetValue()) or 0)) .. "ms"
+                end)
+                local posTxt = "?, ?, ?"
+                local rootH = getRoot()
+                if rootH and rootH.Position then
+                    local p = rootH.Position
+                    posTxt = string.format("%.0f, %.0f, %.0f", p.X, p.Y, p.Z)
+                end
+                local swTxt = "00:00"
+                local swElapsed = S.stopwatchElapsed or 0
+                if S.stopwatchRunning and S.stopwatchAt then swElapsed = math.max(0, clock() - S.stopwatchAt) end
+                swTxt = string.format("%02d:%02d", math.floor(swElapsed / 60), math.floor(swElapsed % 60))
+                local timerTxt = "-"
+                if S.timerEnd then timerTxt = string.format("%ds", math.max(0, math.ceil(S.timerEnd - clock()))) end
+                local sessTxt = string.format("%02d:%02d", math.floor(now / 60), math.floor(now % 60))
+                L.hudLabel.Text = string.format(
+                    ">_ RYAN MODS HUD\nFPS %d  PING %s\nPOS %s\nSESS %s  SW %s  TMR %s",
+                    math.floor(tonumber(fpsEstimate) or 0), pingTxt, posTxt, sessTxt, swTxt, timerTxt
+                )
+            end
+        end
+
         if now - lastStatus >= 0.12 then
             lastStatus = now
             local aimTxt = aim.target and ("  AIM:" .. tostring(aim.target.Name)) or ""
@@ -5992,6 +7383,17 @@ local function buildGui()
         S.autoUnstuck = false
         S.clickTp = false
         S.lowFx = false
+        S.ultraKillAura = false
+        S.ultraFastAttack = false
+        S.hitboxSuper = false
+        S.gatherMobs = false
+        S.autoClicker = false
+        S.freezeChar = false
+        S.hideAccessories = false
+        S.muteGame = false
+        S.hudInfo = false
+        S.minimalUi = false
+        pcall(function() if S.cleanupGather then S.cleanupGather() end end)
         pcall(function() if S.keysConn then S.keysConn:Disconnect() end end)
         pcall(function() if statusConn then statusConn:Disconnect() end end)
         pcall(function() if inputConn then inputConn:Disconnect() end end)
@@ -6011,6 +7413,7 @@ local function buildGui()
         pcall(function() applyExtras() end)
         pcall(function() noclip(false) end)
         pcall(function() if S.stealthHook then S.stealthHook = nil end end)
+        pcall(function() if L.closeWebHub then L.closeWebHub() end end)
         pcall(function() gui:Destroy() end)
         if env.RyanBF then env.RyanBF = nil end
         if not stealthWasOn then print("[RYAN MODS] stopped") end
@@ -6043,6 +7446,7 @@ if type(savedRuntime) == "table" then
     if type(rt.whitelist) == "table" then S.targetWhitelist = rt.whitelist end
     if type(rt.blacklist) == "table" then S.targetBlacklist = rt.blacklist end
     if type(rt.profile) == "string" then S.profile = rt.profile end
+    if type(rt.webHistory) == "table" then S.webHistory = rt.webHistory end
 end
 S.stats = S.stats or { kills = 0, quests = 0, startedAt = 0, lastKillAt = 0 }
 S.stats.kills = tonumber(S.stats.kills) or 0
