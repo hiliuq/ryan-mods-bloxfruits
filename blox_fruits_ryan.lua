@@ -293,6 +293,65 @@ local S = {
     webhookOn = false,
     webhookUrl = "",
     autoSaveConfig = false,
+    -- v12: 50-feature update, Devil Fruit Rain + private gallery (???1)
+    autoDojo = false,
+    collectDragonEggs = false,
+    collectDinoBones = false,
+    defendRelic = false,
+    dracoRaceV2 = false,
+    dracoRaceV4 = false,
+    craftDragonheart = false,
+    farmBlazeEmber = false,
+    espPrehistoric = false,
+    espDragonEggs = false,
+    bribeSpy = false,
+    freezeHydra = false,
+    pullLeviathanHeart = false,
+    repairBoat = false,
+    dodgeSeaBeastRoar = false,
+    farmShipRaid = false,
+    farmShipwreck = false,
+    buyBeastHunterBoat = false,
+    craftSharkAnchor = false,
+    craftMonsterMagnet = false,
+    farmVampireFang = false,
+    farmDragonScale = false,
+    farmMagmaOre = false,
+    farmFishTail = false,
+    farmMiniTusk = false,
+    farmMysticDroplet = false,
+    farmRadioactive = false,
+    farmScrapMetal = false,
+    farmDemonicWisp = false,
+    craftScrolls = false,
+    farmObservationV2 = false,
+    farmBuso5 = false,
+    kaitunMode = false,
+    autoBestFruit = false,
+    unlockStyles = false,
+    unlockSwords = false,
+    farmBeliFragments = false,
+    accountLogger = false,
+    kickLowFps = false,
+    customFarmDistance = false,
+    attackDelay = 0,
+    bypassTeleport = false,
+    resetOnStuck = false,
+    dodgeBossSkills = false,
+    fruitFilter = false,
+    fruitWhitelist = {},
+    fruitBlacklist = {},
+    bountyFilter = "",
+    spectatePlayers = false,
+    fruitRain = false,
+    fruitRainPick = "Dragon",
+    farmOffsetX = 0,
+    farmOffsetY = 0,
+    farmOffsetZ = 0,
+    fpsThreshold = 15,
+    galleryUnlocked = false,
+    galleryIndex = 1,
+    accountLog = "",
 }
 -- Quest data reconciled against the live game (Matcha live decompile, Oct 2026;
 -- Submerged area from the Dec 2026 client). Do not edit by hand: gen_data.py builds it.
@@ -2155,6 +2214,32 @@ local function fightEnemy(enemy, keepFn)
     local reached = false
     S.fighting = true
     local ultra = S.ultraKillAura or S.ultraFastAttack
+    -- v12: always hover directly above the mob's head (instead of 3 studs
+    -- above HRP next to its body) so melee mobs cannot hit the farm character.
+    local function farmStandPoint(epos)
+        local topOffset = 8
+        local head = enemy.FindFirstChild and enemy:FindFirstChild("Head")
+        if head then
+            local okH, hp = pcall(function() return head.Position end)
+            if okH and hp and validPos(hp) then
+                local rel = hp.Y - epos.Y
+                local okS2, sz = pcall(function() return head.Size end)
+                local halfH = (okS2 and sz and tonumber(sz.Y)) and (tonumber(sz.Y) * 0.5) or 0.6
+                -- Head expander scales the Head to 50 studs while fighting; use the
+                -- original-sized cap so we stay right above the real head, not 30+ up.
+                halfH = math.clamp(halfH, 0.4, 3)
+                topOffset = math.max(7, rel + halfH + 3.5)
+            end
+        end
+        local ox, oy, oz = 0, 0, 0
+        if S.customFarmDistance then
+            ox = tonumber(S.farmOffsetX) or 0
+            oy = tonumber(S.farmOffsetY) or 0
+            oz = tonumber(S.farmOffsetZ) or 0
+        end
+        local y = math.clamp(topOffset + oy, 6, 80)
+        return epos + Vector3.new(ox, y, oz)
+    end
     while S.running and keep() and enemyAlive(enemy) and enemy.Parent do
         if clock() - started > 60 then break end
         local root = getRoot()
@@ -2181,7 +2266,7 @@ local function fightEnemy(enemy, keepFn)
             if gathering then placeRoot(root, S.gatherAnchor) end
         end
         local now = clock()
-        local dest = epos + (useRemote and not ultra and Vector3.new(0, 23, 0) or Vector3.new(0, 3, 0))
+        local dest = farmStandPoint(epos)
         if gathering then
             -- parked at anchor; gatherTick moves the mobs and holds root
         elseif not reached then
@@ -2191,7 +2276,7 @@ local function fightEnemy(enemy, keepFn)
             placeRoot(root, dest)
         end
         if not useRemote then
-            local clickGap = S.ultraFastAttack and 0.012 or (S.fastAttack and 0.02 or 0.06)
+            local clickGap = (S.ultraFastAttack and 0.012 or (S.fastAttack and 0.02 or 0.06)) + (tonumber(S.attackDelay) or 0)
             if now - lastClick >= clickGap then
                 lastClick = now
                 if S.ultraFastAttack or S.fastAttack or S.superAttack or S.noCooldown then boostCombatFramework() end
@@ -2239,13 +2324,13 @@ local function fightEnemy(enemy, keepFn)
                 if held then pcall(function() held:Activate() end) end
                 if not head then head = makeHeadExpander(enemy) end
                 head.apply()
-                if not gathering then placeRoot(root, epos + Vector3.new(0, 3, 0)) end
+                if not gathering then placeRoot(root, dest) end
                 clickAttack()
             end
             if now - lastHpAt > 2.2 and now - started > 2.2 then
                 useRemote = false
                 if not head then head = makeHeadExpander(enemy) end
-                if not gathering then placeRoot(root, epos + Vector3.new(0, 3, 0)) end
+                if not gathering then placeRoot(root, dest) end
                 lastHpAt = now
                 lastEquip = now
                 warnThrottled("m1fallback", "Remote M1 not damaging; switched to click attack", 10)
@@ -2621,7 +2706,8 @@ local function fruitTick()
     local myPos = root.Position
     local candidates = {}
     for _, inst in ipairs(Workspace:GetChildren()) do
-        if (inst:IsA("Tool") or inst:IsA("Model")) and string.find(string.lower(inst.Name), "fruit", 1, true) then
+        if (inst:IsA("Tool") or inst:IsA("Model")) and string.find(string.lower(inst.Name), "fruit", 1, true)
+            and not (type(S.fruitFilterPass) == "function" and not S.fruitFilterPass(inst.Name)) then
             local handle = inst:FindFirstChild("Handle") or inst:FindFirstChildWhichIsA("BasePart")
             if handle then
                 local k = instKey(handle)
@@ -3302,7 +3388,11 @@ local function collectKillPlayers()
             end
         end
     end
+    local bf = tostring(S.bountyFilter or "")
     table.sort(out, function(a, b)
+        if bf == "Low HP" and (a.hp or 0) ~= (b.hp or 0) then return (a.hp or 0) < (b.hp or 0) end
+        if bf == "High Bounty" and (a.bounty or 0) ~= (b.bounty or 0) then return (a.bounty or 0) > (b.bounty or 0) end
+        if bf == "Nearest" and (a.dist or 0) ~= (b.dist or 0) then return (a.dist or 0) < (b.dist or 0) end
         local ra, rb = targetRank(a), targetRank(b)
         if ra == rb then return (a.dist or 0) < (b.dist or 0) end
         return ra < rb
@@ -4608,11 +4698,11 @@ do (function()
         return bestPos
     end
 
-    local LOADER_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=11"
+    local LOADER_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=12"
     local ABOUT_TEXT = table.concat({
-        "RYAN MODS — Blox Fruits Hub v11",
+        "RYAN MODS — Blox Fruits Hub v12",
         "Loader: loadstring(game:HttpGet(\"" .. LOADER_URL .. "\"))()",
-        "Google Hub (browser UI) + YouTube Hub (youtube.com), HUD, copy/share, teleports...",
+        "Browser Hub + 200 features + Fruit Rain + private gallery (???1)",
         "Repo: https://github.com/hiliuq/ryan-mods-bloxfruits",
     }, "\n")
 
@@ -4922,6 +5012,7 @@ local function startThreads()
                 autoKenTick()
                 fruitAlertScan()
                 if S.v11 and type(S.v11.tick) == "function" then pcall(S.v11.tick) end
+                if S.v12 and type(S.v12.tick) == "function" then pcall(S.v12.tick) end
                 S.updateAimFov()
                 if S.stealth and type(S.stealthHook) == "function" then pcall(S.stealthHook) end
             end)
@@ -4984,6 +5075,7 @@ local function startThreads()
         pcall(unstuckTick)
         pcall(autoDodgeTick)
         if S.v11 and type(S.v11.fast) == "function" then pcall(S.v11.fast) end
+        if S.v12 and type(S.v12.fast) == "function" then pcall(S.v12.fast) end
     end)
 
     -- v11: group-1/group-4 targeted farm loops (bosses, events, sea beasts)
@@ -4991,6 +5083,7 @@ local function startThreads()
         while S.running do
             local ok, err = pcall(function()
                 if S.v11 and type(S.v11.loop) == "function" then S.v11.loop() end
+                if S.v12 and type(S.v12.loop) == "function" then S.v12.loop() end
             end)
             if not ok then warnThrottled("v11LoopErr", tostring(err), 15) end
             task.wait(0.2)
@@ -5119,11 +5212,11 @@ end
 -- GUI
 -- ---------------------------------------------------------------------------
 
-local PREVIEW_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/preview.png?v=11"
+local PREVIEW_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/preview.png?v=12"
 local previewAsset = ""
 pcall(function()
     if type(getcustomasset) ~= "function" then return end
-    local path = "ryan_mods_preview_v11.png"
+    local path = "ryan_mods_preview_v12.png"
     local have = false
     if type(isfile) == "function" then
         local okF, exists = pcall(isfile, path)
@@ -5132,7 +5225,7 @@ pcall(function()
     if not have and type(writefile) == "function" then
         local urls = {
             PREVIEW_URL,
-            "https://cdn.jsdelivr.net/gh/hiliuq/ryan-mods-bloxfruits@main/preview.png?v=11",
+            "https://cdn.jsdelivr.net/gh/hiliuq/ryan-mods-bloxfruits@main/preview.png?v=12",
         }
         for _, url in ipairs(urls) do
             local okH, body = pcall(function() return game:HttpGet(url) end)
@@ -6366,6 +6459,1223 @@ do (function()
     end
 end)() end
 
+-- ---------------------------------------------------------------------------
+-- v12: 50-feature engine (151-200), Fruit Rain, browser page renderer and
+-- private 18+ gallery. Wrapped in a closure to keep the chunk's local count
+-- low. Everything is client-side best effort; server-side validation applies.
+-- ---------------------------------------------------------------------------
+do (function()
+    local V12 = {}
+    S.v12 = V12
+
+    local function matchAny(name, patterns)
+        local low = string.lower(tostring(name or ""))
+        for _, p in ipairs(patterns or {}) do
+            if string.find(low, string.lower(tostring(p)), 1, true) then return true end
+        end
+        return false
+    end
+
+    local function rootPartOf(inst)
+        if not inst then return nil end
+        local okB, isB = pcall(function() return inst:IsA("BasePart") end)
+        if okB and isB then return inst end
+        local h = inst.FindFirstChild and inst:FindFirstChild("HumanoidRootPart")
+        if h then return h end
+        local ok, part = pcall(function() return inst:FindFirstChildWhichIsA("BasePart") end)
+        if ok and part then return part end
+        return nil
+    end
+
+    local function scanObjects(patterns, limit, humanoidOnly)
+        local out, seen = {}, {}
+        local root = getRoot()
+        local myPos = root and root.Position or Vector3.new(0, 0, 0)
+        local cap = limit or 40
+        local function consider(inst, hitPart)
+            if #out >= cap or not inst or not hitPart or not hitPart.Parent then return end
+            local key = instKey(inst)
+            if seen[key] then return end
+            local okP, pos = pcall(function() return hitPart.Position end)
+            if not okP or not validPos(pos) then return end
+            local hum = nil
+            if inst:IsA("Model") then
+                local okH, h = pcall(function() return inst:FindFirstChildOfClass("Humanoid") end)
+                if okH then hum = h end
+            end
+            if humanoidOnly and not hum then return end
+            if hum and tonumber(hum.Health) and hum.Health <= 0 then return end
+            seen[key] = true
+            out[#out + 1] = { obj = inst, part = hitPart, hum = hum, pos = pos,
+                dist = (pos - myPos).Magnitude, name = tostring(inst.Name) }
+        end
+        local function inspect(inst)
+            if not inst then return end
+            if inst:IsA("Model") then
+                if matchAny(inst.Name, patterns) then
+                    consider(inst, rootPartOf(inst))
+                else
+                    local okC, kids = pcall(function() return inst:GetChildren() end)
+                    if okC and kids then
+                        for i, c in ipairs(kids) do
+                            if i > 24 then break end
+                            if c:IsA("BasePart") and matchAny(c.Name, patterns) then consider(inst, c) end
+                        end
+                    end
+                end
+            elseif inst:IsA("BasePart") and matchAny(inst.Name, patterns) then
+                consider(inst, inst)
+            end
+        end
+        local okW, wsKids = pcall(function() return Workspace:GetChildren() end)
+        if okW and wsKids then for _, inst in ipairs(wsKids) do inspect(inst) end end
+        for _, folderName in ipairs({ "Enemies", "Bosses", "SeaBeasts", "Fruits", "ChestModels", "PrehistoricIsland", "DragonEggs" }) do
+            local folder = Workspace:FindFirstChild(folderName)
+            if folder then
+                local okF, kids = pcall(function() return folder:GetChildren() end)
+                if okF and kids then for _, inst in ipairs(kids) do inspect(inst) end end
+            end
+        end
+        table.sort(out, function(a, b) return a.dist < b.dist end)
+        return out
+    end
+    V12.scanObjects = scanObjects
+
+    local function hasTool(patterns)
+        local char = getChar()
+        local bag = LocalPlayer:FindFirstChildOfClass("Backpack")
+        local function scan(container)
+            if not container then return nil end
+            local okK, kids = pcall(function() return container:GetChildren() end)
+            if not okK then return nil end
+            for _, tool in ipairs(kids) do
+                if tool:IsA("Tool") and matchAny(tool.Name, patterns) then return tool end
+            end
+            return nil
+        end
+        return scan(char) or scan(bag)
+    end
+
+    local function equipAny(patterns)
+        local tool = hasTool(patterns)
+        if not tool then return nil end
+        local char = getChar()
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if tool.Parent == char then return tool end
+        if hum and tool.Parent then pcall(function() hum:EquipTool(tool) end) end
+        return tool
+    end
+
+    local FRUIT_LIST = {
+        "Rocket", "Spin", "Chop", "Spring", "Bomb", "Smoke", "Spike", "Flame", "Falcon", "Ice",
+        "Sand", "Dark", "Diamond", "Light", "Rubber", "Barrier", "Ghost", "Magma", "Quake", "Buddha",
+        "Love", "Spider", "Sound", "Phoenix", "Portal", "Rumble", "Pain", "Blizzard", "Gravity", "Mammoth",
+        "T-Rex", "Dough", "Shadow", "Control", "Spirit", "Dragon", "Leopard", "Kitsune", "Venom", "Gas",
+    }
+    local FRUIT_RANK = {
+        kitsune = 38, dragon = 37, leopard = 36, dough = 35, control = 34, spirit = 33,
+        shadow = 32, venom = 31, mammoth = 30, ["t-rex"] = 29, gas = 28, gravity = 27, blizzard = 26,
+        pain = 25, portal = 24, rumble = 23, phoenix = 22, sound = 21, spider = 20, buddha = 19,
+        quake = 18, magma = 17, love = 16, light = 15, rubber = 14, barrier = 13, ghost = 12,
+        diamond = 11, dark = 10, sand = 9, ice = 8, flame = 7, falcon = 6, spike = 5, smoke = 4,
+        bomb = 3, spring = 2, chop = 1, spin = 1, rocket = 1,
+    }
+    local function findFruitTool()
+        local char = getChar()
+        local bag = LocalPlayer:FindFirstChildOfClass("Backpack")
+        local function scan(container)
+            if not container then return nil end
+            local okK, kids = pcall(function() return container:GetChildren() end)
+            if not okK then return nil end
+            for _, tool in ipairs(kids) do
+                if tool:IsA("Tool") then
+                    local low = string.lower(tool.Name)
+                    if string.find(low, "fruit", 1, true) ~= nil or matchAny(low, FRUIT_LIST) then
+                        if not string.find(low, "saver", 1, true) then return tool end
+                    end
+                end
+            end
+            return nil
+        end
+        return scan(char) or scan(bag)
+    end
+    V12.findFruitTool = findFruitTool
+
+    local function firePrompt(prompt)
+        if not prompt then return false end
+        local ok = pcall(function()
+            if type(fireproximityprompt) == "function" then fireproximityprompt(prompt); return true end
+            return false
+        end)
+        if ok and ok ~= false then return true end
+        pcall(function() prompt:InputHoldBegin() end)
+        pcall(function() prompt:InputHoldEnd() end)
+        return true
+    end
+
+    local function interactNpc(names, posKeys)
+        local row = scanObjects(names, 12, false)[1]
+        local root = getRoot()
+        if row then
+            local okD, prompts = pcall(function() return row.obj:GetDescendants() end)
+            if okD and prompts then
+                for _, d in ipairs(prompts) do
+                    if d:IsA("ProximityPrompt") then firePrompt(d) end
+                end
+            end
+            if root and row.part and (row.pos - root.Position).Magnitude > 16 then
+                tweenTo(row.pos + Vector3.new(0, 3, 0), S.speed, function() return S.running end)
+            end
+            return row
+        end
+        if Pos and posKeys and root then
+            for _, k in ipairs(posKeys) do
+                local pos = Pos[k]
+                if pos and validPos(pos) then
+                    if (pos - root.Position).Magnitude > 18 then
+                        tweenTo(pos + Vector3.new(0, 3, 0), S.speed, function() return S.running end)
+                    end
+                    return { obj = nil, part = nil, pos = pos, name = tostring(k) }
+                end
+            end
+        end
+        return nil
+    end
+
+    local cooldowns = {}
+    local function canRun(key, gap)
+        local now = clock()
+        if now - (cooldowns[key] or -1e9) < (gap or 1) then return false end
+        cooldowns[key] = now
+        return true
+    end
+
+    local function gotoPos(pos)
+        local root = getRoot()
+        if not root or not validPos(pos) then return false end
+        if S.bypassTeleport and not S.quiet then
+            local p = root.Position
+            for i = 1, 4 do
+                local t = i / 4
+                local mid = Vector3.new(
+                    p.X + (pos.X - p.X) * t,
+                    p.Y + (pos.Y - p.Y) * t + 5 * math.sin(t * math.pi),
+                    p.Z + (pos.Z - p.Z) * t
+                )
+                placeRoot(root, mid)
+                task.wait(0.03)
+            end
+            placeRoot(root, pos)
+            return true
+        end
+        if S.instantTp then
+            placeRoot(root, pos)
+            return true
+        end
+        tweenTo(pos, S.speed, function() return S.running end)
+        return true
+    end
+
+    local function teleportPattern(patterns, posKeys, label)
+        local row = scanObjects(patterns, 8, false)[1]
+        local root = getRoot()
+        if row then
+            local ok = gotoPos(row.pos + Vector3.new(0, 4, 0))
+            if ok then S.status = tr("V12: teleport %s -> %s", tostring(label), row.name) end
+            return row
+        end
+        if Pos and posKeys and root then
+            for _, k in ipairs(posKeys) do
+                local p = Pos[k]
+                if p and validPos(p) then
+                    gotoPos(p + Vector3.new(0, 4, 0))
+                    S.status = tr("V12: teleport %s -> %s", tostring(label), tostring(k))
+                    return { name = k, pos = p }
+                end
+            end
+        end
+        if canRun("v12tpnone_" .. tostring(label), 3) then
+            S.status = tr("V12: %s not found", tostring(label))
+        end
+        return nil
+    end
+
+    local function collectPattern(patterns, label, holdTime)
+        if not canRun("v12collect_" .. tostring(label), 0.65) then return end
+        local row = scanObjects(patterns, 8, false)[1]
+        local root = getRoot()
+        if row and root then
+            local dest = row.pos + Vector3.new(0, 3, 0)
+            if (dest - root.Position).Magnitude > 6 then
+                gotoPos(dest)
+            else
+                placeRoot(root, dest)
+            end
+            if type(holdAt) == "function" then holdAt(dest, holdTime or 0.12) end
+            local okD, prompts = pcall(function() return row.obj:GetDescendants() end)
+            if okD and prompts then
+                for _, d in ipairs(prompts) do
+                    if d:IsA("ProximityPrompt") then firePrompt(d) end
+                end
+            end
+            S.status = tr("V12: collect %s", tostring(label))
+        elseif canRun("v12collectwait_" .. tostring(label), 4) then
+            S.status = tr("V12: searching %s", tostring(label))
+        end
+    end
+
+    local function invokeAny(remotes, args, label)
+        if not canRun("v12inv_" .. tostring(label), 1.4) then return end
+        local okAny, res = false, nil
+        for _, r in ipairs(remotes or {}) do
+            local a = args or {}
+            if #a == 0 then a = { r } end
+            local ok, out = quietInvoke(r, table.unpack(a, 1, #a))
+            if ok then okAny = true; res = out end
+            break
+        end
+        S.status = tr("V12: %s (%s)", tostring(label), okAny and tostring(res) or "searching")
+    end
+
+    -- ---------------------------------------------------------------
+    -- Browser renderer helpers (HTTP -> readable page / thumbnail)
+    -- ---------------------------------------------------------------
+    local function decodeEntities(s)
+        s = tostring(s or "")
+        s = string.gsub(s, "&amp;", "&")
+        s = string.gsub(s, "&lt;", "<")
+        s = string.gsub(s, "&gt;", ">")
+        s = string.gsub(s, "&quot;", '"')
+        s = string.gsub(s, "&#39;", "'")
+        s = string.gsub(s, "&nbsp;", " ")
+        s = string.gsub(s, "&#x(%x+);", function(h) return string.char(tonumber(h, 16) % 256) end)
+        s = string.gsub(s, "&#(%d+);", function(d) return string.char(tonumber(d) % 256) end)
+        return s
+    end
+
+    local function htmlToText(html)
+        local s = tostring(html or "")
+        s = string.gsub(s, "<script[^>]*>.-</script>", " ")
+        s = string.gsub(s, "<style[^>]*>.-</style>", " ")
+        s = string.gsub(s, "<noscript[^>]*>.-</noscript>", " ")
+        s = string.gsub(s, "<[^>]+>", " ")
+        s = decodeEntities(s)
+        s = string.gsub(s, "%s+", " ")
+        return (string.gsub(s, "^%s*(.-)%s*$", "%1"))
+    end
+
+    local function assetFromUrl(url, cacheName)
+        if type(getcustomasset) ~= "function" or type(url) ~= "string" or #url == 0 then return "" end
+        local okDirect, direct = pcall(getcustomasset, url)
+        if okDirect and type(direct) == "string" and #direct > 0 and #direct < 260 then return direct end
+        if type(game) ~= "table" and type(game) ~= "userdata" then return "" end
+        local okH, body = pcall(function() return game:HttpGet(url) end)
+        if not okH or type(body) ~= "string" or #body == 0 then return "" end
+        if type(writefile) ~= "function" then return "" end
+        local okW = pcall(writefile, cacheName, body)
+        if not okW then return "" end
+        local okA, asset = pcall(getcustomasset, cacheName)
+        if okA and type(asset) == "string" and #asset > 0 then return asset end
+        return ""
+    end
+    V12.assetFromUrl = assetFromUrl
+
+    local function extractTitle(html)
+        local s = tostring(html or "")
+        local t = string.match(s, '<meta[^>]-property="og:title"[^>]-content="([^"]+)"')
+            or string.match(s, '<meta[^>]-content="([^"]+)"[^>]-property="og:title"')
+            or string.match(s, "<title[^>]*>(.-)</title>")
+            or ""
+        return decodeEntities(t)
+    end
+
+    local function extractVideoId(url, html)
+        local s = tostring(url or "") .. " " .. tostring(html or "")
+        local id = string.match(s, "[?&]v=([%w%-_]+)")
+            or string.match(s, "youtu%.be/([%w%-_]+)")
+            or string.match(s, "/shorts/([%w%-_]+)")
+            or string.match(s, "/embed/([%w%-_]+)")
+            or string.match(s, '"videoId":"([%w%-_]+)"')
+        return id
+    end
+
+    local function youtubeResults(html)
+        local out, seen = {}, {}
+        local s = tostring(html or "")
+        local pos = 1
+        while #out < 14 do
+            local a, b, id = string.find(s, '"videoId":"([%w%-_]+)"', pos)
+            if not a then break end
+            pos = b + 1
+            if not seen[id] then
+                seen[id] = true
+                local around = string.sub(s, a, math.min(#s, b + 900))
+                local title = string.match(around, '"title":{"runs":%[{"text":"([^"]+)"')
+                    or string.match(around, '"title":{"simpleText":"([^"]+)"')
+                    or string.match(around, '"headline":"([^"]+)"')
+                    or string.match(around, 'aria%-label="([^"]+)"')
+                    or ("Video " .. id)
+                out[#out + 1] = { id = id, title = decodeEntities(title) }
+            end
+        end
+        return out
+    end
+
+    local function fetchText(url)
+        local ok, body = pcall(function() return game:HttpGet(url) end)
+        if ok and type(body) == "string" and #body > 0 then return body end
+        return nil
+    end
+
+    S.v12Web = {}
+    function S.v12Web.load(url, mode)
+        local page = { ok = false, url = tostring(url or ""), title = "PAGE", text = "", thumb = "", kind = "generic" }
+        local html = fetchText(page.url)
+        if not html then
+            page.title = "LOAD FAILED"
+            page.text = "Cannot fetch this page from the executor.\n\nURL: " .. page.url
+                .. "\n\nTap OPEN EXT to open it in the system browser (or copy the link)."
+            return page
+        end
+        page.ok = true
+        local rawTitle = extractTitle(html)
+        local isYT = (mode == "youtube") or string.find(string.lower(page.url), "youtube", 1, true) ~= nil
+        local vid = isYT and extractVideoId(page.url, html) or nil
+        if vid then
+            page.kind = "youtube_video"
+            page.title = rawTitle ~= "" and rawTitle or ("YouTube Video " .. vid)
+            page.thumb = assetFromUrl("https://i.ytimg.com/vi/" .. vid .. "/hqdefault.jpg",
+                "ryan_mods_web_yt_" .. vid .. ".jpg")
+            local lines = { page.title, "Video ID: " .. vid, "https://www.youtube.com/watch?v=" .. vid, "" }
+            local desc = string.match(html, '"shortDescription":"([^"]+)"')
+            if desc then lines[#lines + 1] = decodeEntities(desc) end
+            local related = youtubeResults(html)
+            if #related > 0 then
+                lines[#lines + 1] = ""
+                lines[#lines + 1] = "SUGGESTED VIDEOS"
+                for i, item in ipairs(related) do
+                    if i > 12 then break end
+                    if item.id ~= vid then
+                        lines[#lines + 1] = "> " .. item.title
+                        lines[#lines + 1] = "  https://www.youtube.com/watch?v=" .. item.id
+                    end
+                end
+            end
+            page.text = table.concat(lines, "\n")
+        elseif isYT then
+            page.kind = "youtube_list"
+            page.title = (rawTitle ~= "" and rawTitle) or "YOUTUBE"
+            page.thumb = assetFromUrl("https://i.ytimg.com/vi/" .. ((youtubeResults(html)[1] or {}).id or "dQw4w9WgXcQ") .. "/hqdefault.jpg",
+                "ryan_mods_web_yt_home.jpg")
+            local list = youtubeResults(html)
+            local lines = { page.title, "" }
+            for i, item in ipairs(list) do
+                lines[#lines + 1] = string.format("%02d. %s", i, item.title)
+                lines[#lines + 1] = "    youtube.com/watch?v=" .. item.id
+            end
+            if #list == 0 then
+                local txt = htmlToText(html)
+                lines[#lines + 1] = string.sub(txt, 1, 2400)
+            end
+            page.text = table.concat(lines, "\n")
+        else
+            page.kind = "generic"
+            page.title = (rawTitle ~= "" and rawTitle) or "WEB PAGE"
+            local text = htmlToText(html)
+            if mode == "google" and string.find(page.url, "google.com/search", 1, true) and #text < 160 then
+                local q = string.match(page.url, "[?&]q=([^&]+)") or ""
+                local ddg = fetchText("https://html.duckduckgo.com/html/?q=" .. q)
+                if ddg then text = htmlToText(ddg) end
+            end
+            if #text > 3600 then text = string.sub(text, 1, 3600) .. " ..." end
+            if text == "" then text = "(empty page)" end
+            page.text = text
+        end
+        return page
+    end
+
+    -- ---------------------------------------------------------------
+    -- Private gallery (???1): local Download/workspace scan first,
+    -- runtime Danbooru API fallback. No NSFW assets live in this repo.
+    -- ---------------------------------------------------------------
+    local GALLERY_BAD_TAGS = {
+        loli = true, lolicon = true, shota = true, shotacon = true, child = true,
+        childlike = true, underage = true, young = true, baby = true, toddler = true,
+        infant = true, kid = true, elementary_school = true, middle_school = true,
+        schoolgirl = true, school_boy = true, teen = true, teenage = true, minor = true,
+        aged_down = true,
+    }
+    local galleryItems = nil
+    local GALLERY_DIRS = {
+        "RyanModsGallery/",
+        "/storage/emulated/0/Download/RyanModsGallery/",
+        "/sdcard/Download/RyanModsGallery/",
+        "/storage/emulated/0/Arceus X/Workspace/RyanModsGallery/",
+        "/storage/emulated/0/Delta/Workspace/RyanModsGallery/",
+    }
+    local function fileExists(path)
+        if type(isfile) ~= "function" then return false end
+        local ok, res = pcall(isfile, path)
+        return ok and res == true
+    end
+    local function resolveGalleryItem(item)
+        if not item then return "" end
+        if item.asset and #item.asset > 0 then return item.asset end
+        if type(getcustomasset) ~= "function" then return "" end
+        local asset = ""
+        if item.path then
+            local okD, direct = pcall(getcustomasset, item.path)
+            if okD and type(direct) == "string" and #direct > 0 then asset = direct end
+            if asset == "" and type(readfile) == "function" and type(writefile) == "function" then
+                local okR, data = pcall(readfile, item.path)
+                if okR and type(data) == "string" and #data > 0 then
+                    local cache = "ryan_mods_gallery/" .. tostring(item.cache or "img.jpg")
+                    pcall(writefile, cache, data)
+                    local okA, a = pcall(getcustomasset, cache)
+                    if okA and type(a) == "string" then asset = a end
+                end
+            end
+        elseif item.url then
+            asset = assetFromUrl(item.url, "ryan_mods_gallery/" .. tostring(item.cache or "web.jpg"))
+        end
+        item.asset = asset
+        return asset
+    end
+
+    S.v12Gallery = {}
+    function S.v12Gallery.collect(force)
+        if galleryItems and not force then return galleryItems end
+        local items, seenPath = {}, {}
+        -- 1) Local images downloaded by the user/companion script.
+        for i = 1, 72 do
+            local base = string.format("%03d", i)
+            local found = false
+            for _, dir in ipairs(GALLERY_DIRS) do
+                for _, ext in ipairs({ "jpg", "png" }) do
+                    local path = dir .. base .. "." .. ext
+                    if not seenPath[path] and fileExists(path) then
+                        seenPath[path] = true
+                        items[#items + 1] = { path = path, cache = base .. "." .. ext, label = base, source = "local" }
+                        found = true
+                        break
+                    end
+                end
+                if found or #items >= 72 then break end
+            end
+            if #items >= 72 then break end
+        end
+        -- 2) Runtime API fallback when local files are missing/unreachable.
+        if #items < 45 and type(game.HttpGet) == "function" then
+            local api = "https://danbooru.donmai.us/posts.json?tags=rating%3Aexplicit+mature_female&limit=100&page=1"
+            local okH, body = pcall(function() return game:HttpGet(api) end)
+            if okH and type(body) == "string" and #body > 10 then
+                local okD, data = pcall(function()
+                    local svc = game:GetService("HttpService")
+                    return svc:JSONDecode(body)
+                end)
+                if not okD and type(jsonDecode) == "function" then okD, data = pcall(jsonDecode, body) end
+                if okD and type(data) == "table" then
+                    for _, post in ipairs(data) do
+                        if #items >= 60 then break end
+                        if type(post) == "table" then
+                            local tags = {}
+                            for tag in string.gmatch(tostring(post.tag_string or ""), "%S+") do tags[tag] = true end
+                            local bad = false
+                            for tag in pairs(tags) do if GALLERY_BAD_TAGS[tag] then bad = true; break end end
+                            local ext = string.lower(tostring(post.file_ext or "jpg"))
+                            if not bad and tags.mature_female and (ext == "jpg" or ext == "jpeg" or ext == "png") then
+                                local u = post.large_file_url or post.sample_url or post.file_url
+                                if type(u) == "string" and string.find(u, "https://", 1, true) == 1 then
+                                    items[#items + 1] = {
+                                        url = u, cache = string.format("web_%03d.%s", #items + 1, ext == "png" and "png" or "jpg"),
+                                        label = tostring(post.id or (#items + 1)), source = "web",
+                                    }
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        galleryItems = items
+        S.galleryTotal = #items
+        return items
+    end
+    function S.v12Gallery.count()
+        return #S.v12Gallery.collect(false)
+    end
+    function S.v12Gallery.get(index)
+        local items = S.v12Gallery.collect(false)
+        local n = #items
+        if n == 0 then return nil, 0, 0 end
+        local i = ((tonumber(index) or 1) - 1) % n + 1
+        local item = items[i]
+        local asset = resolveGalleryItem(item)
+        return { asset = asset, label = item.label, source = item.source, url = item.url, path = item.path }, i, n
+    end
+
+    -- ---------------------------------------------------------------
+    -- Fruit filter / ESP extensions
+    -- ---------------------------------------------------------------
+    S.fruitFilterPass = function(name)
+        if not S.fruitFilter then return true end
+        local low = string.lower(tostring(name or ""))
+        local function checkList(list)
+            if type(list) ~= "table" then return false end
+            for k, v in pairs(list) do
+                if v then
+                    local pat = type(k) == "number" and tostring(v) or tostring(k)
+                    pat = string.lower(pat)
+                    if pat ~= "" and string.find(low, pat, 1, true) then return true end
+                end
+            end
+            return false
+        end
+        if checkList(S.fruitBlacklist) then return false end
+        local hasWhite = false
+        if type(S.fruitWhitelist) == "table" then
+            for _, v in pairs(S.fruitWhitelist) do if v then hasWhite = true; break end end
+        end
+        if hasWhite then return checkList(S.fruitWhitelist) end
+        return true
+    end
+
+    local origV11EspOn = S.v11EspOn
+    S.v11EspOn = function()
+        return (origV11EspOn and origV11EspOn()) or S.espPrehistoric or S.espDragonEggs
+    end
+    local origV11EspExtra = S.v11EspExtra
+    S.v11EspExtra = function(add)
+        if origV11EspExtra then origV11EspExtra(add) end
+        local function addList(patterns, kind, label, limit)
+            local rows = scanObjects(patterns, limit or 30, false)
+            for _, row in ipairs(rows) do
+                add(row.obj, kind, row.part, label .. " " .. row.name, row.hum, "ESP")
+            end
+        end
+        if S.espPrehistoric then addList({ "prehistoric", "volcano", "prehistoric island" }, "boss", "[PREHISTORIC]", 20) end
+        if S.espDragonEggs then addList({ "dragon egg", "egg" }, "chest", "[DRAGON EGG]", 30) end
+    end
+
+    -- ---------------------------------------------------------------
+    -- Fruit Rain
+    -- ---------------------------------------------------------------
+    V12.rainDrops = {}
+    V12.rainEaten = {}
+    local RAIN_KEYS = { "Z", "X", "C", "V", "F" }
+    V12.rainKeyIndex = 0
+    local function spawnRainDrops(pick)
+        local root = getRoot()
+        local base = root and root.Position or Vector3.new(0, 20, 0)
+        for i = 1, 3 do
+            local ok, part = pcall(function()
+                local p = Instance.new("Part")
+                p.Name = "RYAN_FRUIT_RAIN_" .. tostring(pick)
+                p.Size = Vector3.new(1.4, 1.4, 1.4)
+                p.Anchored = true
+                p.CanCollide = false
+                p.Material = Enum.Material.Neon
+                p.Color = Color3.fromRGB(220, 40, 60)
+                p.Position = base + Vector3.new(math.random(-16, 16), 28 + math.random(0, 14), math.random(-16, 16))
+                p.Parent = Workspace
+                return p
+            end)
+            if ok and part then
+                V12.rainDrops[#V12.rainDrops + 1] = {
+                    part = part, pos = part.Position or base,
+                    vy = -(30 + math.random(0, 20)), born = clock(),
+                }
+            end
+        end
+    end
+
+    local function fruitRainTick()
+        local pick = tostring(S.fruitRainPick or "Dragon")
+        local char = getChar()
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        local tool = findFruitTool()
+        if tool and canRun("v12rainEat", 4) then
+            local low = string.lower(tool.Name)
+            local want = string.lower(pick)
+            if string.find(low, want, 1, true) or want == "" then
+                if not V12.rainEaten[tool.Name] then
+                    if hum and tool.Parent ~= char then pcall(function() hum:EquipTool(tool) end) end
+                    pcall(quietInvoke, "EatFruit", tool.Name)
+                    pcall(function() tool:Activate() end)
+                    V12.rainEaten[tool.Name] = true
+                end
+            end
+        end
+        if canRun("v12rainDrop", 0.55) then
+            spawnRainDrops(pick)
+            S.status = tr("Fruit Rain: %s", pick)
+        end
+    end
+
+    -- ---------------------------------------------------------------
+    -- Feature registry 151..200
+    -- ---------------------------------------------------------------
+    local function D(id, group, tab, key, label, kind, extra)
+        local def = { id = id, group = group, tab = tab, key = key, label = label, kind = kind or "toggle" }
+        if extra then for k, v in pairs(extra) do def[k] = v end end
+        return def
+    end
+    local function fmtOffset(v)
+        local n = tonumber(v) or 0
+        return (n >= 0 and "+" or "") .. tostring(n) .. "  >"
+    end
+    S.v12Defs = {
+        -- Group 10: Dragon Update & Prehistoric Island (151-162)
+        D(151, 10, "world", "autoFindPrehistoric", "Auto Find Prehistoric Island", "action"),
+        D(152, 10, "world", "autoTeleportPrehistoric", "Auto Teleport Prehistoric Island", "action"),
+        D(153, 10, "world", "autoDojo", "Auto Dojo Quests"),
+        D(154, 10, "world", "collectDragonEggs", "Auto Collect Dragon Eggs"),
+        D(155, 10, "world", "collectDinoBones", "Auto Collect Dinosaur Bones"),
+        D(156, 10, "world", "defendRelic", "Auto Defend Relic / Volcano"),
+        D(157, 10, "world", "dracoRaceV2", "Auto Draco Race V2 / V3"),
+        D(158, 10, "world", "dracoRaceV4", "Auto Draco Race V4 Trial"),
+        D(159, 10, "world", "craftDragonheart", "Auto Craft Dragonheart / Dragonstorm"),
+        D(160, 10, "world", "farmBlazeEmber", "Auto Farm Blaze Ember"),
+        D(161, 10, "world", "espPrehistoric", "ESP Prehistoric Island"),
+        D(162, 10, "world", "espDragonEggs", "ESP Dragon Eggs"),
+        -- Group 11: Advanced Sea Events & Leviathan (163-173)
+        D(163, 11, "world", "autoFindFrozen", "Auto Find Frozen Dimension", "action"),
+        D(164, 11, "world", "bribeSpy", "Auto Bribe Spy NPC"),
+        D(165, 11, "world", "freezeHydra", "Auto Freeze Hydra Island"),
+        D(166, 11, "world", "pullLeviathanHeart", "Auto Pull Leviathan Heart"),
+        D(167, 11, "world", "repairBoat", "Auto Repair Boat"),
+        D(168, 11, "world", "dodgeSeaBeastRoar", "Auto Dodge Sea Beast Roar"),
+        D(169, 11, "world", "farmShipRaid", "Auto Farm Ship Raid"),
+        D(170, 11, "world", "farmShipwreck", "Auto Farm Haunted Shipwreck"),
+        D(171, 11, "world", "buyBeastHunterBoat", "Auto Buy Beast Hunter Boat"),
+        D(172, 11, "world", "craftSharkAnchor", "Auto Craft Shark Anchor"),
+        D(173, 11, "world", "craftMonsterMagnet", "Auto Craft Monster Magnet"),
+        -- Group 12: Material Farming & Crafting (174-185)
+        D(174, 12, "farm", "farmVampireFang", "Auto Farm Vampire Fang"),
+        D(175, 12, "farm", "farmDragonScale", "Auto Farm Dragon Scale"),
+        D(176, 12, "farm", "farmMagmaOre", "Auto Farm Magma Ore"),
+        D(177, 12, "farm", "farmFishTail", "Auto Farm Fish Tail"),
+        D(178, 12, "farm", "farmMiniTusk", "Auto Farm Mini Tusk"),
+        D(179, 12, "farm", "farmMysticDroplet", "Auto Farm Mystic Droplet"),
+        D(180, 12, "farm", "farmRadioactive", "Auto Farm Radioactive Material"),
+        D(181, 12, "farm", "farmScrapMetal", "Auto Farm Scrap Metal"),
+        D(182, 12, "farm", "farmDemonicWisp", "Auto Farm Demonic Wisp"),
+        D(183, 12, "farm", "craftScrolls", "Auto Craft Scrolls"),
+        D(184, 12, "farm", "farmObservationV2", "Auto Farm Observation Haki V2"),
+        D(185, 12, "farm", "farmBuso5", "Auto Farm Buso Haki Stage 5"),
+        -- Group 13: Kaitun Mode & Multi-Account (186-192)
+        D(186, 13, "system", "kaitunMode", "Full Auto Kaitun Mode"),
+        D(187, 13, "system", "autoBestFruit", "Auto Choose Best Fruit"),
+        D(188, 13, "system", "unlockStyles", "Auto Unlock All Fighting Styles"),
+        D(189, 13, "system", "unlockSwords", "Auto Unlock All Swords"),
+        D(190, 13, "system", "farmBeliFragments", "Auto Farm Beli / Fragments Target"),
+        D(191, 13, "system", "accountLogger", "Auto Account Status Logger"),
+        D(192, 13, "system", "kickLowFps", "Auto Kick on Low FPS / Error"),
+        -- Group 14: Micro-Settings & Bypass (193-200)
+        D(193, 14, "system", "customFarmDistance", "Custom Farm Distance X/Y/Z"),
+        D(194, 14, "system", "attackDelay", "Custom Attack Delay", "cycle",
+            { values = { 0, 0.02, 0.05, 0.1, 0.2 }, fmt = function(v) return string.format("%.2fs  >", tonumber(v) or 0) end }),
+        D(195, 14, "system", "bypassTeleport", "Auto Bypass Anti-Cheat Teleport"),
+        D(196, 14, "system", "resetOnStuck", "Auto Reset Character on Stuck"),
+        D(197, 14, "system", "dodgeBossSkills", "Auto Dodge Boss Skills"),
+        D(198, 14, "system", "fruitFilter", "Fruit Whitelist / Blacklist Filter"),
+        D(199, 14, "system", "bountyFilter", "Bounty Target Filter", "cycle",
+            { values = { "", "Low HP", "High Bounty", "Nearest" }, fmt = function(v) return ((tostring(v or "") == "") and "DEFAULT" or tostring(v)) .. "  >" end }),
+        D(200, 14, "system", "spectatePlayers", "Auto Spectate Players"),
+    }
+    S.v12ExtraDefs = {
+        D(0, 14, "farm", "fruitRain", "Devil Fruit Rain (Eat + All Skills)"),
+        D(0, 14, "farm", "fruitRainPick", "Fruit Rain Type", "cycle",
+            { values = FRUIT_LIST, fmt = function(v) return tostring(v or "Dragon") .. "  >" end }),
+        D(0, 14, "farm", "farmOffsetX", "Farm Stand Offset X", "cycle",
+            { values = { -12, -8, -4, 0, 4, 8, 12 }, fmt = fmtOffset }),
+        D(0, 14, "farm", "farmOffsetY", "Farm Stand Offset Y", "cycle",
+            { values = { -8, -4, 0, 4, 8, 12 }, fmt = fmtOffset }),
+        D(0, 14, "farm", "farmOffsetZ", "Farm Stand Offset Z", "cycle",
+            { values = { -12, -8, -4, 0, 4, 8, 12 }, fmt = fmtOffset }),
+        D(0, 13, "system", "fruitWhitelistSet", "Fruit Whitelist (comma)", "action"),
+        D(0, 13, "system", "fruitBlacklistSet", "Fruit Blacklist (comma)", "action"),
+        D(0, 13, "system", "fpsThreshold", "Low FPS Threshold", "cycle",
+            { values = { 5, 10, 15, 20, 30 }, fmt = function(v) return tostring(v) .. " FPS  >" end }),
+        D(0, 14, "system", "gallerySecret", "???1", "action"),
+    }
+
+    -- Persist every new v12 setting.
+    if type(S.profileFields) == "table" then
+        for _, list in ipairs({ S.v12Defs, S.v12ExtraDefs }) do
+            for _, def in ipairs(list) do
+                if def.kind ~= "action" and S[def.key] ~= nil then
+                    local exists = false
+                    for _, f in ipairs(S.profileFields) do if f == def.key then exists = true; break end end
+                    if not exists then S.profileFields[#S.profileFields + 1] = def.key end
+                end
+            end
+        end
+    end
+
+    local function parseFruitList(text)
+        local map = {}
+        for name in string.gmatch(tostring(text or ""), "[^,;]+") do
+            local n = string.match(name, "^%s*(.-)%s*$")
+            if n ~= "" then map[string.lower(n)] = true end
+        end
+        return map
+    end
+    local function listToText(map)
+        local out = {}
+        if type(map) == "table" then
+            for k, v in pairs(map) do out[#out + 1] = type(k) == "number" and tostring(v) or tostring(k) end
+        end
+        table.sort(out)
+        return table.concat(out, ", ")
+    end
+
+    S.runV12 = function(key, ctx)
+        local function done()
+            if ctx and type(ctx.refresh) == "function" then pcall(ctx.refresh) end
+            if type(S.refreshGui) == "function" then pcall(S.refreshGui) end
+        end
+        if key == "gallerySecret" then
+            if S.galleryUnlocked then
+                if ctx and type(ctx.openGallery) == "function" then ctx.openGallery() end
+                done()
+                return
+            end
+            if ctx and type(ctx.prompt) == "function" then
+                ctx.prompt("???1 - PASSWORD (18+)", "", function(text)
+                    if tostring(text or "") == "Ryan_Mods_18+" then
+                        S.galleryUnlocked = true
+                        S.status = tr("V12: gallery unlocked (18+)")
+                        if S.saveRuntime then pcall(S.saveRuntime) end
+                        if ctx and type(ctx.openGallery) == "function" then ctx.openGallery() end
+                    else
+                        S.status = tr("V12: wrong password")
+                    end
+                    done()
+                end)
+            end
+            return
+        elseif key == "autoFindPrehistoric" then
+            teleportPattern({ "prehistoric", "dragon island", "volcano" }, { "prehistoric", "prehistoricIsland", "PrehistoricIsland", "dragonIsland" }, "Prehistoric")
+        elseif key == "autoTeleportPrehistoric" then
+            teleportPattern({ "prehistoric", "dragon island", "volcano" }, { "prehistoricIsland", "prehistoric", "PrehistoricIsland", "dragonIsland" }, "Prehistoric Island")
+        elseif key == "autoFindFrozen" then
+            teleportPattern({ "frozen", "frozen dimension", "leviathan" }, { "frozenDimension", "frozen", "northPole" }, "Frozen Dimension")
+        elseif key == "fruitWhitelistSet" then
+            if ctx and type(ctx.prompt) == "function" then
+                ctx.prompt("Fruit Whitelist (comma)", listToText(S.fruitWhitelist), function(text)
+                    S.fruitWhitelist = parseFruitList(text)
+                    S.fruitFilter = true
+                    S.status = tr("V12: fruit whitelist saved")
+                    if S.saveRuntime then pcall(S.saveRuntime) end
+                    done()
+                end)
+            end
+        elseif key == "fruitBlacklistSet" then
+            if ctx and type(ctx.prompt) == "function" then
+                ctx.prompt("Fruit Blacklist (comma)", listToText(S.fruitBlacklist), function(text)
+                    S.fruitBlacklist = parseFruitList(text)
+                    S.fruitFilter = true
+                    S.status = tr("V12: fruit blacklist saved")
+                    if S.saveRuntime then pcall(S.saveRuntime) end
+                    done()
+                end)
+            end
+        end
+    end
+
+    -- Slow tick for the 50 features (runs in the secondary action loop).
+    V12.tick = function()
+        if not S.running then return end
+        local root = getRoot()
+
+        -- Group 10: Dragon / Prehistoric
+        if S.autoDojo then interactNpc({ "Dojo", "Dragon", "Martial Arts Master" }, { "prehistoric", "dojo" }) end
+        if S.autoDojo then invokeAny({ "Dojo", "DojoQuest" }, nil, "Dojo quest") end
+        if S.collectDragonEggs then collectPattern({ "dragon egg", "egg" }, "Dragon Egg") end
+        if S.collectDinoBones then collectPattern({ "dinosaur bone", "dino bone", "bone" }, "Dinosaur Bone") end
+        if S.farmBlazeEmber then collectPattern({ "blaze ember", "ember" }, "Blaze Ember") end
+        if S.defendRelic then
+            local enemy = scanObjects({ "relic", "volcano", "dragon", "raider" }, 8, true)[1]
+            if enemy then
+                if S.remoteM1 and ensureNet() then remoteSwing(enemy.obj, true) else
+                    if canRun("v12relicAtk", 0.15) then clickAttack() end
+                end
+                if canRun("v12relicStatus", 2) then S.status = tr("V12: defend relic -> %s", enemy.name) end
+            elseif canRun("v12relicWait", 3) then
+                S.status = tr("V12: defending relic / volcano")
+            end
+        end
+        if S.dracoRaceV2 then
+            interactNpc({ "Draco", "Race", "Ancient Monk" }, { "prehistoric", "hydra" })
+            invokeAny({ "DracoRace", "RaceV2", "RaceV3" }, nil, "Draco Race V2/V3")
+        end
+        if S.dracoRaceV4 then
+            interactNpc({ "Draco", "Ancient Monk", "Trial" }, { "prehistoric", "turtleCenter" })
+            invokeAny({ "DracoRaceV4", "RaceV4" }, nil, "Draco Race V4 Trial")
+        end
+        if S.craftDragonheart then
+            interactNpc({ "Blacksmith", "Dragonheart", "Craft" }, { "prehistoric", "hydra" })
+            invokeAny({ "CraftDragonheart", "CraftDragonstorm" }, nil, "Dragonheart / Dragonstorm")
+        end
+
+        -- Group 11: Sea events / Leviathan
+        if S.bribeSpy then
+            interactNpc({ "Spy", "Bribe" }, { "hydra", "port" })
+            invokeAny({ "BribeSpy", "Spy" }, nil, "Bribe Spy")
+        end
+        if S.freezeHydra then
+            interactNpc({ "Hydra", "Freeze", "Island" }, { "hydra1", "hydra" })
+            invokeAny({ "FreezeHydra", "HydraFreeze" }, nil, "Freeze Hydra Island")
+        end
+        if S.pullLeviathanHeart then
+            local row = scanObjects({ "leviathan heart", "heart" }, 6, false)[1]
+            if row then collectPattern({ "leviathan heart", "heart" }, "Leviathan Heart") end
+            interactNpc({ "Leviathan", "Heart" }, { "frozenDimension", "northPole" })
+            invokeAny({ "LeviathanHeart", "PullHeart" }, nil, "Leviathan Heart")
+        end
+        if S.repairBoat then
+            local boat = scanObjects({ "boat", "ship" }, 6, false)[1]
+            if boat then collectPattern({ "boat", "ship" }, "Repair Boat") end
+            invokeAny({ "RepairBoat", "Repair" }, nil, "Repair Boat")
+        end
+        if S.dodgeSeaBeastRoar then
+            local beast = scanObjects({ "sea beast", "seabeast", "terror shark" }, 4, true)[1]
+            if beast and root and canRun("v12roar", 0.7) then
+                local dx, dz = root.Position.X - beast.pos.X, root.Position.Z - beast.pos.Z
+                if math.abs(dx) + math.abs(dz) < 0.1 then dx, dz = 1, 0 end
+                local d = math.sqrt(dx * dx + dz * dz)
+                local safe = Vector3.new(beast.pos.X + dx / d * 80, beast.pos.Y + 45, beast.pos.Z + dz / d * 80)
+                gotoPos(safe)
+                S.status = tr("V12: dodged Sea Beast roar")
+            end
+        end
+        if S.farmShipRaid then collectPattern({ "pirate", "ship raid", "raid" }, "Ship Raid") end
+        if S.farmShipwreck then collectPattern({ "shipwreck", "ghost ship", "haunted" }, "Haunted Shipwreck") end
+        if S.buyBeastHunterBoat then
+            interactNpc({ "Beast Hunter", "Boat", "Shipwright" }, { "port", "sea1First" })
+            invokeAny({ "BuyBoat", "BeastHunterBoat", "BuyBeastHunterBoat" }, nil, "Beast Hunter Boat")
+        end
+        if S.craftSharkAnchor then
+            interactNpc({ "Blacksmith", "Shark Anchor", "Craft" }, { "port", "underwater" })
+            invokeAny({ "CraftSharkAnchor", "SharkAnchor" }, nil, "Shark Anchor")
+        end
+        if S.craftMonsterMagnet then
+            interactNpc({ "Blacksmith", "Monster Magnet", "Craft" }, { "port", "factory" })
+            invokeAny({ "CraftMonsterMagnet", "MonsterMagnet" }, nil, "Monster Magnet")
+        end
+
+        -- Group 12: material farming & crafting
+        if S.farmVampireFang then collectPattern({ "vampire fang", "vampire", "fang" }, "Vampire Fang") end
+        if S.farmDragonScale then collectPattern({ "dragon scale", "dragon" }, "Dragon Scale") end
+        if S.farmMagmaOre then collectPattern({ "magma ore", "magma", "ore" }, "Magma Ore") end
+        if S.farmFishTail then collectPattern({ "fish tail", "fish", "merman" }, "Fish Tail") end
+        if S.farmMiniTusk then collectPattern({ "mini tusk", "tusk", "boar" }, "Mini Tusk") end
+        if S.farmMysticDroplet then collectPattern({ "mystic droplet", "droplet", "mystic" }, "Mystic Droplet") end
+        if S.farmRadioactive then collectPattern({ "radioactive", "uranium", "nuclear" }, "Radioactive Material") end
+        if S.farmScrapMetal then collectPattern({ "scrap metal", "scrap", "metal" }, "Scrap Metal") end
+        if S.farmDemonicWisp then collectPattern({ "demonic wisp", "wisp", "demon" }, "Demonic Wisp") end
+        if S.craftScrolls then
+            interactNpc({ "Scroll", "Sage", "Craft" }, { "hydra", "sea1First" })
+            invokeAny({ "CraftScroll", "CraftScrolls", "Scroll" }, nil, "Craft Scrolls")
+        end
+        if S.farmObservationV2 then
+            interactNpc({ "Observation", "Ken", "Ancient Monk" }, { "sky1", "turtleCenter" })
+            invokeAny({ "ObservationV2", "KenV2" }, nil, "Observation Haki V2")
+        end
+        if S.farmBuso5 then
+            interactNpc({ "Buso", "Haki", "Ancient Monk" }, { "turtleCenter", "sea1First" })
+            invokeAny({ "Buso5", "HakiStage5", "Buso" }, nil, "Buso Haki Stage 5")
+        end
+
+        -- Group 13: Kaitun & account
+        if S.kaitunMode then
+            if not V12.kaitunInit or not S.kaitunMode then
+                V12.kaitunInit = true
+                S.autoFarm = true
+                S.autoQuest = true
+                S.autoChest = true
+                S.autoFruit = true
+                S.autoStats = true
+                S.autoHaki = true
+                S.autoCombat = true
+                S.autoBestFruit = true
+                S.autoUnstuck = true
+                S.kickLowFps = true
+            end
+            if canRun("v12kaitun", 2.5) then
+                S.status = tr("V12: Full Auto Kaitun running")
+                if type(S.saveRuntime) == "function" then pcall(S.saveRuntime) end
+            end
+        else
+            V12.kaitunInit = nil
+        end
+        if S.autoBestFruit and canRun("v12bestfruit", 2.5) then
+            local char = getChar()
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            local bag = LocalPlayer:FindFirstChildOfClass("Backpack")
+            local bestName, bestTool, bestRank = nil, nil, -1
+            local function consider(container)
+                if not container then return end
+                local okK, kids = pcall(function() return container:GetChildren() end)
+                if not okK then return end
+                for _, t in ipairs(kids) do
+                    if t:IsA("Tool") then
+                        local low = string.lower(t.Name)
+                        for key, rank in pairs(FRUIT_RANK) do
+                            if string.find(low, key, 1, true) and rank > bestRank then
+                                bestRank, bestName, bestTool = rank, t.Name, t
+                            end
+                        end
+                    end
+                end
+            end
+            consider(char); consider(bag)
+            if bestTool then
+                if hum and bestTool.Parent ~= char then pcall(function() hum:EquipTool(bestTool) end) end
+                pcall(quietInvoke, "EatFruit", bestName)
+                pcall(function() bestTool:Activate() end)
+                S.status = tr("V12: best fruit -> %s", bestName)
+            elseif canRun("v12bestfruitnone", 6) then
+                S.status = tr("V12: no fruit in inventory")
+            end
+        end
+        if S.unlockStyles then
+            local styles = {
+                { { "Martial Arts Master", "Black Leg" }, { "BlackLeg" }, "Superhuman" },
+                { { "Black Leg", "Death Step" }, { "DeathStep" }, "Death Step" },
+                { { "Sharkman", "Martial Arts Master" }, { "SharkmanKarate" }, "Sharkman Karate" },
+                { { "Electric Claw", "Martial Arts Master" }, { "ElectricClaw" }, "Electric Claw" },
+                { { "Dragon Talon", "Sage" }, { "DragonTalon" }, "Dragon Talon" },
+                { { "Godhuman", "Ancient Monk" }, { "Godhuman" }, "Godhuman" },
+                { { "Sanguine", "Vampire" }, { "SanguineArt" }, "Sanguine Art" },
+            }
+            if canRun("v12styles", 1.5) then
+                local pick = styles[((V12.styleIdx or 0) % #styles) + 1]
+                V12.styleIdx = ((V12.styleIdx or 0) % #styles) + 1
+                local owned = hasTool({ pick[3] })
+                if owned then
+                    S.status = tr("V12: style owned %s", pick[3])
+                else
+                    interactNpc(pick[1], { "sea1First", "hydra1", "turtleCenter" })
+                    invokeAny(pick[2], { pick[3] }, "style " .. pick[3])
+                end
+            end
+        end
+        if S.unlockSwords then
+            local swords = {
+                { { "Cursed Dual Katana", "Katana" }, { "CDK" }, "Cursed Dual Katana" },
+                { { "True Triple Katana", "Swordsmith" }, { "TTK" }, "True Triple Katana" },
+                { { "Hallow", "Reaper" }, { "Hallow" }, "Hallow Scythe" },
+                { { "Tushita", "Sword Dealer" }, { "Tushita" }, "Tushita" },
+                { { "Yama", "Sword Dealer" }, { "Yama" }, "Yama" },
+                { { "Rengoku", "Sword Dealer" }, { "Rengoku" }, "Rengoku" },
+                { { "Buddy", "Sword Dealer" }, { "BuddySword" }, "Buddy Sword" },
+                { { "Canvander", "Sword Dealer" }, { "Canvander" }, "Canvander" },
+                { { "Spikey", "Sword Dealer" }, { "SpikeyTrident" }, "Spikey Trident" },
+                { { "Dark Dagger", "Sword Dealer" }, { "DarkDagger" }, "Dark Dagger" },
+                { { "Soul Guitar", "Skeleton" }, { "SoulGuitar" }, "Soul Guitar" },
+                { { "Kabucha", "Gun Dealer" }, { "Kabucha" }, "Kabucha" },
+                { { "Acidum", "Gun Dealer" }, { "Acidum" }, "Acidum Rifle" },
+                { { "Serpent", "Bow" }, { "SerpentBow" }, "Serpent Bow" },
+            }
+            if canRun("v12swords", 1.5) then
+                local pick = swords[((V12.swordIdx or 0) % #swords) + 1]
+                V12.swordIdx = ((V12.swordIdx or 0) % #swords) + 1
+                if hasTool({ pick[3] }) then
+                    S.status = tr("V12: sword owned %s", pick[3])
+                else
+                    interactNpc(pick[1], { "hydra1", "sea1First", "wano" })
+                    invokeAny(pick[2], { pick[3] }, "sword " .. pick[3])
+                end
+            end
+        end
+        if S.farmBeliFragments and canRun("v12beli", 3) then
+            local beli, frag = nil, nil
+            pcall(function() beli = LocalPlayer.Data.Beli.Value end)
+            pcall(function() frag = LocalPlayer.Data.Fragments.Value end)
+            if beli then
+                S.status = tr("V12: Beli %s | Fragments %s", tostring(beli), tostring(frag or "?"))
+            else
+                S.status = tr("V12: farming Beli / Fragments")
+            end
+        end
+        if S.accountLogger and canRun("v12log", 10) then
+            local lvl = readLevel() or S.level or "?"
+            local beli, frag, fruit = "?", "?", "?"
+            pcall(function() beli = tostring(LocalPlayer.Data.Beli.Value) end)
+            pcall(function() frag = tostring(LocalPlayer.Data.Fragments.Value) end)
+            pcall(function() local t = findFruitTool(); if t then fruit = t.Name end end)
+            local line = string.format("[%s] %s | Lv %s | Sea %s | Beli %s | Frag %s | Fruit %s | Kills %s",
+                os.date and os.date("%Y-%m-%d %H:%M:%S") or tostring(math.floor(clock())),
+                tostring(LocalPlayer.Name or "Player"), tostring(lvl), tostring(S.sea or "?"),
+                tostring(beli), tostring(frag), tostring(fruit), tostring((S.stats or {}).kills or 0))
+            S.accountLog = line
+            if type(writefile) == "function" then
+                local old = ""
+                if type(readfile) == "function" then pcall(function() old = readfile("ryan_mods_account_log.txt") or "" end) end
+                pcall(writefile, "ryan_mods_account_log.txt", tostring(old) .. line .. "\n")
+            end
+            S.status = line
+        end
+
+        -- Group 14: micro settings
+        if S.resetOnStuck and root then
+            local p = root.Position
+            local last = V12.stuckPos
+            if not last or (p - last).Magnitude > 1.5 then
+                V12.stuckPos = p
+                V12.stuckAt = clock()
+            elseif (S.autoFarm or S.autoQuest) and not S.fighting and clock() - (V12.stuckAt or clock()) > 12 then
+                V12.stuckAt = clock()
+                local char = getChar()
+                local hum = char and char:FindFirstChildOfClass("Humanoid")
+                local okR = quietInvoke("ResetCharacter")
+                if not okR and hum then pcall(function() hum.Health = 0 end) end
+                S.status = tr("V12: reset stuck character")
+            end
+        else
+            V12.stuckPos = nil
+        end
+        if S.fruitRain then fruitRainTick() end
+    end
+
+    -- Per-frame: fps estimate, sea beast/boss dodge, spectate, Fruit Rain visuals/keys.
+    V12.fpsFrames = 0
+    V12.fpsAt = clock()
+    V12.lowFpsStreak = 0
+    V12.lastFastAt = clock()
+    V12.lastSpectateAt = 0
+    V12.spectating = false
+    function V12.fast()
+        if not S.running then return end
+        local now = clock()
+        local dt = math.max(0.001, now - (V12.lastFastAt or now))
+        V12.lastFastAt = now
+        V12.fpsFrames = (V12.fpsFrames or 0) + 1
+        if now - (V12.fpsAt or now) >= 1 then
+            V12.fps = math.floor(V12.fpsFrames / math.max(0.001, now - V12.fpsAt))
+            S.fpsEstimate = V12.fps
+            V12.fpsFrames = 0
+            V12.fpsAt = now
+        end
+        local root, hum = getRoot()
+        if S.kickLowFps then
+            local th = tonumber(S.fpsThreshold) or 15
+            if (V12.fps or 30) < th then
+                V12.lowFpsStreak = (V12.lowFpsStreak or 0) + 1
+                if V12.lowFpsStreak > 8 and canRun("v12kickfps", 20) then
+                    V12.lowFpsStreak = 0
+                    S.status = tr("V12: low FPS -> leaving")
+                    pcall(function() game:Shutdown() end)
+                    pcall(function() LocalPlayer:Kick("RYAN MODS: Low FPS") end)
+                end
+            else
+                V12.lowFpsStreak = 0
+            end
+        else
+            V12.lowFpsStreak = 0
+        end
+        if S.dodgeBossSkills and root and canRun("v12dodgeboss", 0.9) then
+            local boss = scanObjects({ "boss", "king", "admiral", "beast", "leviathan", "dragon" }, 4, true)[1]
+            if boss and boss.hum and boss.dist < 65 then
+                local dx, dz = root.Position.X - boss.pos.X, root.Position.Z - boss.pos.Z
+                if math.abs(dx) + math.abs(dz) < 0.1 then dx, dz = 1, 0 end
+                local d = math.sqrt(dx * dx + dz * dz)
+                gotoPos(Vector3.new(boss.pos.X + dx / d * 42, boss.pos.Y + 10, boss.pos.Z + dz / d * 42))
+                S.status = tr("V12: dodged boss skill")
+            end
+        end
+        if S.spectatePlayers then
+            local target = nil
+            local list = Players:GetPlayers()
+            if #list > 0 then
+                V12.spectateIdx = ((V12.spectateIdx or 0) % #list) + 1
+                for i = 0, #list - 1 do
+                    local plr = list[(V12.spectateIdx + i - 1) % #list + 1]
+                    if plr ~= LocalPlayer and plr.Character then
+                        local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+                        if hrp then target = hrp; break end
+                    end
+                end
+            end
+            if target and now - (V12.lastSpectateAt or 0) >= 0.1 then
+                V12.lastSpectateAt = now
+                local cam = Workspace.CurrentCamera
+                if cam then
+                    pcall(function()
+                        cam.CameraType = Enum.CameraType.Scriptable
+                        cam.CFrame = CFrame.lookAt(target.Position + Vector3.new(0, 5, 12), target.Position)
+                    end)
+                    V12.spectating = true
+                end
+            end
+        elseif V12.spectating then
+            V12.spectating = false
+            if not S.povAim and type(restorePov) == "function" then pcall(restorePov) end
+        end
+        -- Fruit Rain drops and all skill keys
+        if S.fruitRain then
+            local drops = V12.rainDrops
+            for i = #drops, 1, -1 do
+                local d = drops[i]
+                if not d.part or not d.part.Parent or now - d.born > 5 then
+                    pcall(function() if d.part then d.part:Destroy() end end)
+                    table.remove(drops, i)
+                else
+                    d.pos = Vector3.new(d.pos.X, d.pos.Y - d.vy * dt, d.pos.Z)
+                    pcall(function() d.part.Position = d.pos end)
+                    if d.pos.Y <= ((root and root.Position.Y or 0) - 4) then
+                        pcall(function() d.part:Destroy() end)
+                        table.remove(drops, i)
+                    end
+                end
+            end
+            if canRun("v12rainSkill", 0.13) then
+                local tool = findFruitTool()
+                local char = getChar()
+                local hum2 = char and char:FindFirstChildOfClass("Humanoid")
+                if tool and hum2 and tool.Parent ~= char then pcall(function() hum2:EquipTool(tool) end) end
+                if tool then pcall(function() tool:Activate() end) end
+                V12.rainKeyIndex = ((V12.rainKeyIndex or 0) % #RAIN_KEYS) + 1
+                local keyName = RAIN_KEYS[V12.rainKeyIndex]
+                local kc = Enum.KeyCode[keyName]
+                if type(keypress) == "function" then
+                    pcall(function()
+                        keypress(kc)
+                        task.delay(0.05, function() if type(keyrelease) == "function" then pcall(keyrelease, kc) end end)
+                    end)
+                end
+            end
+        elseif V12.rainDrops and #V12.rainDrops > 0 then
+            for _, d in ipairs(V12.rainDrops) do pcall(function() if d.part then d.part:Destroy() end end) end
+            V12.rainDrops = {}
+        end
+    end
+
+    V12.loop = function()
+        if not S.running or V12.busy then return end
+        if S.autoFarm or S.autoQuest or S.autoNewWorld or S.autoThirdSea or S.killTargetName or S.autoBoss or S.autoScanKill then return end
+        local keys = { "defendRelic", "farmShipRaid", "farmShipwreck", "dodgeSeaBeastRoar" }
+        for _, key in ipairs(keys) do
+            if S[key] then
+                local patterns = key == "defendRelic" and { "relic", "volcano", "dragon", "raider" }
+                    or (key == "farmShipRaid" and { "pirate", "raid", "ship" }
+                    or (key == "farmShipwreck" and { "shipwreck", "ghost", "haunted" }
+                    or { "sea beast", "leviathan", "terror shark" }))
+                local row = scanObjects(patterns, 12, true)[1]
+                if row and row.obj then
+                    V12.busy = true
+                    S.status = tr("V12 %s: %s", key, row.name)
+                    pcall(fightEnemy, row.obj, function() return S.running and S[key] end)
+                    V12.busy = false
+                    return
+                end
+            end
+        end
+    end
+end)() end
+
 local function buildGui()
     local okHidden, hidden = pcall(function() return gethui and gethui() end)
     local parent = (okHidden and hidden) or LocalPlayer:WaitForChild("PlayerGui")
@@ -6463,9 +7773,11 @@ local function buildGui()
     do
         local UI = uiSize()
         local maxW = math.max(220, UI.X - 16)
-        local maxH = math.max(200, UI.Y - 12)
-        L.PANEL_W = math.min(maxW, 430, math.max(280, math.floor(UI.X * 0.58)))
-        L.PANEL_H = math.min(maxH, 640, math.max(220, math.floor(UI.Y * 0.90)))
+        local maxH = math.max(200, UI.Y - 8)
+        -- v12: wide, tall glass sheet like the reference (about 60% width
+        -- and nearly full height) instead of the old 430x640 cap.
+        L.PANEL_W = math.min(maxW, math.max(288, math.floor(UI.X * 0.60)))
+        L.PANEL_H = math.min(maxH, math.max(240, math.floor(UI.Y * 0.94)))
         L.compact = L.PANEL_H < 470
         L.HEADER_H = L.compact and 42 or 50
         L.statusH = L.compact and 36 or 46
@@ -7162,6 +8474,52 @@ local function buildGui()
         end
     end
 
+    L.addV12Group = function(tabId)
+        local any = false
+        for _, list in ipairs({ S.v12Defs or {}, S.v12ExtraDefs or {} }) do
+            for _, def in ipairs(list) do
+                if def.tab == tabId and not rows[def.key] then
+                    if not any then
+                        sectionTitle("V12  F E A T U R E S")
+                        any = true
+                    end
+                    if def.kind == "toggle" then
+                        toggleRow(def.key, def.label)
+                    elseif def.kind == "cycle" then
+                        local defKey, defLabel = def.key, def.label
+                        local defValues, defFmt = def.values or { "A", "B" }, def.fmt
+                        local r, v, _, b = actionRow(defKey, defLabel, "")
+                        local function paint()
+                            v.Text = defFmt and defFmt(S[defKey]) or (tostring(S[defKey]) .. "  >")
+                        end
+                        paint()
+                        rows[defKey] = { button = r, value = v, bar = b, isAction = true }
+                        r.MouseButton1Click:Connect(function()
+                            if clock() < suppressClickUntil then return end
+                            local cur = S[defKey]
+                            local idx = 1
+                            for i, val in ipairs(defValues) do if val == cur then idx = i end end
+                            S[defKey] = defValues[idx % #defValues + 1]
+                            paint()
+                            flash(r)
+                            refresh()
+                            if S.saveRuntime then pcall(S.saveRuntime) end
+                        end)
+                    else
+                        local defKey, defLabel = def.key, def.label
+                        local r, v, _, b = actionRow(defKey, defLabel, "GO  >")
+                        rows[defKey] = { button = r, value = v, bar = b, isAction = true }
+                        r.MouseButton1Click:Connect(function()
+                            if clock() < suppressClickUntil then return end
+                            flash(r)
+                            if S.runV12 then pcall(S.runV12, defKey, L.utilCtx) end
+                        end)
+                    end
+                end
+            end
+        end
+    end
+
     -- FARM
     beginTab("farm")
     sectionTitle("F A R M")
@@ -7199,6 +8557,7 @@ local function buildGui()
         showListOverlay("stats")
     end)
     L.addV11Group("farm")
+    L.addV12Group("farm")
     endTab()
 
     -- QUEST
@@ -7517,6 +8876,7 @@ local function buildGui()
     sectionTitle("H U D   &   D I S P L A Y")
     L.addUtilGroup("display")
     L.addV11Group("world")
+    L.addV12Group("world")
     endTab()
 
     -- SYSTEM
@@ -7604,6 +8964,7 @@ local function buildGui()
     sectionTitle("C H A R   &   T P")
     L.addUtilGroup("char")
     L.addV11Group("system")
+    L.addV12Group("system")
     endTab()
 
     -- ------------------------------------------------------------------
@@ -7841,11 +9202,11 @@ local function buildGui()
             listSub.Text = tr("Version & information")
             local lines = {
                 "RYAN MODS — Blox Fruits Hub",
-                "Version: v11",
+                "Version: v12",
                 "Repo: github.com/hiliuq/ryan-mods-bloxfruits",
-                "Loader: blox_fruits_ryan.lua?v=11",
-                "Stand-still Gather + Ultra Combat",
-                "Google Hub Browser + YouTube Hub",
+                "Loader: blox_fruits_ryan.lua?v=12",
+                "200 features + Fruit Rain + Web Renderer",
+                "Private gallery ???1 (18+, password gated)",
                 "Client-side only; use at your own risk",
             }
             for _, line in ipairs(lines) do items[#items + 1] = { text = line, good = true } end
@@ -8179,11 +9540,10 @@ local function buildGui()
     end
 
     -- ------------------------------------------------------------------
-    -- v10: Google Hub (browser-style UI) + YouTube Hub (youtube.com)
-    -- Roblox cannot embed a real web page inside the game. The hub renders a
-    -- browser shell (address/search bar + back/forward/home/refresh/switch)
-    -- and opens every URL with GuiService:OpenBrowserWindow, falling back to
-    -- clipboard copy + status message when the platform has no browser API.
+    -- v12: Google Hub + YouTube Hub render fetched page text and YouTube
+    -- thumbnails inside a browser-style viewport. Roblox has no real webview;
+    -- OPEN EXT hands the current URL to GuiService:OpenBrowserWindow (or copies
+    -- the link when no browser API exists).
     -- ------------------------------------------------------------------
     do
         local webHub = make("Frame", {
@@ -8279,6 +9639,7 @@ local function buildGui()
             { name = "WebHome", label = "HOME" },
             { name = "WebRefresh", label = "REFRESH" },
             { name = "WebSwitch", label = "SWITCH" },
+            { name = "WebExt", label = "OPEN EXT" },
         }
         local navGap = 3
         local navW = math.max(34, math.floor((L.PANEL_W - 44 - navGap * (#navSpecs - 1)) / #navSpecs))
@@ -8302,17 +9663,99 @@ local function buildGui()
             nav[i] = b
         end
 
-        local entryTop = 96
         local gap = 2
-        local areaH = math.max(80, L.listOverlayH - entryTop - 8)
-        local entryH = math.clamp(math.floor((areaH - gap * 7) / 8), 15, 28)
+        local entryH = math.clamp(math.floor((L.listOverlayH * 0.28 - gap * 3) / 4), 16, 24)
+        local quickTop = L.listOverlayH - 8 - (entryH * 4 + gap * 3)
+        local viewH = math.max(70, quickTop - 102)
+        L.webUI = {}
+        L.webUI.view = make("Frame", {
+            Name = "WebView",
+            Position = UDim2.fromOffset(10, 96),
+            Size = UDim2.new(1, -20, 0, viewH),
+            BackgroundColor3 = C.bg,
+            BackgroundTransparency = 0.05,
+            BorderSizePixel = 0,
+            ClipsDescendants = true,
+            ZIndex = 72,
+        }, webHub)
+        round(L.webUI.view, 3)
+        stroke(L.webUI.view, C.line2, 0.25, 1)
+        L.webUI.thumb = make("ImageLabel", {
+            Name = "WebThumb",
+            Position = UDim2.fromOffset(8, 8),
+            Size = UDim2.fromOffset(96, 54),
+            BackgroundColor3 = C.rowOff,
+            BorderSizePixel = 0,
+            Image = "",
+            Visible = false,
+            ScaleType = Enum.ScaleType.Fit,
+            ZIndex = 73,
+        }, L.webUI.view)
+        round(L.webUI.thumb, 3)
+        L.webUI.title = make("TextLabel", {
+            Name = "WebPageTitle",
+            Position = UDim2.fromOffset(112, 7),
+            Size = UDim2.new(1, -120, 0, 16),
+            BackgroundTransparency = 1,
+            Text = "READY",
+            Font = FONT_MONO,
+            TextSize = L.compact and 9 or 10,
+            TextColor3 = C.text1,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            TextTruncate = Enum.TextTruncate.AtEnd,
+            ZIndex = 73,
+        }, L.webUI.view)
+        L.webUI.meta = make("TextLabel", {
+            Name = "WebPageMeta",
+            Position = UDim2.fromOffset(112, 25),
+            Size = UDim2.new(1, -120, 0, 28),
+            BackgroundTransparency = 1,
+            Text = "Tap GO to load a page",
+            Font = FONT_MONO,
+            TextSize = 7,
+            TextColor3 = C.text6,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            TextYAlignment = Enum.TextYAlignment.Top,
+            TextWrapped = true,
+            ZIndex = 73,
+        }, L.webUI.view)
+        L.webUI.scroll = make("ScrollingFrame", {
+            Name = "WebContentScroll",
+            Position = UDim2.fromOffset(8, 66),
+            Size = UDim2.new(1, -16, 1, -72),
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            CanvasSize = UDim2.new(0, 0, 0, 0),
+            CanvasPosition = Vector2.new(0, 0),
+            ScrollBarThickness = 2,
+            ScrollingDirection = Enum.ScrollingDirection.Y,
+            ScrollingEnabled = true,
+            ZIndex = 73,
+        }, L.webUI.view)
+        L.webUI.text = make("TextLabel", {
+            Name = "WebContent",
+            Position = UDim2.fromOffset(2, 0),
+            Size = UDim2.new(1, -8, 0, 80),
+            BackgroundTransparency = 1,
+            Text = "",
+            Font = FONT_MONO,
+            TextSize = L.compact and 8 or 9,
+            TextColor3 = C.text3,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            TextYAlignment = Enum.TextYAlignment.Top,
+            TextWrapped = true,
+            ZIndex = 74,
+        }, L.webUI.scroll)
         local webEntries = {}
         local currentItems = {}
         for i = 1, 8 do
+            local col = (i - 1) % 2
+            local rowIdx = math.floor((i - 1) / 2)
+            local cellW = math.floor((L.PANEL_W - 32 - gap) / 2)
             local btn = make("TextButton", {
                 Name = "WebEntry" .. i,
-                Position = UDim2.fromOffset(10, entryTop + (i - 1) * (entryH + gap)),
-                Size = UDim2.new(1, -20, 0, entryH),
+                Position = UDim2.fromOffset(10 + col * (cellW + gap), quickTop + rowIdx * (entryH + gap)),
+                Size = UDim2.fromOffset(cellW, entryH),
                 BackgroundColor3 = C.rowOff,
                 BackgroundTransparency = 0.05,
                 BorderSizePixel = 0,
@@ -8323,20 +9766,52 @@ local function buildGui()
             round(btn, 3)
             stroke(btn, C.line2, 0.45, 1)
             local lbl = make("TextLabel", {
-                Position = UDim2.fromOffset(8, 0),
-                Size = UDim2.new(1, -16, 1, 0),
+                Position = UDim2.fromOffset(6, 0),
+                Size = UDim2.new(1, -12, 1, 0),
                 BackgroundTransparency = 1,
                 Text = "—",
                 Font = FONT_MONO,
-                TextSize = L.compact and 8 or 9,
+                TextSize = L.compact and 7 or 8,
                 TextColor3 = C.text3,
                 TextXAlignment = Enum.TextXAlignment.Left,
+                TextTruncate = Enum.TextTruncate.AtEnd,
                 ZIndex = 73,
             }, btn)
             webEntries[i] = { button = btn, lbl = lbl }
         end
-
         local modal = (S.webHubMode == "google") and "google" or "youtube"
+        local trimQ
+        local function loadWebPage(url)
+            local page
+            if S.v12Web and type(S.v12Web.load) == "function" then
+                local okP, out = pcall(S.v12Web.load, url, modal)
+                if okP and type(out) == "table" then page = out end
+            end
+            if not page then
+                page = { ok = false, title = "UNAVAILABLE", kind = "offline",
+                    text = "Page renderer unavailable.\nTap OPEN EXT to open in browser.", thumb = "" }
+            end
+            L.webUI.title.Text = trimQ(tostring(page.title or "PAGE"), 46)
+            L.webUI.meta.Text = (page.ok and "LOADED" or "OFFLINE") .. "  //  " .. tostring(page.kind or "web")
+                .. "\n" .. trimQ(url, 56)
+            if type(page.thumb) == "string" and #page.thumb > 0 then
+                L.webUI.thumb.Image = page.thumb
+                L.webUI.thumb.Visible = true
+            else
+                L.webUI.thumb.Image = ""
+                L.webUI.thumb.Visible = false
+            end
+            local text = tostring(page.text or "")
+            L.webUI.text.Text = text
+            local _, nl = string.gsub(text, "\n", "\n")
+            local contentH = math.max(80, (nl + 1) * (L.compact and 11 or 13) + 8)
+            L.webUI.text.Size = UDim2.new(1, -8, 0, contentH)
+            L.webUI.scroll.CanvasSize = UDim2.new(0, 0, 0, contentH)
+            L.webUI.scroll.CanvasPosition = Vector2.new(0, 0)
+            S.status = page.ok and tr("V12: page loaded") or tr("V12: page fetch failed")
+            if type(refresh) == "function" then pcall(refresh) end
+        end
+
         local QUICK = {
             youtube = {
                 { label = "HOME", url = "https://www.youtube.com/" },
@@ -8371,7 +9846,7 @@ local function buildGui()
             local st = navState(m)
             return st.stack[st.idx] or homeUrl(m)
         end
-        local function trimQ(q, n)
+        trimQ = function(q, n)
             local str = tostring(q or "")
             if #str > n then return string.sub(str, 1, n - 1) .. "…" end
             return str
@@ -8433,10 +9908,9 @@ local function buildGui()
                     end
                 end
             end
-            if S.openExternalUrl then S.openExternalUrl(url) end
             renderNav()
             refreshWebEntries()
-            if type(refresh) == "function" then pcall(refresh) end
+            loadWebPage(url)
         end
         local function submitBox()
             local raw = tostring(webBox.Text or ""):match("^%s*(.-)%s*$")
@@ -8467,10 +9941,9 @@ local function buildGui()
             if nextIdx < 1 or nextIdx > #st.stack then return end
             st.idx = nextIdx
             local url = st.stack[st.idx]
-            if S.openExternalUrl then S.openExternalUrl(url) end
             renderNav()
             refreshWebEntries()
-            if type(refresh) == "function" then pcall(refresh) end
+            loadWebPage(url)
         end
         for i = 1, 8 do
             local idx = i
@@ -8487,9 +9960,11 @@ local function buildGui()
                     S.webNav = S.webNav or {}
                     S.webNav[modal] = { stack = { homeUrl(modal) }, idx = 1 }
                     if type(S.saveRuntime) == "function" then pcall(S.saveRuntime) end
-                    S.status = tr("History cleared")
                     renderNav()
                     refreshWebEntries()
+                    loadWebPage(homeUrl(modal))
+                    S.status = tr("History cleared")
+                    if type(refresh) == "function" then pcall(refresh) end
                     return
                 end
                 if item.url then navigate(item.url) end
@@ -8513,14 +9988,18 @@ local function buildGui()
         end)
         nav[4].MouseButton1Click:Connect(function()
             if clock() < suppressClickUntil then return end
-            if S.openExternalUrl then S.openExternalUrl(currentUrl(modal)) end
-            if type(refresh) == "function" then pcall(refresh) end
+            loadWebPage(currentUrl(modal))
         end)
         nav[5].MouseButton1Click:Connect(function()
             if clock() < suppressClickUntil then return end
             modal = modal == "youtube" and "google" or "youtube"
             S.webHubMode = modal
             navigate(homeUrl(modal))
+        end)
+        nav[6].MouseButton1Click:Connect(function()
+            if clock() < suppressClickUntil then return end
+            local url = currentUrl(modal)
+            if S.openExternalUrl then S.openExternalUrl(url) end
         end)
         local function syncModal()
             L.modalOpen = (listOverlay and listOverlay.Visible == true)
@@ -8548,9 +10027,197 @@ local function buildGui()
             refreshWebEntries()
             webHub.Visible = true
             L.modalOpen = true
-            if S.openExternalUrl then S.openExternalUrl(homeUrl(modal)) end
+            loadWebPage(homeUrl(modal))
         end
         L.webHub = webHub
+    end
+
+    -- ------------------------------------------------------------------
+    -- v12: private gallery overlay (???1, password: Ryan_Mods_18+)
+    -- ------------------------------------------------------------------
+    do
+        local galleryOverlay = make("Frame", {
+            Name = "GalleryOverlay",
+            Position = UDim2.fromOffset(6, 6),
+            Size = UDim2.fromOffset(L.PANEL_W - 12, L.listOverlayH),
+            BackgroundColor3 = C.bg,
+            BackgroundTransparency = 0.01,
+            BorderSizePixel = 0,
+            Active = true,
+            Visible = false,
+            ZIndex = 90,
+        }, panel)
+        round(galleryOverlay, 5)
+        stroke(galleryOverlay, C.accent, 0.45, 1.2)
+        local gUI = {}
+        L.galleryUI = gUI
+        gUI.title = make("TextLabel", {
+            Name = "GalleryTitle",
+            Position = UDim2.fromOffset(12, 8),
+            Size = UDim2.new(1, -52, 0, 18),
+            BackgroundTransparency = 1,
+            Text = "???1 // PRIVATE GALLERY 18+",
+            Font = FONT_MONO,
+            TextSize = L.compact and 10 or 11,
+            TextColor3 = C.text1,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            ZIndex = 93,
+        }, galleryOverlay)
+        local gClose = make("TextButton", {
+            Name = "GalleryClose",
+            Position = UDim2.new(1, -36, 0, 7),
+            Size = UDim2.fromOffset(26, 22),
+            BackgroundColor3 = C.rowOff,
+            BorderSizePixel = 0,
+            Text = "X",
+            Font = FONT_MONO,
+            TextSize = 10,
+            TextColor3 = C.badText,
+            AutoButtonColor = false,
+            ZIndex = 94,
+        }, galleryOverlay)
+        round(gClose, 3)
+        stroke(gClose, C.line2, 0.35, 1)
+        gUI.image = make("ImageLabel", {
+            Name = "GalleryImage",
+            Position = UDim2.fromOffset(12, 32),
+            Size = UDim2.new(1, -24, 1, -82),
+            BackgroundColor3 = C.surface1,
+            BorderSizePixel = 0,
+            Image = "",
+            Visible = false,
+            ScaleType = Enum.ScaleType.Fit,
+            ZIndex = 92,
+        }, galleryOverlay)
+        round(gUI.image, 3)
+        gUI.fallback = make("TextLabel", {
+            Name = "GalleryFallback",
+            Position = UDim2.fromOffset(16, 36),
+            Size = UDim2.new(1, -32, 1, -90),
+            BackgroundTransparency = 1,
+            Text = "",
+            Font = FONT_MONO,
+            TextSize = L.compact and 8 or 9,
+            TextColor3 = C.text3,
+            TextWrapped = true,
+            ZIndex = 93,
+        }, galleryOverlay)
+        local gPrev = make("TextButton", {
+            Name = "GalleryPrev",
+            Position = UDim2.fromOffset(12, L.listOverlayH - 40),
+            Size = UDim2.new(0.5, -16, 0, 26),
+            BackgroundColor3 = C.rowOff,
+            BorderSizePixel = 0,
+            Text = "< PREV",
+            Font = FONT_MONO,
+            TextSize = 9,
+            TextColor3 = C.text1,
+            AutoButtonColor = false,
+            ZIndex = 94,
+        }, galleryOverlay)
+        round(gPrev, 3)
+        stroke(gPrev, C.line2, 0.35, 1)
+        local gNext = make("TextButton", {
+            Name = "GalleryNext",
+            Position = UDim2.new(0.5, 4, 0, L.listOverlayH - 40),
+            Size = UDim2.new(0.5, -16, 0, 26),
+            BackgroundColor3 = C.rowOn,
+            BorderSizePixel = 0,
+            Text = "NEXT >",
+            Font = FONT_MONO,
+            TextSize = 9,
+            TextColor3 = C.accent,
+            AutoButtonColor = false,
+            ZIndex = 94,
+        }, galleryOverlay)
+        round(gNext, 3)
+        stroke(gNext, C.accent, 0.45, 1)
+        gUI.counter = make("TextLabel", {
+            Name = "GalleryCounter",
+            Position = UDim2.new(0, 12, 1, -66),
+            Size = UDim2.new(1, -24, 0, 12),
+            BackgroundTransparency = 1,
+            Text = "0 / 0",
+            Font = FONT_MONO,
+            TextSize = 8,
+            TextColor3 = C.text6,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            ZIndex = 93,
+        }, galleryOverlay)
+        gUI.info = make("TextLabel", {
+            Name = "GalleryInfo",
+            Position = UDim2.new(0, 12, 1, -54),
+            Size = UDim2.new(1, -24, 0, 12),
+            BackgroundTransparency = 1,
+            Text = "",
+            Font = FONT_MONO,
+            TextSize = 8,
+            TextColor3 = C.text6,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            ZIndex = 93,
+        }, galleryOverlay)
+
+        local function loadGallery(index)
+            local items = (S.v12Gallery and S.v12Gallery.collect) and S.v12Gallery.collect(false) or {}
+            local n = #items
+            if n == 0 then
+                gUI.counter.Text = "0 / 0"
+                gUI.info.Text = "NO SOURCE"
+                gUI.image.Visible = false
+                gUI.fallback.Visible = true
+                gUI.fallback.Text = "No gallery images found.\n\nDownload 45+ adult anime images to:\n/storage/emulated/0/Download/RyanModsGallery/001.jpg ...\n(or Arceus X/Delta Workspace/RyanModsGallery).\n\nThe gallery also tries the Danbooru adult API at runtime when the executor allows HTTP + getcustomasset."
+                return
+            end
+            local idx = ((tonumber(index) or 1) - 1) % n + 1
+            local item, realIdx = S.v12Gallery.get(idx)
+            S.galleryIndex = realIdx
+            gUI.counter.Text = string.format("%d / %d", realIdx, n)
+            if item then
+                gUI.info.Text = (item.source == "local" and "LOCAL" or "WEB") .. "  //  " .. tostring(item.label or realIdx)
+                if type(item.asset) == "string" and #item.asset > 0 then
+                    gUI.image.Image = item.asset
+                    gUI.image.Visible = true
+                    gUI.fallback.Visible = false
+                else
+                    gUI.image.Visible = false
+                    gUI.fallback.Visible = true
+                    gUI.fallback.Text = "Image #" .. tostring(realIdx) .. " could not be loaded.\nCheck executor file access / getcustomasset, or tap NEXT for another image."
+                end
+            else
+                gUI.image.Visible = false
+                gUI.fallback.Visible = true
+                gUI.fallback.Text = "No image data."
+            end
+        end
+        L.openGallery = function()
+            local items = (S.v12Gallery and S.v12Gallery.collect) and S.v12Gallery.collect(false) or {}
+            if #items > 0 then
+                local idx = ((tonumber(S.galleryIndex) or 1) - 1) % #items + 1
+                loadGallery(idx)
+            else
+                loadGallery(1)
+            end
+            galleryOverlay.Visible = true
+            L.modalOpen = true
+        end
+        L.closeGallery = function()
+            galleryOverlay.Visible = false
+            L.modalOpen = ((L.webHub and L.webHub.Visible == true) or (listOverlay and listOverlay.Visible == true)
+                or (L.galleryUI and galleryOverlay.Visible == true))
+        end
+        L.galleryOverlay = galleryOverlay
+        gClose.MouseButton1Click:Connect(function()
+            if clock() < suppressClickUntil then return end
+            L.closeGallery()
+        end)
+        gPrev.MouseButton1Click:Connect(function()
+            if clock() < suppressClickUntil then return end
+            loadGallery((tonumber(S.galleryIndex) or 1) - 1)
+        end)
+        gNext.MouseButton1Click:Connect(function()
+            if clock() < suppressClickUntil then return end
+            loadGallery((tonumber(S.galleryIndex) or 1) + 1)
+        end)
     end
 
     local function applyPageHeight()
@@ -8855,6 +10522,9 @@ local function buildGui()
         openHub = function(mode)
             if type(L.showWebHub) == "function" then L.showWebHub(mode) end
         end,
+        openGallery = function()
+            if type(L.openGallery) == "function" then L.openGallery() end
+        end,
     }
 
     local function refreshTeleList()
@@ -8932,10 +10602,18 @@ local function buildGui()
     end
 
     local panelOpen = false
+    L._panelTweenUntil = 0
+    L._iconLastBegin = -1e9
+    L._iconLastType = nil
 
+    -- v12: one shared animation gate + debounce stops touch+mouse duplicate
+    -- events and spam taps from toggling the menu on/off repeatedly.
     local function showPanel()
         if panelOpen then return end
+        local now = clock()
+        if now < (L._panelTweenUntil or 0) then return end
         panelOpen = true
+        L._panelTweenUntil = now + 0.30
         iconBtn.Visible = false
         panel.Visible = true
         panel.Position = panelPos(28)
@@ -8945,28 +10623,39 @@ local function buildGui()
             Position = panelPos(0),
         }):Play()
     end
-
     local function hidePanel()
         if not panelOpen then return end
         panelOpen = false
+        local now = clock()
+        L._panelTweenUntil = now + 0.24
         if closeListOverlay then closeListOverlay() end
         if L.closeWebHub then pcall(L.closeWebHub) end
-        iconBtn.Visible = true
+        if L.closeGallery then pcall(L.closeGallery) end
+        iconBtn.Visible = false
         local tween = TweenService:Create(panel, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
             Position = panelPos(28),
         })
         tween:Play()
+        local function finishHide()
+            if not panelOpen then
+                if panel then panel.Visible = false end
+                if not S.panic then iconBtn.Visible = true end
+            end
+        end
         pcall(function()
-            tween.Completed:Connect(function()
-                if not panelOpen then panel.Visible = false end
-            end)
+            tween.Completed:Connect(finishHide)
         end)
-        task.delay(0.24, function()
-            if not panelOpen and panel then panel.Visible = false end
+        task.delay(0.25, function()
+            if not panelOpen then
+                if panel then panel.Visible = false end
+                if not S.panic then iconBtn.Visible = true end
+            end
         end)
     end
 
     local function togglePanel()
+        local now = clock()
+        if now < (L._panelTweenUntil or 0) then return end
         if panelOpen then hidePanel() else showPanel() end
     end
 
@@ -8977,6 +10666,7 @@ local function buildGui()
             lang = S.lang, profile = S.profile,
             whitelist = S.targetWhitelist or {}, blacklist = S.targetBlacklist or {},
             webHistory = S.webHistory or {},
+            galleryUnlocked = S.galleryUnlocked == true,
             autoSaveConfig = S.autoSaveConfig == true,
             config = {},
         }
@@ -9073,6 +10763,15 @@ local function buildGui()
         "fly", "invisible", "timeStop", "noClip", "infJump", "autoUnstuck", "clickTp",
         "ultraKillAura", "ultraFastAttack", "hitboxSuper", "gatherMobs", "autoClicker", "freezeChar", "hudInfo",
         "muteGame", "hideAccessories",
+        "autoDojo", "collectDragonEggs", "collectDinoBones", "defendRelic", "dracoRaceV2", "dracoRaceV4",
+        "craftDragonheart", "farmBlazeEmber", "espPrehistoric", "espDragonEggs", "bribeSpy", "freezeHydra",
+        "pullLeviathanHeart", "repairBoat", "dodgeSeaBeastRoar", "farmShipRaid", "farmShipwreck",
+        "buyBeastHunterBoat", "craftSharkAnchor", "craftMonsterMagnet", "farmVampireFang", "farmDragonScale",
+        "farmMagmaOre", "farmFishTail", "farmMiniTusk", "farmMysticDroplet", "farmRadioactive", "farmScrapMetal",
+        "farmDemonicWisp", "craftScrolls", "farmObservationV2", "farmBuso5", "kaitunMode", "autoBestFruit",
+        "unlockStyles", "unlockSwords", "farmBeliFragments", "accountLogger", "kickLowFps", "fruitRain",
+        "resetOnStuck", "dodgeBossSkills", "spectatePlayers",
+        "customFarmDistance", "bypassTeleport", "fruitFilter",
     }
     S.panicAction = function()
         S.panic = true
@@ -9135,7 +10834,15 @@ local function buildGui()
     end)
 
     iconBtn.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        local ut = input.UserInputType
+        if ut == Enum.UserInputType.MouseButton1 or ut == Enum.UserInputType.Touch then
+            local now = clock()
+            -- Reject duplicate Touch + synthesized MouseButton1 and rapid taps.
+            if panelOpen or S.panic or not S.running then return end
+            if now < (L._panelTweenUntil or 0) or now - (L._iconLastBegin or -1e9) < 0.35 then return end
+            if L._iconLastType and L._iconLastType ~= ut and now - (L._iconLastBegin or -1e9) < 0.12 then return end
+            L._iconLastBegin = now
+            L._iconLastType = ut
             iconInput = input
             iconMoved = false
             iconStartUser = input.Position
@@ -9150,7 +10857,9 @@ local function buildGui()
                 if input.UserInputState == Enum.UserInputState.End and iconInput == input then
                     local wasMoved = iconMoved
                     iconInput = nil
-                    if not wasMoved and S.running then togglePanel() end
+                    if not wasMoved and S.running and not S.panic and not panelOpen and clock() >= (L._panelTweenUntil or 0) then
+                        showPanel()
+                    end
                 end
             end)
         end
@@ -9464,6 +11173,14 @@ local function buildGui()
         pcall(function() noclip(false) end)
         pcall(function() if S.stealthHook then S.stealthHook = nil end end)
         pcall(function() if L.closeWebHub then L.closeWebHub() end end)
+        pcall(function() if L.closeGallery then L.closeGallery() end end)
+        if S.v12 then
+            S.kaitunMode = false; S.fruitRain = false; S.spectatePlayers = false; S.accountLogger = false
+            if S.v12.rainDrops then
+                for _, d in ipairs(S.v12.rainDrops) do pcall(function() if d.part then d.part:Destroy() end end) end
+                S.v12.rainDrops = {}
+            end
+        end
         pcall(function() gui:Destroy() end)
         if env.RyanBF then env.RyanBF = nil end
         if not stealthWasOn then print("[RYAN MODS] stopped") end
@@ -9491,6 +11208,7 @@ if type(savedRuntime) == "table" then
     if type(rt.blacklist) == "table" then S.targetBlacklist = rt.blacklist end
     if type(rt.profile) == "string" then S.profile = rt.profile end
     if type(rt.webHistory) == "table" then S.webHistory = rt.webHistory end
+    if rt.galleryUnlocked == true then S.galleryUnlocked = true end
     if rt.autoSaveConfig == true and type(rt.config) == "table" then
         for _, field in ipairs(S.profileFields or {}) do
             local v = rt.config[field]
