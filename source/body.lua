@@ -3722,9 +3722,9 @@ do (function()
         return bestPos
     end
 
-    local LOADER_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=12.2"
+    local LOADER_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=12.3"
     local ABOUT_TEXT = table.concat({
-        "RYAN MODS — Blox Fruits Hub v12.2",
+        "RYAN MODS — Blox Fruits Hub v12.3",
         "Loader: loadstring(game:HttpGet(\"" .. LOADER_URL .. "\"))()",
         "Browser Hub + 200 features + Fruit Rain",
         "Repo: https://github.com/hiliuq/ryan-mods-bloxfruits",
@@ -6706,14 +6706,15 @@ local function buildGui()
     end
 
     do
-        -- v12.2: optional real preview.png icon/logo.
+        -- v12.3: real preview.png icon/logo.
         -- Priority:
-        --   1) getgenv().RYAN_PREVIEW_ID = "rbxassetid://<id>" (image uploaded
-        --      to Roblox; works without executor file helpers).
-        --   2) preview.png in executor workspace / cached copy via getcustomasset.
-        --   3) download preview.png from the repo and load via getcustomasset.
+        --   1) getgenv().RYAN_PREVIEW_ID = "rbxassetid://<id>" (override).
+        --   2) DEFAULT_PREVIEW_ASSET: preview.png uploaded to Roblox as an Image.
+        --   3) preview.png in executor workspace / cached copy via getcustomasset.
+        --   4) download preview.png from the repo and load via getcustomasset.
         -- The vector ghost stays visible underneath until the ImageLabel reports
         -- IsLoaded, so a failed asset load falls back to vector instead of black.
+        local DEFAULT_PREVIEW_ASSET = "rbxassetid://125256012917795"
         local function loadPreviewAsset()
             local customId = ""
             if type(getgenv) == "function" then
@@ -6730,12 +6731,15 @@ local function buildGui()
                 local digits = string.match(customId, "^(%d+)$")
                 if digits then return "rbxassetid://" .. digits end
             end
+            if DEFAULT_PREVIEW_ASSET ~= "" then
+                return DEFAULT_PREVIEW_ASSET
+            end
             if type(getcustomasset) ~= "function" then return "" end
             local okLocal, localAsset = pcall(getcustomasset, "preview.png")
             if okLocal and type(localAsset) == "string" and #localAsset > 0 and #localAsset < 260 then
                 return localAsset
             end
-            local cacheName = "ryan_mods_preview_v12_2.png"
+            local cacheName = "ryan_mods_preview_v12_3.png"
             if type(isfile) == "function" then
                 local okF, exists = pcall(isfile, cacheName)
                 if okF and exists then
@@ -6745,8 +6749,8 @@ local function buildGui()
             end
             if type(writefile) ~= "function" then return "" end
             local urls = {
-                "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/preview.png?v=12.2",
-                "https://cdn.jsdelivr.net/gh/hiliuq/ryan-mods-bloxfruits@main/preview.png?v=12.2",
+                "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/preview.png?v=12.3",
+                "https://cdn.jsdelivr.net/gh/hiliuq/ryan-mods-bloxfruits@main/preview.png?v=12.3",
             }
             for _, url in ipairs(urls) do
                 local okH, data = pcall(function() return game:HttpGet(url) end)
@@ -6765,12 +6769,17 @@ local function buildGui()
         L.previewLoads = {}
         local function trackPreviewImage(img, vec, name)
             if not img then return end
-            L.previewLoads[#L.previewLoads + 1] = {
+            local entry = {
                 img = img,
                 vec = vec,
                 name = name or img.Name,
                 expire = clock() + 6,
             }
+            local id = string.match(tostring(previewAsset or ""), "^rbxassetid://(%d+)$")
+            if id then
+                entry.thumb = "rbxthumb://type=Asset&id=" .. id .. "&w=420&h=420"
+            end
+            L.previewLoads[#L.previewLoads + 1] = entry
         end
         local function makePreviewImage(parent, name, pos, size, z, vec)
             if previewAsset == "" then return nil end
@@ -6801,7 +6810,14 @@ local function buildGui()
                     pcall(function() img.Visible = true end)
                     if item.vec then pcall(function() item.vec.Visible = false end) end
                 elseif now >= item.expire then
-                    pcall(function() img.Image = ""; img.Visible = false end)
+                    if item.thumb and not item.triedThumb then
+                        item.triedThumb = true
+                        item.expire = now + 4
+                        pcall(function() img.Image = item.thumb end)
+                        keep[#keep + 1] = item
+                    else
+                        pcall(function() img.Image = ""; img.Visible = false end)
+                    end
                 else
                     keep[#keep + 1] = item
                 end
@@ -8133,9 +8149,9 @@ local function buildGui()
             listSub.Text = tr("Version & information")
             local lines = {
                 "RYAN MODS — Blox Fruits Hub",
-                "Version: v12.2",
+                "Version: v12.3",
                 "Repo: github.com/hiliuq/ryan-mods-bloxfruits",
-                "Loader: blox_fruits_ryan.lua?v=12.2",
+                "Loader: blox_fruits_ryan.lua?v=12.3",
                 "200 features + Fruit Rain + Web Renderer",
                 "Client-side only; use at your own risk",
             }
@@ -9292,7 +9308,7 @@ local function buildGui()
     }, gui)
     round(iconBtn, 14)
     local iconStroke = stroke(iconBtn, C.accent, 0.5, 1.5)
-    -- v11/v12.2: icon background is a separate layer so gradients never tint
+    -- v11/v12.3: icon background is a separate layer so gradients never tint
     -- the icon art; vector ghost is the fallback under the optional preview image.
     do
         local iconBg = make("Frame", {
@@ -9321,7 +9337,7 @@ local function buildGui()
         BorderSizePixel = 0,
         ZIndex = 31,
     }, iconBtn)
-    -- v12.2: white vector ghost is always present as fallback; preview.png
+    -- v12.3: white vector ghost is always present as fallback; preview.png
     -- overlays it only after the executor image reports IsLoaded, so a failed
     -- asset load still shows the vector icon instead of a black box.
     local vec = makeGhostArt(iconGhost, 42, 0, 31)

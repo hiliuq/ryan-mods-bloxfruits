@@ -1,11 +1,11 @@
 # RYAN MODS — Blox Fruits Hub
 
-Giao diện phong cách PHANTOM (tông đen `#070708`, accent trắng `#ededed`, logo `>_`, ảnh `preview.png`, liquid glass), thương hiệu RYAN MODS. Script Luau tự chứa, không cần key. Từ v12.2, icon nổi và hero header ưu tiên hiển thị ảnh `preview.png` thật khi tải được (qua `RYAN_PREVIEW_ID` hoặc executor có `getcustomasset`/`writefile`), đồng thời luôn có ma trắng vector vẽ cục bộ làm lớp dự phòng nên không còn ô đen.
+Giao diện phong cách PHANTOM (tông đen `#070708`, accent trắng `#ededed`, logo `>_`, ảnh `preview.png`, liquid glass), thương hiệu RYAN MODS. Script Luau tự chứa, không cần key. Từ v12.3, icon nổi và hero header dùng ảnh `preview.png` đã upload lên Roblox (`rbxassetid://125256012917795`) nhúng sẵn trong script, kèm dự phòng `rbxthumb` và ma trắng vector vẽ cục bộ nên không còn ô đen; có thể ghi đè bằng `getgenv().RYAN_PREVIEW_ID`.
 
 ## Loader
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=12.2"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=12.3"))()
 ```
 
 File chính: `blox_fruits_ryan.lua`. Raw URL có thể bị cache vài phút sau mỗi lần push.
@@ -24,10 +24,17 @@ File chính: `blox_fruits_ryan.lua`. Raw URL có thể bị cache vài phút sau
 - **Aimbot + POV Aim**: khóa camera vào Player/NPC gần nhất và tự đánh khi trong tầm; bật **POV Aim** để nhìn góc nhìn thứ nhất từ đầu nhân vật vào mục tiêu, ẩn thân để không che camera.
 - **Kill Aura**: tự đánh mọi quái sống trong bán kính 60 studs.
 - **Tiện ích**: Fullbright, No Fog, Low Graphics (FPS), Infinite Jump, No Clip, Hide Other Players, chọn Walk Speed (120/220/320/480/650).
-- **Icon nổi / logo**: ưu tiên ảnh `preview.png` thật — (1) đặt `getgenv().RYAN_PREVIEW_ID = "rbxassetid://<IMAGE_ASSET_ID>"` với ảnh đã upload lên Roblox (chắc chắn nhất, không cần `getcustomasset`); (2) nếu executor hỗ trợ `getcustomasset` + `writefile`/`isfile`, script dùng `preview.png` trong workspace hoặc tự tải từ repo, cache `ryan_mods_preview_v12_2.png`; (3) ảnh chỉ bật khi `IsLoaded`, nếu lỗi/chậm quá 6 giây thì giữ ma trắng vector vẽ bằng Frame nên không bao giờ ra ô đen. Kéo icon để di chuyển tự do, chạm để mở/ẩn menu. Icon/header/ma trang trí giữ thẳng đứng.
+- **Icon nổi / logo**: dùng ảnh `preview.png` đã upload lên Roblox, nhúng sẵn `rbxassetid://125256012917795`, không cần upload hay nhập ID khi chạy. Muốn đổi ảnh khác thì đặt `getgenv().RYAN_PREVIEW_ID = "rbxassetid://<IMAGE_ASSET_ID>"` trước khi chạy loader. Ảnh chỉ bật khi `IsLoaded`; quá 6 giây chưa tải xong sẽ thử `rbxthumb://type=Asset&id=125256012917795&w=420&h=420` (4 giây), nếu vẫn lỗi thì giữ ma trắng vector vẽ bằng Frame nên không bao giờ ra ô đen. Kéo icon để di chuyển tự do, chạm để mở/ẩn menu. Icon/header/ma trang trí giữ thẳng đứng.
 - **Cuộn/vuốt v10**: tắt cuộn native/elastic để không kéo quá đà; cử chỉ kéo/vuốt được kiểm soát và kẹp chặt trong khoảng nội dung (không quán tính), vẫn dùng con lăn chuột, có nút mũi tên `^` / `v` để nhích từng đoạn; bị chặn khi có overlay/prompt/web hub. Kéo panel chỉ bằng chuột trên thanh tiêu đề.
 - **Giao diện v10**: danh sách tab dọc bên trái theo thứ tự `1. FARM`, `2. NHIỆM VỤ`, ...; đã bỏ hoàn toàn ô/nút `UNLOAD` khỏi footer và 4 ô nổi Quick Bar (FARM/AIM/ESP/PANIC).
 - Tắt: nút `X` (ẩn menu) hoặc `getgenv().RyanBF.stop()` (vẫn giữ hàm `stop()`).
+
+## Cập nhật v12.3 — Nhúng sẵn Image Asset ID của preview.png
+
+1. **Không cần người dùng upload hay nhập ID nữa**: `preview.png` đã được upload lên Roblox dưới dạng **Image** (`AssetTypeId = 1`, ID `125256012917795`, thumbnail trạng thái `Completed`). Script nhúng thẳng `rbxassetid://125256012917795` làm mặc định cho icon nổi và hero header, giống cách các script khác nhúng asset ID sẵn.
+2. **Vẫn ghi đè được**: đặt `getgenv().RYAN_PREVIEW_ID = "rbxassetid://<IMAGE_ID_KHAC>"` trước khi chạy loader để dùng ảnh Roblox khác.
+3. **Ba lớp fallback**: `rbxassetid://125256012917795` → nếu quá 6 giây chưa `IsLoaded` thì thử `rbxthumb://type=Asset&id=125256012917795&w=420&h=420` (4 giây) → nếu vẫn lỗi thì bỏ ảnh, giữ ma trắng vector vẽ cục bộ. Khi ảnh mặc định được dùng, script không gọi HTTP tải `preview.png` hay `getcustomasset`.
+4. **Lưu ý quyền ảnh**: ảnh trên Roblox cần được phép hiển thị với tài khoản khác thì người dùng khác mới tải được; nếu asset bị hạn chế với họ, giao diện vẫn hiện ma vector dự phòng. **Chưa test trong Roblox thật.**
 
 ## Cập nhật v12.2 — Hiển thị ảnh preview.png cho icon/logo kèm vector dự phòng
 
