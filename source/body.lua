@@ -3722,11 +3722,11 @@ do (function()
         return bestPos
     end
 
-    local LOADER_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=12"
+    local LOADER_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=12.1"
     local ABOUT_TEXT = table.concat({
-        "RYAN MODS — Blox Fruits Hub v12",
+        "RYAN MODS — Blox Fruits Hub v12.1",
         "Loader: loadstring(game:HttpGet(\"" .. LOADER_URL .. "\"))()",
-        "Browser Hub + 200 features + Fruit Rain + private gallery (???1)",
+        "Browser Hub + 200 features + Fruit Rain",
         "Repo: https://github.com/hiliuq/ryan-mods-bloxfruits",
     }, "\n")
 
@@ -4236,38 +4236,6 @@ end
 -- GUI
 -- ---------------------------------------------------------------------------
 
-local PREVIEW_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/preview.png?v=12"
-local previewAsset = ""
-pcall(function()
-    if type(getcustomasset) ~= "function" then return end
-    local path = "ryan_mods_preview_v12.png"
-    local have = false
-    if type(isfile) == "function" then
-        local okF, exists = pcall(isfile, path)
-        have = okF and exists == true
-    end
-    if not have and type(writefile) == "function" then
-        local urls = {
-            PREVIEW_URL,
-            "https://cdn.jsdelivr.net/gh/hiliuq/ryan-mods-bloxfruits@main/preview.png?v=12",
-        }
-        for _, url in ipairs(urls) do
-            local okH, body = pcall(function() return game:HttpGet(url) end)
-            if okH and type(body) == "string" and #body > 0 and string.sub(body, 1, 4) == "\137PNG" then
-                local okW, wrote = pcall(writefile, path, body)
-                if okW and wrote ~= false then
-                    have = true
-                    break
-                end
-            end
-        end
-    end
-    if not have then return end
-    local okA, asset = pcall(getcustomasset, path)
-    if okA and type(asset) == "string" and #asset > 0 then
-        previewAsset = asset
-    end
-end)
 
 S.collectSelectablePlayers = function()
     local out = {}
@@ -5484,9 +5452,9 @@ do (function()
 end)() end
 
 -- ---------------------------------------------------------------------------
--- v12: 50-feature engine (151-200), Fruit Rain, browser page renderer and
--- private 18+ gallery. Wrapped in a closure to keep the chunk's local count
--- low. Everything is client-side best effort; server-side validation applies.
+-- v12: 50-feature engine (151-200), Fruit Rain and browser page renderer.
+-- Wrapped in a closure to keep the chunk's local count low. Everything is
+-- client-side best effort; server-side validation applies.
 -- ---------------------------------------------------------------------------
 do (function()
     local V12 = {}
@@ -5919,126 +5887,6 @@ do (function()
     end
 
     -- ---------------------------------------------------------------
-    -- Private gallery (???1): local Download/workspace scan first,
-    -- runtime Danbooru API fallback. No NSFW assets live in this repo.
-    -- ---------------------------------------------------------------
-    local GALLERY_BAD_TAGS = {
-        loli = true, lolicon = true, shota = true, shotacon = true, child = true,
-        childlike = true, underage = true, young = true, baby = true, toddler = true,
-        infant = true, kid = true, elementary_school = true, middle_school = true,
-        schoolgirl = true, school_boy = true, teen = true, teenage = true, minor = true,
-        aged_down = true,
-    }
-    local galleryItems = nil
-    local GALLERY_DIRS = {
-        "RyanModsGallery/",
-        "/storage/emulated/0/Download/RyanModsGallery/",
-        "/sdcard/Download/RyanModsGallery/",
-        "/storage/emulated/0/Arceus X/Workspace/RyanModsGallery/",
-        "/storage/emulated/0/Delta/Workspace/RyanModsGallery/",
-    }
-    local function fileExists(path)
-        if type(isfile) ~= "function" then return false end
-        local ok, res = pcall(isfile, path)
-        return ok and res == true
-    end
-    local function resolveGalleryItem(item)
-        if not item then return "" end
-        if item.asset and #item.asset > 0 then return item.asset end
-        if type(getcustomasset) ~= "function" then return "" end
-        local asset = ""
-        if item.path then
-            local okD, direct = pcall(getcustomasset, item.path)
-            if okD and type(direct) == "string" and #direct > 0 then asset = direct end
-            if asset == "" and type(readfile) == "function" and type(writefile) == "function" then
-                local okR, data = pcall(readfile, item.path)
-                if okR and type(data) == "string" and #data > 0 then
-                    local cache = "ryan_mods_gallery/" .. tostring(item.cache or "img.jpg")
-                    pcall(writefile, cache, data)
-                    local okA, a = pcall(getcustomasset, cache)
-                    if okA and type(a) == "string" then asset = a end
-                end
-            end
-        elseif item.url then
-            asset = assetFromUrl(item.url, "ryan_mods_gallery/" .. tostring(item.cache or "web.jpg"))
-        end
-        item.asset = asset
-        return asset
-    end
-
-    S.v12Gallery = {}
-    function S.v12Gallery.collect(force)
-        if galleryItems and not force then return galleryItems end
-        local items, seenPath = {}, {}
-        -- 1) Local images downloaded by the user/companion script.
-        for i = 1, 72 do
-            local base = string.format("%03d", i)
-            local found = false
-            for _, dir in ipairs(GALLERY_DIRS) do
-                for _, ext in ipairs({ "jpg", "png" }) do
-                    local path = dir .. base .. "." .. ext
-                    if not seenPath[path] and fileExists(path) then
-                        seenPath[path] = true
-                        items[#items + 1] = { path = path, cache = base .. "." .. ext, label = base, source = "local" }
-                        found = true
-                        break
-                    end
-                end
-                if found or #items >= 72 then break end
-            end
-            if #items >= 72 then break end
-        end
-        -- 2) Runtime API fallback when local files are missing/unreachable.
-        if #items < 45 and type(game.HttpGet) == "function" then
-            local api = "https://danbooru.donmai.us/posts.json?tags=rating%3Aexplicit+mature_female&limit=100&page=1"
-            local okH, body = pcall(function() return game:HttpGet(api) end)
-            if okH and type(body) == "string" and #body > 10 then
-                local okD, data = pcall(function()
-                    local svc = game:GetService("HttpService")
-                    return svc:JSONDecode(body)
-                end)
-                if not okD and type(jsonDecode) == "function" then okD, data = pcall(jsonDecode, body) end
-                if okD and type(data) == "table" then
-                    for _, post in ipairs(data) do
-                        if #items >= 60 then break end
-                        if type(post) == "table" then
-                            local tags = {}
-                            for tag in string.gmatch(tostring(post.tag_string or ""), "%S+") do tags[tag] = true end
-                            local bad = false
-                            for tag in pairs(tags) do if GALLERY_BAD_TAGS[tag] then bad = true; break end end
-                            local ext = string.lower(tostring(post.file_ext or "jpg"))
-                            if not bad and tags.mature_female and (ext == "jpg" or ext == "jpeg" or ext == "png") then
-                                local u = post.large_file_url or post.sample_url or post.file_url
-                                if type(u) == "string" and string.find(u, "https://", 1, true) == 1 then
-                                    items[#items + 1] = {
-                                        url = u, cache = string.format("web_%03d.%s", #items + 1, ext == "png" and "png" or "jpg"),
-                                        label = tostring(post.id or (#items + 1)), source = "web",
-                                    }
-                                end
-                            end
-                        end
-                    end
-                end
-            end
-        end
-        galleryItems = items
-        S.galleryTotal = #items
-        return items
-    end
-    function S.v12Gallery.count()
-        return #S.v12Gallery.collect(false)
-    end
-    function S.v12Gallery.get(index)
-        local items = S.v12Gallery.collect(false)
-        local n = #items
-        if n == 0 then return nil, 0, 0 end
-        local i = ((tonumber(index) or 1) - 1) % n + 1
-        local item = items[i]
-        local asset = resolveGalleryItem(item)
-        return { asset = asset, label = item.label, source = item.source, url = item.url, path = item.path }, i, n
-    end
-
-    -- ---------------------------------------------------------------
     -- Fruit filter / ESP extensions
     -- ---------------------------------------------------------------
     S.fruitFilterPass = function(name)
@@ -6221,7 +6069,6 @@ do (function()
         D(0, 13, "system", "fruitBlacklistSet", "Fruit Blacklist (comma)", "action"),
         D(0, 13, "system", "fpsThreshold", "Low FPS Threshold", "cycle",
             { values = { 5, 10, 15, 20, 30 }, fmt = function(v) return tostring(v) .. " FPS  >" end }),
-        D(0, 14, "system", "gallerySecret", "???1", "action"),
     }
 
     -- Persist every new v12 setting.
@@ -6259,27 +6106,7 @@ do (function()
             if ctx and type(ctx.refresh) == "function" then pcall(ctx.refresh) end
             if type(S.refreshGui) == "function" then pcall(S.refreshGui) end
         end
-        if key == "gallerySecret" then
-            if S.galleryUnlocked then
-                if ctx and type(ctx.openGallery) == "function" then ctx.openGallery() end
-                done()
-                return
-            end
-            if ctx and type(ctx.prompt) == "function" then
-                ctx.prompt("???1 - PASSWORD (18+)", "", function(text)
-                    if tostring(text or "") == "Ryan_Mods_18+" then
-                        S.galleryUnlocked = true
-                        S.status = tr("V12: gallery unlocked (18+)")
-                        if S.saveRuntime then pcall(S.saveRuntime) end
-                        if ctx and type(ctx.openGallery) == "function" then ctx.openGallery() end
-                    else
-                        S.status = tr("V12: wrong password")
-                    end
-                    done()
-                end)
-            end
-            return
-        elseif key == "autoFindPrehistoric" then
+        if key == "autoFindPrehistoric" then
             teleportPattern({ "prehistoric", "dragon island", "volcano" }, { "prehistoric", "prehistoricIsland", "PrehistoricIsland", "dragonIsland" }, "Prehistoric")
         elseif key == "autoTeleportPrehistoric" then
             teleportPattern({ "prehistoric", "dragon island", "volcano" }, { "prehistoricIsland", "prehistoric", "PrehistoricIsland", "dragonIsland" }, "Prehistoric Island")
@@ -6830,8 +6657,8 @@ local function buildGui()
         return UDim2.new(0.5, -math.floor(L.PANEL_W / 2) + (offset or 0), 0.5, -math.floor(L.PANEL_H / 2))
     end
 
-    -- Vector ghost silhouette matching preview.png: always visible fallback
-    -- when getcustomasset is unavailable or the image fails to load.
+    -- Vector ghost silhouette matching preview.png, drawn locally so the
+    -- icon/menu never depend on getcustomasset or a remote image loading.
     local function makeGhostArt(parent, size, transparency, z)
         local tr = math.clamp(transparency or 0, 0, 1)
         local holder = make("Frame", {
@@ -6944,22 +6771,8 @@ local function buildGui()
         }),
     }, shimmer)
 
-    -- floating preview images behind the rows (preview.png or vector fallback)
+    -- floating ghost art behind the rows (pure vector, always visible)
     local function ghost(size, xOff, yPos, transparency)
-        if previewAsset ~= "" then
-            return make("ImageLabel", {
-                Name = "PreviewImage",
-                Position = UDim2.new(1, xOff, 0, yPos),
-                Size = UDim2.fromOffset(size, size),
-                BackgroundTransparency = 1,
-                BorderSizePixel = 0,
-                Image = previewAsset,
-                ImageTransparency = transparency,
-                Visible = true,
-                ScaleType = Enum.ScaleType.Fit,
-                ZIndex = 2,
-            }, panel)
-        end
         local art = makeGhostArt(panel, size, transparency, 2)
         art.Position = UDim2.new(1, xOff, 0, yPos)
         return art
@@ -7026,23 +6839,8 @@ local function buildGui()
         ZIndex = 4,
     }, header)
 
-    local heroGhost
-    if previewAsset ~= "" then
-        heroGhost = make("ImageLabel", {
-            Name = "HeroPreview",
-            Position = UDim2.new(1, -(42 + heroSize), 0, math.floor((L.HEADER_H - heroSize) / 2)),
-            Size = UDim2.fromOffset(heroSize, heroSize),
-            BackgroundTransparency = 1,
-            BorderSizePixel = 0,
-            Image = previewAsset,
-            Visible = true,
-            ScaleType = Enum.ScaleType.Fit,
-            ZIndex = 5,
-        }, header)
-    else
-        heroGhost = makeGhostArt(header, heroSize, 0, 5)
-        heroGhost.Position = UDim2.new(1, -(42 + heroSize), 0, math.floor((L.HEADER_H - heroSize) / 2))
-    end
+    local heroGhost = makeGhostArt(header, heroSize, 0, 5)
+    heroGhost.Position = UDim2.new(1, -(42 + heroSize), 0, math.floor((L.HEADER_H - heroSize) / 2))
 
     local closeBtn = make("TextButton", {
         Name = "Close",
@@ -8226,11 +8024,10 @@ local function buildGui()
             listSub.Text = tr("Version & information")
             local lines = {
                 "RYAN MODS — Blox Fruits Hub",
-                "Version: v12",
+                "Version: v12.1",
                 "Repo: github.com/hiliuq/ryan-mods-bloxfruits",
-                "Loader: blox_fruits_ryan.lua?v=12",
+                "Loader: blox_fruits_ryan.lua?v=12.1",
                 "200 features + Fruit Rain + Web Renderer",
-                "Private gallery ???1 (18+, password gated)",
                 "Client-side only; use at your own risk",
             }
             for _, line in ipairs(lines) do items[#items + 1] = { text = line, good = true } end
@@ -9056,194 +8853,6 @@ local function buildGui()
         L.webHub = webHub
     end
 
-    -- ------------------------------------------------------------------
-    -- v12: private gallery overlay (???1, password: Ryan_Mods_18+)
-    -- ------------------------------------------------------------------
-    do
-        local galleryOverlay = make("Frame", {
-            Name = "GalleryOverlay",
-            Position = UDim2.fromOffset(6, 6),
-            Size = UDim2.fromOffset(L.PANEL_W - 12, L.listOverlayH),
-            BackgroundColor3 = C.bg,
-            BackgroundTransparency = 0.01,
-            BorderSizePixel = 0,
-            Active = true,
-            Visible = false,
-            ZIndex = 90,
-        }, panel)
-        round(galleryOverlay, 5)
-        stroke(galleryOverlay, C.accent, 0.45, 1.2)
-        local gUI = {}
-        L.galleryUI = gUI
-        gUI.title = make("TextLabel", {
-            Name = "GalleryTitle",
-            Position = UDim2.fromOffset(12, 8),
-            Size = UDim2.new(1, -52, 0, 18),
-            BackgroundTransparency = 1,
-            Text = "???1 // PRIVATE GALLERY 18+",
-            Font = FONT_MONO,
-            TextSize = L.compact and 10 or 11,
-            TextColor3 = C.text1,
-            TextXAlignment = Enum.TextXAlignment.Left,
-            ZIndex = 93,
-        }, galleryOverlay)
-        local gClose = make("TextButton", {
-            Name = "GalleryClose",
-            Position = UDim2.new(1, -36, 0, 7),
-            Size = UDim2.fromOffset(26, 22),
-            BackgroundColor3 = C.rowOff,
-            BorderSizePixel = 0,
-            Text = "X",
-            Font = FONT_MONO,
-            TextSize = 10,
-            TextColor3 = C.badText,
-            AutoButtonColor = false,
-            ZIndex = 94,
-        }, galleryOverlay)
-        round(gClose, 3)
-        stroke(gClose, C.line2, 0.35, 1)
-        gUI.image = make("ImageLabel", {
-            Name = "GalleryImage",
-            Position = UDim2.fromOffset(12, 32),
-            Size = UDim2.new(1, -24, 1, -82),
-            BackgroundColor3 = C.surface1,
-            BorderSizePixel = 0,
-            Image = "",
-            Visible = false,
-            ScaleType = Enum.ScaleType.Fit,
-            ZIndex = 92,
-        }, galleryOverlay)
-        round(gUI.image, 3)
-        gUI.fallback = make("TextLabel", {
-            Name = "GalleryFallback",
-            Position = UDim2.fromOffset(16, 36),
-            Size = UDim2.new(1, -32, 1, -90),
-            BackgroundTransparency = 1,
-            Text = "",
-            Font = FONT_MONO,
-            TextSize = L.compact and 8 or 9,
-            TextColor3 = C.text3,
-            TextWrapped = true,
-            ZIndex = 93,
-        }, galleryOverlay)
-        local gPrev = make("TextButton", {
-            Name = "GalleryPrev",
-            Position = UDim2.fromOffset(12, L.listOverlayH - 40),
-            Size = UDim2.new(0.5, -16, 0, 26),
-            BackgroundColor3 = C.rowOff,
-            BorderSizePixel = 0,
-            Text = "< PREV",
-            Font = FONT_MONO,
-            TextSize = 9,
-            TextColor3 = C.text1,
-            AutoButtonColor = false,
-            ZIndex = 94,
-        }, galleryOverlay)
-        round(gPrev, 3)
-        stroke(gPrev, C.line2, 0.35, 1)
-        local gNext = make("TextButton", {
-            Name = "GalleryNext",
-            Position = UDim2.new(0.5, 4, 0, L.listOverlayH - 40),
-            Size = UDim2.new(0.5, -16, 0, 26),
-            BackgroundColor3 = C.rowOn,
-            BorderSizePixel = 0,
-            Text = "NEXT >",
-            Font = FONT_MONO,
-            TextSize = 9,
-            TextColor3 = C.accent,
-            AutoButtonColor = false,
-            ZIndex = 94,
-        }, galleryOverlay)
-        round(gNext, 3)
-        stroke(gNext, C.accent, 0.45, 1)
-        gUI.counter = make("TextLabel", {
-            Name = "GalleryCounter",
-            Position = UDim2.new(0, 12, 1, -66),
-            Size = UDim2.new(1, -24, 0, 12),
-            BackgroundTransparency = 1,
-            Text = "0 / 0",
-            Font = FONT_MONO,
-            TextSize = 8,
-            TextColor3 = C.text6,
-            TextXAlignment = Enum.TextXAlignment.Left,
-            ZIndex = 93,
-        }, galleryOverlay)
-        gUI.info = make("TextLabel", {
-            Name = "GalleryInfo",
-            Position = UDim2.new(0, 12, 1, -54),
-            Size = UDim2.new(1, -24, 0, 12),
-            BackgroundTransparency = 1,
-            Text = "",
-            Font = FONT_MONO,
-            TextSize = 8,
-            TextColor3 = C.text6,
-            TextXAlignment = Enum.TextXAlignment.Left,
-            ZIndex = 93,
-        }, galleryOverlay)
-
-        local function loadGallery(index)
-            local items = (S.v12Gallery and S.v12Gallery.collect) and S.v12Gallery.collect(false) or {}
-            local n = #items
-            if n == 0 then
-                gUI.counter.Text = "0 / 0"
-                gUI.info.Text = "NO SOURCE"
-                gUI.image.Visible = false
-                gUI.fallback.Visible = true
-                gUI.fallback.Text = "No gallery images found.\n\nDownload 45+ adult anime images to:\n/storage/emulated/0/Download/RyanModsGallery/001.jpg ...\n(or Arceus X/Delta Workspace/RyanModsGallery).\n\nThe gallery also tries the Danbooru adult API at runtime when the executor allows HTTP + getcustomasset."
-                return
-            end
-            local idx = ((tonumber(index) or 1) - 1) % n + 1
-            local item, realIdx = S.v12Gallery.get(idx)
-            S.galleryIndex = realIdx
-            gUI.counter.Text = string.format("%d / %d", realIdx, n)
-            if item then
-                gUI.info.Text = (item.source == "local" and "LOCAL" or "WEB") .. "  //  " .. tostring(item.label or realIdx)
-                if type(item.asset) == "string" and #item.asset > 0 then
-                    gUI.image.Image = item.asset
-                    gUI.image.Visible = true
-                    gUI.fallback.Visible = false
-                else
-                    gUI.image.Visible = false
-                    gUI.fallback.Visible = true
-                    gUI.fallback.Text = "Image #" .. tostring(realIdx) .. " could not be loaded.\nCheck executor file access / getcustomasset, or tap NEXT for another image."
-                end
-            else
-                gUI.image.Visible = false
-                gUI.fallback.Visible = true
-                gUI.fallback.Text = "No image data."
-            end
-        end
-        L.openGallery = function()
-            local items = (S.v12Gallery and S.v12Gallery.collect) and S.v12Gallery.collect(false) or {}
-            if #items > 0 then
-                local idx = ((tonumber(S.galleryIndex) or 1) - 1) % #items + 1
-                loadGallery(idx)
-            else
-                loadGallery(1)
-            end
-            galleryOverlay.Visible = true
-            L.modalOpen = true
-        end
-        L.closeGallery = function()
-            galleryOverlay.Visible = false
-            L.modalOpen = ((L.webHub and L.webHub.Visible == true) or (listOverlay and listOverlay.Visible == true)
-                or (L.galleryUI and galleryOverlay.Visible == true))
-        end
-        L.galleryOverlay = galleryOverlay
-        gClose.MouseButton1Click:Connect(function()
-            if clock() < suppressClickUntil then return end
-            L.closeGallery()
-        end)
-        gPrev.MouseButton1Click:Connect(function()
-            if clock() < suppressClickUntil then return end
-            loadGallery((tonumber(S.galleryIndex) or 1) - 1)
-        end)
-        gNext.MouseButton1Click:Connect(function()
-            if clock() < suppressClickUntil then return end
-            loadGallery((tonumber(S.galleryIndex) or 1) + 1)
-        end)
-    end
-
     local function applyPageHeight()
         contentH = pageH[activeTab] or 0
         content.Size = UDim2.new(1, 0, 0, contentH)
@@ -9546,9 +9155,6 @@ local function buildGui()
         openHub = function(mode)
             if type(L.showWebHub) == "function" then L.showWebHub(mode) end
         end,
-        openGallery = function()
-            if type(L.openGallery) == "function" then L.openGallery() end
-        end,
     }
 
     local function refreshTeleList()
@@ -9577,8 +9183,8 @@ local function buildGui()
     }, gui)
     round(iconBtn, 14)
     local iconStroke = stroke(iconBtn, C.accent, 0.5, 1.5)
-    -- v11: icon background is a separate layer; no UIGradient on iconBtn so
-    -- preview.png is rendered with its true colors instead of tinted black.
+    -- v11/v12.1: icon background is a separate layer and the ghost is pure
+    -- vector art; no image dependency, so the icon cannot render black.
     do
         local iconBg = make("Frame", {
             Name = "IconBg",
@@ -9606,24 +9212,10 @@ local function buildGui()
         BorderSizePixel = 0,
         ZIndex = 31,
     }, iconBtn)
-    if previewAsset ~= "" then
-        local img = make("ImageLabel", {
-            Name = "IconImage",
-            Position = UDim2.fromOffset(0, 0),
-            Size = UDim2.fromOffset(42, 42),
-            BackgroundTransparency = 1,
-            BorderSizePixel = 0,
-            Image = previewAsset,
-            ImageTransparency = 0,
-            Visible = true,
-            ScaleType = Enum.ScaleType.Fit,
-            ZIndex = 32,
-        }, iconGhost)
-        L.iconImage = img
-    else
-        local vec = makeGhostArt(iconGhost, 42, 0, 31)
-        L.iconVec = vec
-    end
+    -- v12.1: always draw the white ghost locally. No getcustomasset / HTTP
+    -- image dependency here, so the floating icon can never render as a black box.
+    local vec = makeGhostArt(iconGhost, 42, 0, 31)
+    L.iconVec = vec
 
     local panelOpen = false
     L._panelTweenUntil = 0
@@ -9654,7 +9246,6 @@ local function buildGui()
         L._panelTweenUntil = now + 0.24
         if closeListOverlay then closeListOverlay() end
         if L.closeWebHub then pcall(L.closeWebHub) end
-        if L.closeGallery then pcall(L.closeGallery) end
         iconBtn.Visible = false
         local tween = TweenService:Create(panel, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
             Position = panelPos(28),
@@ -9690,7 +9281,6 @@ local function buildGui()
             lang = S.lang, profile = S.profile,
             whitelist = S.targetWhitelist or {}, blacklist = S.targetBlacklist or {},
             webHistory = S.webHistory or {},
-            galleryUnlocked = S.galleryUnlocked == true,
             autoSaveConfig = S.autoSaveConfig == true,
             config = {},
         }
@@ -10028,7 +9618,7 @@ local function buildGui()
         heroGhost.Position = UDim2.new(1, -(42 + heroSize), 0, math.floor((L.HEADER_H - heroSize) / 2))
         heroGhost.Rotation = 0
 
-        -- preview launcher (clean upright preview.png, only border pulse)
+        -- preview launcher (upright white vector ghost, only border pulse)
         iconGhost.Position = UDim2.fromOffset(6, 6)
         iconGhost.Rotation = 0
         iconStroke.Transparency = 0.42 + math.sin(now * 2.6) * 0.2
@@ -10197,7 +9787,6 @@ local function buildGui()
         pcall(function() noclip(false) end)
         pcall(function() if S.stealthHook then S.stealthHook = nil end end)
         pcall(function() if L.closeWebHub then L.closeWebHub() end end)
-        pcall(function() if L.closeGallery then L.closeGallery() end end)
         if S.v12 then
             S.kaitunMode = false; S.fruitRain = false; S.spectatePlayers = false; S.accountLogger = false
             if S.v12.rainDrops then
@@ -10232,7 +9821,6 @@ if type(savedRuntime) == "table" then
     if type(rt.blacklist) == "table" then S.targetBlacklist = rt.blacklist end
     if type(rt.profile) == "string" then S.profile = rt.profile end
     if type(rt.webHistory) == "table" then S.webHistory = rt.webHistory end
-    if rt.galleryUnlocked == true then S.galleryUnlocked = true end
     if rt.autoSaveConfig == true and type(rt.config) == "table" then
         for _, field in ipairs(S.profileFields or {}) do
             local v = rt.config[field]

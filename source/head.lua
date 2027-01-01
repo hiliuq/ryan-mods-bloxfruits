@@ -293,7 +293,7 @@ local S = {
     webhookOn = false,
     webhookUrl = "",
     autoSaveConfig = false,
-    -- v12: 50-feature update, Devil Fruit Rain + private gallery (???1)
+    -- v12: 50-feature update + Devil Fruit Rain
     autoDojo = false,
     collectDragonEggs = false,
     collectDinoBones = false,
@@ -349,7 +349,5 @@ local S = {
     farmOffsetY = 0,
     farmOffsetZ = 0,
     fpsThreshold = 15,
-    galleryUnlocked = false,
-    galleryIndex = 1,
     accountLog = "",
 }
