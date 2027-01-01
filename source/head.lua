@@ -1,7 +1,7 @@
 --[[
   Ryan Blox Fruits Hub
   Keyless, self-contained Blox Fruits automation menu.
-  - Auto Farm Level  : gather mobs to one point + remote M1 / click fallback
+  - Auto Farm Level  : gather mobs to one point + code-based fast attack (no mouse clicks)
   - Auto Stats / Haki / Set Spawn / Chests / Fruit grab / Anti AFK
   Runs in any Luau executor with standard Roblox APIs (Instance, task, getgenv optional).
 
@@ -179,6 +179,9 @@ local S = {
     autoClicker = false,
     minimalUi = false,
     cameraFov = 70,
+    fpsCounter = true,
+    fpsTextSize = 14,
+    menuIconSize = 54,
     lastResult = "",
     lastCopied = "",
     lastOpenedUrl = "",
@@ -288,7 +291,6 @@ local S = {
     rollBones = false,
     autoTrade = false,
     redeemCodes = false,
-    whiteScreen = false,
     removeParticles = false,
     webhookOn = false,
     webhookUrl = "",
@@ -331,8 +333,6 @@ local S = {
     unlockStyles = false,
     unlockSwords = false,
     farmBeliFragments = false,
-    accountLogger = false,
-    kickLowFps = false,
     customFarmDistance = false,
     attackDelay = 0,
     bypassTeleport = false,
@@ -348,6 +348,4 @@ local S = {
     farmOffsetX = 0,
     farmOffsetY = 0,
     farmOffsetZ = 0,
-    fpsThreshold = 15,
-    accountLog = "",
 }

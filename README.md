@@ -1,11 +1,11 @@
 # RYAN MODS — Blox Fruits Hub
 
-Giao diện phong cách PHANTOM (tông đen `#070708`, accent trắng `#ededed`, logo `>_`, ảnh `preview.png`, liquid glass), thương hiệu RYAN MODS. Script Luau tự chứa, không cần key. Từ v12.3, icon nổi và hero header dùng ảnh `preview.png` đã upload lên Roblox (`rbxassetid://125256012917795`) nhúng sẵn trong script, kèm dự phòng `rbxthumb` và ma trắng vector vẽ cục bộ nên không còn ô đen; có thể ghi đè bằng `getgenv().RYAN_PREVIEW_ID`.
+Giao diện phong cách PHANTOM (tông đen `#070708`, accent trắng `#ededed`, logo `>_`, ảnh `preview.png`, liquid glass), thương hiệu RYAN MODS. Script Luau tự chứa, không cần key. Từ v12.4, icon nổi và hero header dùng `preview.png` nhúng sẵn base64 làm cache dự phòng, rồi mới tới `rbxassetid://125256012917795`, `rbxthumb` và ma trắng vector vẽ cục bộ nên không còn ô đen; có thể ghi đè bằng `getgenv().RYAN_PREVIEW_ID`. Từ v12.5 mọi thay đổi cấu hình được tự lưu và khôi phục khi vào game; từ v12.6 Farm LV đánh hoàn toàn bằng code, không spam click màn hình.
 
 ## Loader
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=12.3"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=12.6"))()
 ```
 
 File chính: `blox_fruits_ryan.lua`. Raw URL có thể bị cache vài phút sau mỗi lần push.
@@ -14,9 +14,10 @@ File chính: `blox_fruits_ryan.lua`. Raw URL có thể bị cache vài phút sau
 
 - Auto Farm Level (3 sea, lv 1 → 2800+, gồm vùng Submerged), tự nhận quest và đánh quái.
 - Remote quest accept (`CommF_:InvokeServer("StartQuest", ...)`) hoặc click hội thoại NPC.
-- Remote M1 qua `Modules.Net` (`RE/RegisterAttack` / `RE/RegisterHit`), tự equip vũ khí melee, hoặc click/`VirtualUser` fallback.
+- Remote M1 qua `Modules.Net` (`RE/RegisterAttack` / `RE/RegisterHit`), tự equip vũ khí melee; nếu tắt Remote M1 hoặc remote không gây sát thương thì fallback đánh bằng code qua `CombatFramework`/`Tool:Activate()`, không click màn hình.
 - Auto Stats, Auto Haki (Buso), Auto Set Spawn, Auto Chests, Auto Grab Fruit, Anti AFK.
-- **Đánh nhanh** (Fast Attack): nhịp remote M1 lên ~55 lần/giây, bỏ delay giữa attack/hit, boost CombatFramework mạnh hơn cho click fallback.
+- **Tự lưu cấu hình (v12.5)**: mọi thay đổi toggle/cycle/action tự lưu ngay và khôi phục khi khởi động lại, kể cả khi tắt `Auto Execute / Save Config`.
+- **Đánh nhanh** (Fast Attack): nhịp remote M1 lên ~55 lần/giây, bỏ delay giữa attack/hit, boost CombatFramework mạnh hơn cho fallback đánh bằng code.
 - **Quét quái sống**: quét toàn bộ `Workspace.Enemies`, chỉ nhận quái còn `Humanoid.Health > 0`, có `HumanoidRootPart` và toạ độ hợp lệ; bỏ qua quái chết/không có; tự chọn quái gần nhất theo quest hoặc quét & giết độc lập (350 studs).
 - **Sửa vị trí quái**: dùng toạ độ sống của quái, lọc toạ độ rác (0/NaN/quá xa), khi chưa có quái thì đứng tại tâm `Workspace._WorldOrigin.EnemySpawns` thay vì toạ độ cứng cũ.
 - **ESP**: Fruit, Player, NPC/Enemy, Chest (Highlight + tag tên/khoảng cách).
@@ -28,6 +29,31 @@ File chính: `blox_fruits_ryan.lua`. Raw URL có thể bị cache vài phút sau
 - **Cuộn/vuốt v10**: tắt cuộn native/elastic để không kéo quá đà; cử chỉ kéo/vuốt được kiểm soát và kẹp chặt trong khoảng nội dung (không quán tính), vẫn dùng con lăn chuột, có nút mũi tên `^` / `v` để nhích từng đoạn; bị chặn khi có overlay/prompt/web hub. Kéo panel chỉ bằng chuột trên thanh tiêu đề.
 - **Giao diện v10**: danh sách tab dọc bên trái theo thứ tự `1. FARM`, `2. NHIỆM VỤ`, ...; đã bỏ hoàn toàn ô/nút `UNLOAD` khỏi footer và 4 ô nổi Quick Bar (FARM/AIM/ESP/PANIC).
 - Tắt: nút `X` (ẩn menu) hoặc `getgenv().RyanBF.stop()` (vẫn giữ hàm `stop()`).
+
+## Cập nhật v12.6 — Bỏ spam click ở Farm LV, đánh bằng code; tự lưu cấu hình & dọn System (gồm v12.4 → v12.6)
+
+### 1) Farm LV không còn spam click màn hình (v12.6)
+- Đã xóa hoàn toàn `clickAttack()` và mọi lệnh `mouse1click` / `VirtualUser:ClickButton1` dùng để đánh; Farm LV không còn bơm click chuột trái vào màn hình.
+- Thay bằng đường đánh bằng code: ưu tiên `remoteSwing()` bắn trực tiếp `Modules.Net` `RE/RegisterAttack` + `RE/RegisterHit` (nhịp cao, 3 repeat khi bật Ultra Fast), fallback `localCodeSwing()` gọi controller attack của `CombatFramework` + `Tool:Activate()` khi tắt Remote M1 hoặc remote không gây sát thương.
+- Farm LV, gom quái, Kill Aura, Aimbot, Kill Player, Silent Aim, V11/V12 training/mastery/aimbot/trial và defend relic đều dùng đường code, không click.
+- Đổi **Auto Clicker** thành **Auto Attack (Code)** / **Tự đánh (Code)**; vẫn dùng key `autoClicker` để tương thích cấu hình cũ.
+- Thao tác chuột còn lại chỉ là click chọn hội thoại NPC (fallback nhận nhiệm vụ) và chuột phải Anti-AFK (`ClickButton2`), không liên quan cơ chế đánh.
+
+### 2) Tự lưu & khôi phục cấu hình (v12.5)
+- Mọi toggle/cycle/action đổi giá trị đều gọi `saveRuntime()` ngay; khi khởi động lại script luôn đọc `rt.config` kể cả khi `autoSaveConfig` đang tắt.
+- Bổ sung lưu các trường còn thiếu: `webhookUrl`, `fruitWhitelist`, `fruitBlacklist`, `teleMode`, `teleSeaTarget`, cùng FPS/icon size, camera FOV, speed/jump, combo, faction, hitbox size, stat index và lựa chọn teleport.
+- Cần executor có `writefile`/`readfile`; nếu thiếu thì cấu hình chỉ tồn tại trong phiên.
+
+### 3) Ảnh preview nhúng sẵn, FPS/icon size & dọn System (v12.4)
+- Nhúng `preview.png` dạng base64 vào script, ghi cache `ryan_mods_preview_v12_6.png`; thứ tự ưu tiên: `getgenv().RYAN_PREVIEW_ID` → `preview.png` trong workspace → cache/embedded → tải từ repo → `rbxassetid://125256012917795` → ma trắng vector.
+- Thêm **FPS Counter** (bật/tắt), **FPS Text Size** (10–32) và **Menu Icon Size** (38–88); FPS và icon nổi cập nhật ngay khi đổi, lưu vào cấu hình.
+- Dọn tab SYSTEM: bỏ web hub (YouTube/Google Hub) và các ô copy/text/tiện ích rườm rà, còn 21 ô gọn (9 hiển thị, 2 copy, 2 công cụ, 8 nhân vật/teleport); bỏ White Screen, Account Logger, Kick Low FPS khỏi feature/state.
+
+### 4) Kiểm tra v12.6 (trung thực)
+- `luac -p` PASS cho `head.lua`, `data.lua`, `body.lua` và `blox_fruits_ryan.lua`.
+- Mock Roblox PASS qua 7 cấu hình: `955x430`, `955x430 noasset`, `1280x720`, `800x600`, `640x360`, `1024x768`, `1080x1920`.
+- Test Farm LV xác nhận `mouseClicks` không tăng, có gửi `RE/RegisterAttack` + `RE/RegisterHit`, quái chết và tracker cập nhật; test fallback khi tắt Remote M1 cũng không click và dùng `CombatFramework`; test Auto Attack (Code) không click; test khởi động lại khôi phục đúng state đã lưu dù `autoSaveConfig = false`.
+- **Chưa test trong Roblox/Blox Fruits thật**; hành vi server (remote, sát thương, cooldown, anti-cheat) vẫn phụ thuộc game thực tế.
 
 ## Cập nhật v12.3 — Nhúng sẵn Image Asset ID của preview.png
 

@@ -1,7 +1,7 @@
 --[[
   Ryan Blox Fruits Hub
   Keyless, self-contained Blox Fruits automation menu.
-  - Auto Farm Level  : gather mobs to one point + remote M1 / click fallback
+  - Auto Farm Level  : gather mobs to one point + code-based fast attack (no mouse clicks)
   - Auto Stats / Haki / Set Spawn / Chests / Fruit grab / Anti AFK
   Runs in any Luau executor with standard Roblox APIs (Instance, task, getgenv optional).
 
@@ -179,6 +179,9 @@ local S = {
     autoClicker = false,
     minimalUi = false,
     cameraFov = 70,
+    fpsCounter = true,
+    fpsTextSize = 14,
+    menuIconSize = 54,
     lastResult = "",
     lastCopied = "",
     lastOpenedUrl = "",
@@ -288,7 +291,6 @@ local S = {
     rollBones = false,
     autoTrade = false,
     redeemCodes = false,
-    whiteScreen = false,
     removeParticles = false,
     webhookOn = false,
     webhookUrl = "",
@@ -331,8 +333,6 @@ local S = {
     unlockStyles = false,
     unlockSwords = false,
     farmBeliFragments = false,
-    accountLogger = false,
-    kickLowFps = false,
     customFarmDistance = false,
     attackDelay = 0,
     bypassTeleport = false,
@@ -348,8 +348,6 @@ local S = {
     farmOffsetX = 0,
     farmOffsetY = 0,
     farmOffsetZ = 0,
-    fpsThreshold = 15,
-    accountLog = "",
 }
 -- Quest data reconciled against the live game (Matcha live decompile, Oct 2026;
 -- Submerged area from the Dec 2026 client). Do not edit by hand: gen_data.py builds it.
@@ -1074,30 +1072,22 @@ local I18N_VI = {
     ["Gather Radius"]="Bán kính gom quái",
     ["Gather Speed"]="Tốc độ gom quái",
     ["Auto Enable Combat (Farm/PVP)"]="Tự bật chiến đấu (Farm/PVP)",
-    -- v9 web hub
-    ["YouTube Hub"]="YouTube Hub", ["Google Hub"]="Google Hub", ["Google Hub (Browser)"]="Google Hub (Trình duyệt)",
-    -- v9 share / copy
-    ["Copy Loader"]="Sao chép Loader", ["Copy Script Info"]="Sao chép thông tin script",
-    ["Copy Server Job ID"]="Sao chép Job ID server", ["Copy Player List"]="Sao chép danh sách người chơi",
-    ["Copy Coordinates"]="Sao chép tọa độ", ["Copy Status"]="Sao chép trạng thái",
-    ["Copy Quest Info"]="Sao chép thông tin nhiệm vụ", ["Copy Waypoints"]="Sao chép Waypoint",
-    -- v9 display
+    -- v9 share / copy (kept only useful utilities)
+    ["Copy Loader"]="Sao chép Loader", ["Copy Server Job ID"]="Sao chép Job ID server",
+    -- display
     ["Info HUD"]="Bảng thông tin HUD", ["Camera FOV"]="Góc nhìn Camera (FOV)",
+    ["FPS Counter"]="Bộ đếm FPS", ["FPS Text Size"]="Cỡ chữ FPS",
+    ["Menu Icon Size"]="Cỡ icon menu",
     ["Reset Camera"]="Đặt lại Camera", ["Hide Accessories"]="Ẩn phụ kiện",
     ["Mute Game Sounds"]="Tắt âm thanh game", ["Minimal UI"]="Giao diện tối giản",
-    -- v9 tools
-    ["Random Picker"]="Chọn ngẫu nhiên",
+    -- tools & info
     ["About Script"]="Giới thiệu script", ["Server Info"]="Thông tin server",
-    ["Password Generator"]="Tạo mật khẩu", ["Text Counter"]="Đếm ký tự văn bản",
-    ["UPPERCASE Text"]="Chữ IN HOA",
-    ["lowercase Text"]="chữ thường",
     -- v9 char / teleport
-    ["Freeze Character (Anchor)"]="Đóng băng nhân vật (Neo)", ["Auto Clicker"]="Tự click",
+    ["Freeze Character (Anchor)"]="Đóng băng nhân vật (Neo)", ["Auto Attack (Code)"]="Tự đánh (Code)",
     ["Respawn Character"]="Hồi sinh nhân vật", ["Teleport to Spawn"]="Tới điểm hồi sinh",
     ["Teleport Quest Giver"]="Tới NPC nhận nhiệm vụ", ["Teleport Farm Spot"]="Tới chỗ farm nhiệm vụ",
     ["Teleport Nearest Boss"]="Tới Boss gần nhất", ["Teleport Nearest Chest"]="Tới rương gần nhất",
     -- v9 hub / overlay
-    ["W E B   &   S E A R C H"]="W E B   &   T Ì M   K I Ế M",
     ["H U D   &   D I S P L A Y"]="H U D   &   H I Ể N   T H Ị",
     ["S H A R E   &   C O P Y"]="C H I A   S Ẻ   &   S A O   C H É P",
     ["T O O L S   &   I N F O"]="C Ô N G   C Ụ   &   T H Ô N G   T I N",
@@ -1443,7 +1433,7 @@ local M1 = {
     maxDist = 60,
     maxExtra = 9,
     combo = 0, comboLen = 3, comboReset = 0.75,
-    lastSwing = 0, lastFire = 0, lastProfileSwitch = 0,
+    lastSwing = 0, lastFire = 0, lastProfileSwitch = 0, lastLocal = -1e9,
     regAttack = nil, regHit = nil,
     sessionId = "32501259",
 }
@@ -1582,7 +1572,7 @@ local function remoteSwing(target, forceFast)
     elseif S.killAura or S.ultraKillAura or S.autoFarm then rate = 22 end
     if now - M1.lastFire < 1 / math.max(2, rate) then return false end
     if not ensureNet() then
-        warnThrottled("net", "Modules.Net attack remotes not found; using click fallback", 20)
+        warnThrottled("net", "Modules.Net attack remotes not found; using code attack fallback", 20)
         return false
     end
     local prof = M1.profiles[M1.profile]
@@ -1647,18 +1637,6 @@ local function boostCombatFramework()
             return
         end
     end
-end
-
-local function clickAttack()
-    if S.fastAttack then boostCombatFramework() end
-    if type(mouse1click) == "function" and robloxFocused() then
-        pcall(mouse1click)
-        return
-    end
-    pcall(function()
-        VirtualUser:CaptureController()
-        VirtualUser:ClickButton1(Vector2.new(0, 0))
-    end)
 end
 
 local function makeHeadExpander(model)
@@ -1733,6 +1711,39 @@ local function ensureWeapon()
     choice = choice or fallback
     if choice then pcall(function() hum:EquipTool(choice) end) end
     return char:FindFirstChildOfClass("Tool") ~= nil
+end
+
+-- Local attack through code only: Tool:Activate + CombatFramework controller.
+-- Never injects mouse1click / VirtualUser:ClickButton1 into the screen.
+local function localCodeSwing(forceFast)
+    local now = clock()
+    local gap = S.ultraFastAttack and 0.015
+        or (S.superAttack and 0.025
+        or ((S.fastAttack or forceFast) and 0.03 or 0.08))
+    gap = gap + (tonumber(S.attackDelay) or 0)
+    if now - (M1.lastLocal or -1e9) < gap then return false end
+    local char = getChar()
+    if not char then return false end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if not hum or hum.Health <= 0 then return false end
+    M1.lastLocal = now
+    local held = char:FindFirstChildOfClass("Tool")
+    if held then pcall(function() held:Activate() end) end
+    if not held or S.ultraFastAttack or S.fastAttack or S.superAttack or S.noCooldown or forceFast then
+        boostCombatFramework()
+    end
+    return true
+end
+
+-- Code attack: direct Modules.Net remotes when Remote M1 is enabled, otherwise
+-- local code swing. Both paths are fast and do not click the screen.
+local function codeAttack(target, forceFast)
+    if S.invokeBusy then return false end
+    if S.remoteM1 and ensureNet() then
+        local ok = remoteSwing(target, forceFast)
+        if ok then return true end
+    end
+    return localCodeSwing(forceFast)
 end
 
 -- ---------------------------------------------------------------------------
@@ -1921,7 +1932,7 @@ end
 -- v10: Gather mobs to ONE point in front of a fixed standing spot.
 -- The character is parked at the anchor (never teleports to each mob), every
 -- matching mob is pulled to the same gather point, and the attack logic keeps
--- swinging with remote M1 + real click fallback so damage is actually dealt.
+-- swinging with remote M1 + local code attack (no mouse clicks) so damage is dealt.
 -- ---------------------------------------------------------------------------
 do
     local gathered = {}
@@ -2208,7 +2219,7 @@ local function fightEnemy(enemy, keepFn)
     local useRemote = S.remoteM1 and ensureNet()
     local head = nil
     local lastHp, lastHpAt = nil, clock()
-    local lastClick, lastEquip = -10, -10
+    local lastStrike, lastEquip = -10, -10
     local reached = false
     S.fighting = true
     local ultra = S.ultraKillAura or S.ultraFastAttack
@@ -2274,36 +2285,29 @@ local function fightEnemy(enemy, keepFn)
             placeRoot(root, dest)
         end
         if not useRemote then
-            local clickGap = (S.ultraFastAttack and 0.012 or (S.fastAttack and 0.02 or 0.06)) + (tonumber(S.attackDelay) or 0)
-            if now - lastClick >= clickGap then
-                lastClick = now
-                if S.ultraFastAttack or S.fastAttack or S.superAttack or S.noCooldown then boostCombatFramework() end
+            local codeGap = (S.ultraFastAttack and 0.012 or (S.fastAttack and 0.02 or 0.06)) + (tonumber(S.attackDelay) or 0)
+            if now - lastStrike >= codeGap then
+                lastStrike = now
                 if now - lastEquip > (S.ultraFastAttack and 0.25 or 0.5) then
                     lastEquip = now
                     ensureWeapon()
                 end
                 if not head then head = makeHeadExpander(enemy) end
                 head.apply()
-                local char = getChar()
-                local held = char and char:FindFirstChildOfClass("Tool")
-                if held then pcall(function() held:Activate() end) end
-                clickAttack()
+                localCodeSwing(true)
             end
         else
             local equipGap = S.ultraFastAttack and 0.25 or (S.fastAttack and 0.5 or 1.5)
             if now - lastEquip > equipGap then lastEquip = now; ensureWeapon() end
             if S.ultraFastAttack or S.fastAttack or S.superAttack or S.noCooldown then boostCombatFramework() end
             remoteSwing(enemy)
-            -- Real foreground M1 swings run alongside remote M1 in gather mode
-            -- so the character visibly attacks and stacked mobs take real damage.
-            if gathering and now - lastClick >= (S.ultraFastAttack and 0.04 or 0.09) then
-                lastClick = now
+            -- Local code swing runs alongside remote M1 in gather mode so the
+            -- character visibly attacks and stacked mobs take real damage.
+            if gathering and now - lastStrike >= (S.ultraFastAttack and 0.04 or 0.09) then
+                lastStrike = now
                 if not head then head = makeHeadExpander(enemy) end
                 head.apply()
-                local char = getChar()
-                local held = char and char:FindFirstChildOfClass("Tool")
-                if held then pcall(function() held:Activate() end) end
-                clickAttack()
+                localCodeSwing(true)
             end
             local hum = enemy:FindFirstChildOfClass("Humanoid")
             local hp = hum and hum.Health or 0
@@ -2314,16 +2318,13 @@ local function fightEnemy(enemy, keepFn)
                 lastHpAt = now
             end
             local fallbackDelay = gathering and 0.75 or 1.1
-            if now - lastHpAt > fallbackDelay and now - lastClick > (gathering and 0.1 or 0.18) then
-                lastClick = now
+            if now - lastHpAt > fallbackDelay and now - lastStrike > (gathering and 0.1 or 0.18) then
+                lastStrike = now
                 ensureWeapon()
-                local char = getChar()
-                local held = char and char:FindFirstChildOfClass("Tool")
-                if held then pcall(function() held:Activate() end) end
                 if not head then head = makeHeadExpander(enemy) end
                 head.apply()
                 if not gathering then placeRoot(root, dest) end
-                clickAttack()
+                localCodeSwing(true)
             end
             if now - lastHpAt > 2.2 and now - started > 2.2 then
                 useRemote = false
@@ -2331,7 +2332,7 @@ local function fightEnemy(enemy, keepFn)
                 if not gathering then placeRoot(root, dest) end
                 lastHpAt = now
                 lastEquip = now
-                warnThrottled("m1fallback", "Remote M1 not damaging; switched to click attack", 10)
+                warnThrottled("m1fallback", "Remote M1 not damaging; switched to code attack", 10)
             end
             if now - lastHpAt > 2.5 and now - started > 2.5 and now - M1.lastProfileSwitch > 2.5 then
                 M1.lastProfileSwitch = now
@@ -3283,15 +3284,15 @@ local function aimbotTick()
         local hum = target:FindFirstChildOfClass("Humanoid")
         if hum and hum.Health > 0 then
             aim.lastAttack = clock()
+            if clock() - aim.lastEquip > (S.fastAttack and 0.5 or 1.5) then
+                aim.lastEquip = clock()
+                ensureWeapon()
+            end
+            if S.fastAttack then boostCombatFramework() end
             if S.remoteM1 and ensureNet() then
-                if clock() - aim.lastEquip > (S.fastAttack and 0.5 or 1.5) then
-                    aim.lastEquip = clock()
-                    ensureWeapon()
-                end
-                if S.fastAttack then boostCombatFramework() end
                 remoteSwing(target)
             else
-                clickAttack()
+                localCodeSwing(S.fastAttack)
             end
         end
     end
@@ -3321,13 +3322,13 @@ local function killAuraTick()
     if S.ultraFastAttack or S.superAttack or S.fastAttack or S.noCooldown then boostCombatFramework() end
     if S.remoteM1 and ensureNet() then
         local ok = remoteSwing(best.model, S.superAttack or S.ultraFastAttack)
-        if not ok and S.ultraFastAttack and now - (aim.auraClick or -10) > 0.02 then
-            aim.auraClick = now
-            clickAttack()
+        if not ok and now - (aim.auraStrike or -10) > (S.ultraFastAttack and 0.02 or 0.04) then
+            aim.auraStrike = now
+            localCodeSwing(S.superAttack or S.ultraFastAttack)
         end
-    elseif now - (aim.auraClick or -10) > (S.ultraFastAttack and 0.015 or S.superAttack and 0.025 or 0.08) then
-        aim.auraClick = now
-        clickAttack()
+    elseif now - (aim.auraStrike or -10) > (S.ultraFastAttack and 0.015 or S.superAttack and 0.025 or 0.08) then
+        aim.auraStrike = now
+        localCodeSwing(true)
     end
 end
 
@@ -3463,7 +3464,7 @@ local function killPlayerTick()
         end
     elseif now - kill.lastClick > 0.03 then
         kill.lastClick = now
-        clickAttack()
+        localCodeSwing(true)
     end
 end
 
@@ -4696,11 +4697,11 @@ do (function()
         return bestPos
     end
 
-    local LOADER_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=12.3"
+    local LOADER_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=12.6"
     local ABOUT_TEXT = table.concat({
-        "RYAN MODS — Blox Fruits Hub v12.3",
+        "RYAN MODS — Blox Fruits Hub v12.6",
         "Loader: loadstring(game:HttpGet(\"" .. LOADER_URL .. "\"))()",
-        "Browser Hub + 200 features + Fruit Rain",
+        "Auto Farm + Utility + Fruit Rain",
         "Repo: https://github.com/hiliuq/ryan-mods-bloxfruits",
     }, "\n")
 
@@ -4734,42 +4735,13 @@ do (function()
 
     S.runUtil = function(key, ctx)
         local root = getRoot()
-        if key == "youtubeHub" then
-            if ctx and ctx.openHub then ctx.openHub("youtube") end
-        elseif key == "googleHub" then
-            if ctx and ctx.openHub then ctx.openHub("google") end
-        elseif key == "copyLoader" then
+        if key == "copyLoader" then
             local text = "loadstring(game:HttpGet(\"" .. LOADER_URL .. "\"))()"
             copyResult(text, text)
-        elseif key == "copyAbout" then
-            copyResult(ABOUT_TEXT, "script info")
         elseif key == "copyServerId" then
             local jobId = "?"
             pcall(function() jobId = tostring(game.JobId) end)
             copyResult(jobId, jobId)
-        elseif key == "copyPlayers" then
-            local names = {}
-            for _, plr in ipairs(Players:GetPlayers()) do names[#names + 1] = plr.Name end
-            if #names == 0 then names[1] = LocalPlayer.Name end
-            local text = table.concat(names, ", ")
-            copyResult(text, text)
-        elseif key == "copyCoords" then
-            local text = "0, 0, 0"
-            if root and root.Position then
-                local p = root.Position
-                text = string.format("%.1f, %.1f, %.1f", p.X, p.Y, p.Z)
-            end
-            copyResult(text, text)
-        elseif key == "copyStatus" then
-            copyResult(tostring(S.status or ""), "status")
-        elseif key == "copyQuest" then
-            local text = string.format("Sea %s | Lv %s | Faction %s | Quest %s | Mob %s",
-                tostring(S.sea or "?"), tostring(S.level or "?"), tostring(currentFaction() or "?"),
-                tostring(S.currentFarmKey or "-"), tostring(S.currentFarmMob or "-"))
-            copyResult(text, text)
-        elseif key == "copyWaypoints" then
-            local raw = jsonEncode(S.waypoints or {}) or "[]"
-            copyResult(raw, "waypoints")
         elseif key == "cameraFov" then
             local list = { 70, 85, 100, 120 }
             local cur = tonumber(S.cameraFov) or 70
@@ -4781,6 +4753,7 @@ do (function()
                 if camera then camera.FieldOfView = S.cameraFov end
             end)
             S.status = tr("Camera FOV: %s", tostring(S.cameraFov))
+            if S.saveRuntime then pcall(S.saveRuntime) end
             done(ctx)
         elseif key == "resetCamera" then
             S.cameraFov = 70
@@ -4792,67 +4765,12 @@ do (function()
                 end
             end)
             S.status = tr("Camera reset")
+            if S.saveRuntime then pcall(S.saveRuntime) end
             done(ctx)
-        elseif key == "randomPick" then
-            ask(ctx, "Random Picker", "A, B, C", function(text)
-                local items = {}
-                for token in string.gmatch(tostring(text or ""), "[^,]+") do
-                    local t = token:match("^%s*(.-)%s*$")
-                    if t ~= "" then items[#items + 1] = t end
-                end
-                if #items == 0 then S.status = tr("Invalid expression"); done(ctx); return end
-                local pick = items[math.random(1, #items)]
-                S.lastResult = pick
-                copyText(pick)
-                S.status = tr("Result: %s", pick)
-                done(ctx)
-            end)
         elseif key == "aboutScript" then
             if ctx and type(ctx.list) == "function" then ctx.list("about") end
         elseif key == "serverInfo" then
             if ctx and type(ctx.list) == "function" then ctx.list("server") end
-        elseif key == "passwordGen" then
-            ask(ctx, "Password Generator", "16", function(text)
-                local len = math.clamp(tonumber(text) or 16, 4, 64)
-                local chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*-_=+"
-                local out = {}
-                for i = 1, len do
-                    local idx = math.random(1, #chars)
-                    out[i] = chars:sub(idx, idx)
-                end
-                local pwd = table.concat(out)
-                S.lastResult = pwd
-                copyText(pwd)
-                S.status = tr("Result: %s", pwd)
-                done(ctx)
-            end)
-        elseif key == "textStats" then
-            ask(ctx, "Text Counter", "", function(text)
-                local str = tostring(text or "")
-                local _, words = string.gsub(str, "%S+", "")
-                local _, nl = string.gsub(str, "\n", "")
-                local summary = string.format("Chars: %d | Words: %d | Lines: %d", #str, words, nl + 1)
-                S.lastResult = summary
-                copyText(summary)
-                S.status = summary
-                done(ctx)
-            end)
-        elseif key == "caseUpper" then
-            ask(ctx, "UPPERCASE Text", "", function(text)
-                local out = string.upper(tostring(text or ""))
-                S.lastResult = out
-                copyText(out)
-                S.status = tr("Result: %s", out:sub(1, 100))
-                done(ctx)
-            end)
-        elseif key == "caseLower" then
-            ask(ctx, "lowercase Text", "", function(text)
-                local out = string.lower(tostring(text or ""))
-                S.lastResult = out
-                copyText(out)
-                S.status = tr("Result: %s", out:sub(1, 100))
-                done(ctx)
-            end)
         elseif key == "respawnChar" then
             local char = getChar()
             local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -4921,36 +4839,29 @@ do (function()
     end
 
     S.utilDefs = {
-        -- WEB (2)
-        { key = "youtubeHub", group = "web", label = "YouTube Hub", value = "OPEN  >" },
-        { key = "googleHub", group = "web", label = "Google Hub (Browser)", value = "OPEN  >" },
-        -- DISPLAY (6)
+        -- DISPLAY (9)
         { key = "hudInfo", group = "display", label = "Info HUD", kind = "toggle" },
+        { key = "fpsCounter", group = "display", label = "FPS Counter", kind = "toggle" },
+        { key = "fpsTextSize", group = "display", label = "FPS Text Size", kind = "cycle",
+            values = { 10, 12, 14, 16, 20, 24, 28, 32 },
+            fmt = function(v) return tostring(v) .. "  >" end },
+        { key = "menuIconSize", group = "display", label = "Menu Icon Size", kind = "cycle",
+            values = { 38, 44, 50, 54, 60, 68, 76, 88 },
+            fmt = function(v) return tostring(v) .. "  >" end },
         { key = "cameraFov", group = "display", label = "Camera FOV", value = "70  >" },
         { key = "resetCamera", group = "display", label = "Reset Camera" },
         { key = "hideAccessories", group = "display", label = "Hide Accessories", kind = "toggle" },
         { key = "muteGame", group = "display", label = "Mute Game Sounds", kind = "toggle" },
         { key = "minimalUi", group = "display", label = "Minimal UI", kind = "toggle" },
-        -- SHARE & COPY (8)
+        -- SHARE & COPY (2)
         { key = "copyLoader", group = "share", label = "Copy Loader" },
-        { key = "copyAbout", group = "share", label = "Copy Script Info" },
         { key = "copyServerId", group = "share", label = "Copy Server Job ID" },
-        { key = "copyPlayers", group = "share", label = "Copy Player List" },
-        { key = "copyCoords", group = "share", label = "Copy Coordinates" },
-        { key = "copyStatus", group = "share", label = "Copy Status" },
-        { key = "copyQuest", group = "share", label = "Copy Quest Info" },
-        { key = "copyWaypoints", group = "share", label = "Copy Waypoints" },
-        -- TOOLS & INFO (7)
-        { key = "randomPick", group = "tools", label = "Random Picker" },
+        -- TOOLS & INFO (2)
         { key = "aboutScript", group = "tools", label = "About Script", value = "OPEN  >" },
         { key = "serverInfo", group = "tools", label = "Server Info", value = "OPEN  >" },
-        { key = "passwordGen", group = "tools", label = "Password Generator" },
-        { key = "textStats", group = "tools", label = "Text Counter" },
-        { key = "caseUpper", group = "tools", label = "UPPERCASE Text" },
-        { key = "caseLower", group = "tools", label = "lowercase Text" },
         -- CHAR & TP (8)
         { key = "freezeChar", group = "char", label = "Freeze Character (Anchor)", kind = "toggle" },
-        { key = "autoClicker", group = "char", label = "Auto Clicker", kind = "toggle" },
+        { key = "autoClicker", group = "char", label = "Auto Attack (Code)", kind = "toggle" },
         { key = "respawnChar", group = "char", label = "Respawn Character" },
         { key = "teleportSpawn", group = "char", label = "Teleport to Spawn" },
         { key = "teleportQuest", group = "char", label = "Teleport Quest Giver" },
@@ -5045,7 +4956,7 @@ local function startThreads()
             local nowAC = clock()
             if nowAC - (S.lastAutoClick or -1e9) >= 0.05 then
                 S.lastAutoClick = nowAC
-                pcall(clickAttack)
+                pcall(codeAttack, nil, true)
             end
         end
         local okAim, errAim = pcall(aimbotTick)
@@ -5284,7 +5195,8 @@ do
         {
             "ultraKillAura", "ultraFastAttack", "hitboxSuper", "hitboxSuperSize", "gatherMobs", "gatherRadius",
             "gatherSpeed", "gatherHeight", "autoCombat", "hudInfo", "hideAccessories", "muteGame", "freezeChar", "autoClicker",
-            "minimalUi", "cameraFov",
+            "minimalUi", "cameraFov", "fpsCounter", "fpsTextSize", "menuIconSize",
+            "webhookUrl", "fruitWhitelist", "fruitBlacklist", "teleMode", "teleSeaTarget",
         },
     }
     for _, chunk in ipairs(chunks) do
@@ -5605,9 +5517,8 @@ do (function()
                 local list = scanLivingEnemies(nil)
                 if list[1] and list[1].dist <= 70 then
                     if canRun("v11train_" .. key, 0.14) then
-                        pcall(function() tool:Activate() end)
-                        clickAttack()
                         if S.remoteM1 and ensureNet() then remoteSwing(list[1].model, true) end
+                        localCodeSwing(true)
                     end
                 elseif canRun(key, 2) then
                     S.status = tr("V11: training %s", tool.Name)
@@ -5692,6 +5603,7 @@ do (function()
         if key == "teleSea" then
             local nextSea = ((tonumber(S.teleSeaTarget) or 1) % 3) + 1
             S.teleSeaTarget = nextSea
+            if S.saveRuntime then pcall(S.saveRuntime) end
             local places = { [1] = 2753915549, [2] = 4442272183, [3] = 7449423635 }
             local targetPlace = places[nextSea]
             if detectSea() == nextSea then
@@ -5811,27 +5723,6 @@ do (function()
                 end)
             end
         end
-        -- white screen
-        if S.whiteScreen then
-            if not V11.whiteGui or not V11.whiteGui.Parent then
-                local okHidden, hidden = pcall(function() return gethui and gethui() end)
-                local parent = (okHidden and hidden) or LocalPlayer:WaitForChild("PlayerGui")
-                local gui = Instance.new("ScreenGui")
-                gui.Name = "RyanBF_White"
-                gui.DisplayOrder = 9996
-                gui.IgnoreGuiInset = true
-                gui.Parent = parent
-                local frame = Instance.new("Frame")
-                frame.Size = UDim2.new(1, 0, 1, 0)
-                frame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-                frame.BorderSizePixel = 0
-                frame.Parent = gui
-                V11.whiteGui = gui
-            end
-        elseif V11.whiteGui then
-            pcall(function() V11.whiteGui:Destroy() end)
-            V11.whiteGui = nil
-        end
     end
 
     -- Slow tick: non-fight automation (runs in the secondary action loop).
@@ -5857,9 +5748,8 @@ do (function()
                 if hum and found.Parent ~= char then pcall(function() hum:EquipTool(found) end) end
                 local list = scanLivingEnemies(nil)
                 if list[1] and list[1].dist <= 90 and canRun("v11mastery", 0.12) then
-                    pcall(function() found:Activate() end)
-                    clickAttack()
                     if S.remoteM1 and ensureNet() then remoteSwing(list[1].model, true) end
+                    localCodeSwing(true)
                     S.status = tr("V11: mastery %s", mode)
                 end
             elseif canRun("v11masteryNone", 3) then
@@ -5906,7 +5796,8 @@ do (function()
                 if S.aimbotGun and canRun("v11gun", 0.1) then
                     local gun = equipAny({ "gun", "pistol", "rifle", "shotgun", "bow", "cannon" })
                     if gun then pcall(function() gun:Activate() end) end
-                    clickAttack()
+                    if S.remoteM1 and ensureNet() then remoteSwing(target.model, true) end
+                    localCodeSwing(true)
                 elseif S.aimbotSkill and canRun("v11skill", 0.15) then
                     local char = getChar()
                     local held = char and char:FindFirstChildOfClass("Tool")
@@ -5926,7 +5817,7 @@ do (function()
                         remoteSwing(target.model, true)
                     else
                         ensureWeapon()
-                        clickAttack()
+                        localCodeSwing(true)
                     end
                 end
             end
@@ -5971,7 +5862,7 @@ do (function()
                     local hm = plr.Character:FindFirstChildOfClass("Humanoid")
                     if hrp and hm and hm.Health > 0 and root and (hrp.Position - root.Position).Magnitude < 300 then
                         placeRoot(root, hrp.Position + Vector3.new(0, 3, 0))
-                        if S.remoteM1 and ensureNet() then remoteSwing(plr.Character, true) else clickAttack() end
+                        codeAttack(plr.Character, true)
                         break
                     end
                 end
@@ -6398,7 +6289,6 @@ do (function()
         D(143, 9, "system", "hopFullMoon", "Auto Hop Full Moon"),
         D(144, 9, "system", "hopLegendary", "Auto Hop Legendary Sword / Haki"),
         D(145, 9, "system", "antiAfk", "Anti-AFK", "toggle", true),
-        D(146, 9, "system", "whiteScreen", "White Screen Mode"),
         D(147, 9, "system", "lowGraphics", "FPS Booster / Low Graphics", "toggle", true),
         D(148, 9, "system", "removeParticles", "Remove Damage Counter / Particles"),
         D(149, 9, "system", "webhookOn", "Webhook Notification"),
@@ -7015,8 +6905,6 @@ do (function()
         D(188, 13, "system", "unlockStyles", "Auto Unlock All Fighting Styles"),
         D(189, 13, "system", "unlockSwords", "Auto Unlock All Swords"),
         D(190, 13, "system", "farmBeliFragments", "Auto Farm Beli / Fragments Target"),
-        D(191, 13, "system", "accountLogger", "Auto Account Status Logger"),
-        D(192, 13, "system", "kickLowFps", "Auto Kick on Low FPS / Error"),
         -- Group 14: Micro-Settings & Bypass (193-200)
         D(193, 14, "system", "customFarmDistance", "Custom Farm Distance X/Y/Z"),
         D(194, 14, "system", "attackDelay", "Custom Attack Delay", "cycle",
@@ -7041,8 +6929,6 @@ do (function()
             { values = { -12, -8, -4, 0, 4, 8, 12 }, fmt = fmtOffset }),
         D(0, 13, "system", "fruitWhitelistSet", "Fruit Whitelist (comma)", "action"),
         D(0, 13, "system", "fruitBlacklistSet", "Fruit Blacklist (comma)", "action"),
-        D(0, 13, "system", "fpsThreshold", "Low FPS Threshold", "cycle",
-            { values = { 5, 10, 15, 20, 30 }, fmt = function(v) return tostring(v) .. " FPS  >" end }),
     }
 
     -- Persist every new v12 setting.
@@ -7123,9 +7009,7 @@ do (function()
         if S.defendRelic then
             local enemy = scanObjects({ "relic", "volcano", "dragon", "raider" }, 8, true)[1]
             if enemy then
-                if S.remoteM1 and ensureNet() then remoteSwing(enemy.obj, true) else
-                    if canRun("v12relicAtk", 0.15) then clickAttack() end
-                end
+                if canRun("v12relicAtk", 0.15) then codeAttack(enemy.obj, true) end
                 if canRun("v12relicStatus", 2) then S.status = tr("V12: defend relic -> %s", enemy.name) end
             elseif canRun("v12relicWait", 3) then
                 S.status = tr("V12: defending relic / volcano")
@@ -7226,7 +7110,6 @@ do (function()
                 S.autoCombat = true
                 S.autoBestFruit = true
                 S.autoUnstuck = true
-                S.kickLowFps = true
             end
             if canRun("v12kaitun", 2.5) then
                 S.status = tr("V12: Full Auto Kaitun running")
@@ -7325,25 +7208,6 @@ do (function()
                 S.status = tr("V12: farming Beli / Fragments")
             end
         end
-        if S.accountLogger and canRun("v12log", 10) then
-            local lvl = readLevel() or S.level or "?"
-            local beli, frag, fruit = "?", "?", "?"
-            pcall(function() beli = tostring(LocalPlayer.Data.Beli.Value) end)
-            pcall(function() frag = tostring(LocalPlayer.Data.Fragments.Value) end)
-            pcall(function() local t = findFruitTool(); if t then fruit = t.Name end end)
-            local line = string.format("[%s] %s | Lv %s | Sea %s | Beli %s | Frag %s | Fruit %s | Kills %s",
-                os.date and os.date("%Y-%m-%d %H:%M:%S") or tostring(math.floor(clock())),
-                tostring(LocalPlayer.Name or "Player"), tostring(lvl), tostring(S.sea or "?"),
-                tostring(beli), tostring(frag), tostring(fruit), tostring((S.stats or {}).kills or 0))
-            S.accountLog = line
-            if type(writefile) == "function" then
-                local old = ""
-                if type(readfile) == "function" then pcall(function() old = readfile("ryan_mods_account_log.txt") or "" end) end
-                pcall(writefile, "ryan_mods_account_log.txt", tostring(old) .. line .. "\n")
-            end
-            S.status = line
-        end
-
         -- Group 14: micro settings
         if S.resetOnStuck and root then
             local p = root.Position
@@ -7385,22 +7249,6 @@ do (function()
             V12.fpsAt = now
         end
         local root, hum = getRoot()
-        if S.kickLowFps then
-            local th = tonumber(S.fpsThreshold) or 15
-            if (V12.fps or 30) < th then
-                V12.lowFpsStreak = (V12.lowFpsStreak or 0) + 1
-                if V12.lowFpsStreak > 8 and canRun("v12kickfps", 20) then
-                    V12.lowFpsStreak = 0
-                    S.status = tr("V12: low FPS -> leaving")
-                    pcall(function() game:Shutdown() end)
-                    pcall(function() LocalPlayer:Kick("RYAN MODS: Low FPS") end)
-                end
-            else
-                V12.lowFpsStreak = 0
-            end
-        else
-            V12.lowFpsStreak = 0
-        end
         if S.dodgeBossSkills and root and canRun("v12dodgeboss", 0.9) then
             local boss = scanObjects({ "boss", "king", "admiral", "beast", "leviathan", "dragon" }, 4, true)[1]
             if boss and boss.hum and boss.dist < 65 then
@@ -7680,15 +7528,318 @@ local function buildGui()
     end
 
     do
-        -- v12.3: real preview.png icon/logo.
+        -- v12.4: real preview.png icon/logo.
         -- Priority:
-        --   1) getgenv().RYAN_PREVIEW_ID = "rbxassetid://<id>" (override).
-        --   2) DEFAULT_PREVIEW_ASSET: preview.png uploaded to Roblox as an Image.
-        --   3) preview.png in executor workspace / cached copy via getcustomasset.
-        --   4) download preview.png from the repo and load via getcustomasset.
+        --   1) getgenv().RYAN_PREVIEW_ID = "rbxassetid://<id>" (manual override).
+        --   2) preview.png in executor workspace via getcustomasset.
+        --   3) embedded preview.png decoded to executor cache (always available).
+        --   4) cached/downloaded preview.png from the repo via getcustomasset.
+        --   5) uploaded Roblox asset fallback (may be restricted, so last).
         -- The vector ghost stays visible underneath until the ImageLabel reports
         -- IsLoaded, so a failed asset load falls back to vector instead of black.
         local DEFAULT_PREVIEW_ASSET = "rbxassetid://125256012917795"
+        local PREVIEW_CACHE_NAME = "ryan_mods_preview_v12_6.png"
+        local EMBEDDED_PREVIEW_B64 = [==[
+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
+QmCC
+        ]==]
+        local function decodePreviewBase64(data)
+            local alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+            local lookup = {}
+            for i = 1, #alphabet do lookup[string.sub(alphabet, i, i)] = i - 1 end
+            local out = {}
+            local buf, bits, count = 0, 0, 0
+            for i = 1, #data do
+                local v = lookup[string.sub(data, i, i)]
+                if v then
+                    buf = buf * 64 + v
+                    bits = bits + 6
+                    if bits >= 8 then
+                        bits = bits - 8
+                        local pow = 2 ^ bits
+                        count = count + 1
+                        out[count] = string.char(math.floor(buf / pow) % 256)
+                        buf = buf % pow
+                    end
+                end
+            end
+            return table.concat(out)
+        end
         local function loadPreviewAsset()
             local customId = ""
             if type(getgenv) == "function" then
@@ -7705,36 +7856,58 @@ local function buildGui()
                 local digits = string.match(customId, "^(%d+)$")
                 if digits then return "rbxassetid://" .. digits end
             end
-            if DEFAULT_PREVIEW_ASSET ~= "" then
-                return DEFAULT_PREVIEW_ASSET
-            end
-            if type(getcustomasset) ~= "function" then return "" end
-            local okLocal, localAsset = pcall(getcustomasset, "preview.png")
-            if okLocal and type(localAsset) == "string" and #localAsset > 0 and #localAsset < 260 then
-                return localAsset
-            end
-            local cacheName = "ryan_mods_preview_v12_3.png"
-            if type(isfile) == "function" then
-                local okF, exists = pcall(isfile, cacheName)
-                if okF and exists then
-                    local okA, asset = pcall(getcustomasset, cacheName)
-                    if okA and type(asset) == "string" and #asset > 0 and #asset < 260 then return asset end
+            if type(getcustomasset) == "function" then
+                local hasWorkspacePreview = true
+                if type(isfile) == "function" then
+                    local okF, exists = pcall(isfile, "preview.png")
+                    if okF then hasWorkspacePreview = exists == true end
                 end
-            end
-            if type(writefile) ~= "function" then return "" end
-            local urls = {
-                "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/preview.png?v=12.3",
-                "https://cdn.jsdelivr.net/gh/hiliuq/ryan-mods-bloxfruits@main/preview.png?v=12.3",
-            }
-            for _, url in ipairs(urls) do
-                local okH, data = pcall(function() return game:HttpGet(url) end)
-                if okH and type(data) == "string" and #data > 16 and string.sub(data, 1, 8) == "\137PNG\r\n\26\n" then
-                    local okW = pcall(writefile, cacheName, data)
-                    if okW then
-                        local okA, asset = pcall(getcustomasset, cacheName)
-                        if okA and type(asset) == "string" and #asset > 0 and #asset < 260 then return asset end
+                if hasWorkspacePreview then
+                    local okLocal, localAsset = pcall(getcustomasset, "preview.png")
+                    if okLocal and type(localAsset) == "string" and #localAsset > 0 and #localAsset < 260 then
+                        return localAsset
                     end
                 end
+                local function cachedPreview()
+                    if type(isfile) == "function" then
+                        local okF, exists = pcall(isfile, PREVIEW_CACHE_NAME)
+                        if okF and exists then
+                            local okA, asset = pcall(getcustomasset, PREVIEW_CACHE_NAME)
+                            if okA and type(asset) == "string" and #asset > 0 and #asset < 260 then return asset end
+                        end
+                    end
+                    return nil
+                end
+                local cached = cachedPreview()
+                if cached then return cached end
+                if type(writefile) == "function" then
+                    local okD, bytes = pcall(decodePreviewBase64, EMBEDDED_PREVIEW_B64)
+                    if okD and type(bytes) == "string" and #bytes > 16
+                        and string.sub(bytes, 1, 8) == "\137PNG\r\n\26\n" then
+                        local okW = pcall(writefile, PREVIEW_CACHE_NAME, bytes)
+                        if okW then
+                            cached = cachedPreview()
+                            if cached then return cached end
+                        end
+                    end
+                    local urls = {
+                        "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/preview.png?v=12.6",
+                        "https://cdn.jsdelivr.net/gh/hiliuq/ryan-mods-bloxfruits@main/preview.png?v=12.6",
+                    }
+                    for _, url in ipairs(urls) do
+                        local okH, data = pcall(function() return game:HttpGet(url) end)
+                        if okH and type(data) == "string" and #data > 16 and string.sub(data, 1, 8) == "\137PNG\r\n\26\n" then
+                            local okW = pcall(writefile, PREVIEW_CACHE_NAME, data)
+                            if okW then
+                                cached = cachedPreview()
+                                if cached then return cached end
+                            end
+                        end
+                    end
+                end
+            end
+            if DEFAULT_PREVIEW_ASSET ~= "" then
+                return DEFAULT_PREVIEW_ASSET
             end
             return ""
         end
@@ -8354,6 +8527,32 @@ local function buildGui()
             if def.group == group then
                 if def.kind == "toggle" then
                     toggleRow(def.key, def.label)
+                elseif def.kind == "cycle" then
+                    local defKey = def.key
+                    local values = def.values or { "A", "B" }
+                    local r, v, _, b = actionRow(defKey, def.label, "")
+                    local function paint()
+                        local text
+                        if type(def.fmt) == "function" then
+                            local ok, out = pcall(def.fmt, S[defKey])
+                            if ok then text = tostring(out) end
+                        end
+                        v.Text = text or (tostring(S[defKey]) .. "  >")
+                    end
+                    paint()
+                    rows[defKey] = { button = r, value = v, bar = b, isAction = true }
+                    r.MouseButton1Click:Connect(function()
+                        if clock() < suppressClickUntil then return end
+                        local cur = S[defKey]
+                        local idx = 1
+                        for i, val in ipairs(values) do if val == cur then idx = i end end
+                        S[defKey] = values[idx % #values + 1]
+                        paint()
+                        flash(r)
+                        if S.applyDisplaySettings then pcall(S.applyDisplaySettings) end
+                        refresh()
+                        if S.saveRuntime then pcall(S.saveRuntime) end
+                    end)
                 else
                     local r, v, _, b = actionRow(def.key, def.label, def.value or "GO  >")
                     rows[def.key] = { button = r, value = v, bar = b, isAction = true }
@@ -8455,6 +8654,7 @@ local function buildGui()
         S.factionMode = FACTIONS[idx % #FACTIONS + 1]
         flash(factionRow)
         refresh()
+        if S.saveRuntime then pcall(S.saveRuntime) end
     end)
     toggleRow("autoFarm", "Auto Farm Level")
     toggleRow("remoteM1", "Remote M1 (No Click)")
@@ -8538,6 +8738,7 @@ local function buildGui()
             S.comboPreset = 4
             S.status = tr("Combo keys saved: %s", S.customCombo)
             refresh()
+            if S.saveRuntime then pcall(S.saveRuntime) end
         end)
     end)
     toggleRow("targetIgnoreTeam", "Ignore Team")
@@ -8574,6 +8775,7 @@ local function buildGui()
         S.hitboxSize = HITBOX_SIZES[idx % #HITBOX_SIZES + 1]
         flash(hbRow)
         refresh()
+        if S.saveRuntime then pcall(S.saveRuntime) end
     end)
     cursor = cursor + 3
 
@@ -8665,6 +8867,7 @@ local function buildGui()
         if clock() < suppressClickUntil then return end
         flash(islandRow)
         S.teleMode = "island"
+        if S.saveRuntime then pcall(S.saveRuntime) end
         showListOverlay("tele")
     end)
     toggleRow("instantTp", "Instant Teleport")
@@ -8708,6 +8911,7 @@ local function buildGui()
         S.statIndex = (S.statIndex % #STAT_LIST) + 1
         flash(statRow)
         refresh()
+        if S.saveRuntime then pcall(S.saveRuntime) end
     end)
     rows.stat = { button = statRow, value = statValue, lbl = statLbl, bar = statBar, stroke = statStroke }
 
@@ -8722,6 +8926,7 @@ local function buildGui()
         S.speed = SPEED_LIST[S.speedIndex]
         flash(speedRow)
         refresh()
+        if S.saveRuntime then pcall(S.saveRuntime) end
     end)
 
     toggleRow("fly", "Fly (WASD / Space)")
@@ -8736,6 +8941,7 @@ local function buildGui()
         S.flyVerticalAt = clock()
         flash(flyUpRow)
         refresh()
+        if S.saveRuntime then pcall(S.saveRuntime) end
     end)
     local flyDownRow, flyDownValue, _, flyDownBar = actionRow("flyDown", "Fly Down (Mobile)", "DOWN  >", function(r, on)
         if not on and rows.flyDown then rows.flyDown.bar.BackgroundTransparency = 1 end
@@ -8748,6 +8954,7 @@ local function buildGui()
         S.flyVerticalAt = clock()
         flash(flyDownRow)
         refresh()
+        if S.saveRuntime then pcall(S.saveRuntime) end
     end)
     toggleRow("highJump", "High Jump")
     local jumpRow, jumpValue, _, jumpBar = actionRow("jumpPower", "Jump Power", "100  >", function(r, on)
@@ -8762,6 +8969,7 @@ local function buildGui()
         S.jumpPower = JUMP_POWERS[idx % #JUMP_POWERS + 1]
         flash(jumpRow)
         refresh()
+        if S.saveRuntime then pcall(S.saveRuntime) end
     end)
     toggleRow("invisible", "Invisibility (Ghost)")
     toggleRow("autoHaki", "Auto Haki (Buso)")
@@ -8790,9 +8998,6 @@ local function buildGui()
         flash(rewindRow)
         rewindAction()
     end)
-    cursor = cursor + 3
-    sectionTitle("W E B   &   S E A R C H")
-    L.addUtilGroup("web")
     cursor = cursor + 3
     sectionTitle("H U D   &   D I S P L A Y")
     L.addUtilGroup("display")
@@ -9123,10 +9328,10 @@ local function buildGui()
             listSub.Text = tr("Version & information")
             local lines = {
                 "RYAN MODS — Blox Fruits Hub",
-                "Version: v12.3",
+                "Version: v12.6",
                 "Repo: github.com/hiliuq/ryan-mods-bloxfruits",
-                "Loader: blox_fruits_ryan.lua?v=12.3",
-                "200 features + Fruit Rain + Web Renderer",
+                "Loader: blox_fruits_ryan.lua?v=12.6",
+                "Feature suite + Fruit Rain + Custom UI",
                 "Client-side only; use at your own risk",
             }
             for _, line in ipairs(lines) do items[#items + 1] = { text = line, good = true } end
@@ -9312,6 +9517,7 @@ local function buildGui()
             S.teleMode = order[idx % #order + 1]
             teleList = collectTeleTargets(S.teleMode)
             updateListOverlay()
+            if S.saveRuntime then pcall(S.saveRuntime) end
         elseif listMode == "waypoints" then
             ovState.wpDelete = not ovState.wpDelete
             updateListOverlay()
@@ -10125,6 +10331,37 @@ local function buildGui()
         L.hudLabel = hudLabel
     end
 
+    -- Dedicated current FPS counter (always available, size adjustable)
+    do
+        local fpsLabel = make("TextLabel", {
+            Name = "FpsCounter",
+            AnchorPoint = Vector2.new(1, 0),
+            Position = UDim2.new(1, -10, 0, 44),
+            Size = UDim2.fromOffset(140, 26),
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            Text = "FPS: 60",
+            Font = FONT_MONO,
+            TextSize = 14,
+            TextColor3 = C.text1,
+            TextXAlignment = Enum.TextXAlignment.Right,
+            TextYAlignment = Enum.TextYAlignment.Center,
+            ZIndex = 44,
+        }, gui)
+        make("UIStroke", {
+            Color = Color3.fromRGB(0, 0, 0),
+            Transparency = 0.15,
+            Thickness = 1.6,
+        }, fpsLabel)
+        L.fpsLabel = fpsLabel
+        L.applyFpsStyle = function()
+            local sz = math.clamp(math.floor(tonumber(S.fpsTextSize) or 14), 8, 48)
+            fpsLabel.TextSize = sz
+            fpsLabel.Size = UDim2.fromOffset(math.max(64, math.floor(sz * 5.2 + 12)), sz + 12)
+            fpsLabel.Visible = S.fpsCounter and not S.panic
+        end
+    end
+
     -- corner tech brackets
     local function bracket(pos, size, anchor)
         return make("Frame", {
@@ -10193,6 +10430,8 @@ local function buildGui()
         if rows.masteryMode then rows.masteryMode.value.Text = tostring(S.masteryMode or "Sword") .. "  >" end
         if rows.hitboxSuperSize then rows.hitboxSuperSize.value.Text = tostring(S.hitboxSuperSize or 90) .. "  >" end
         if rows.cameraFov then rows.cameraFov.value.Text = tostring(S.cameraFov or 70) .. "  >" end
+        if rows.fpsTextSize then rows.fpsTextSize.value.Text = tostring(S.fpsTextSize or 14) .. "  >" end
+        if rows.menuIconSize then rows.menuIconSize.value.Text = tostring(S.menuIconSize or 54) .. "  >" end
         if rows.aimPredict then rows.aimPredict.value.Text = tostring(S.aimPredict or 0.2) .. "s  >" end
         if rows.aimFovSize then rows.aimFovSize.value.Text = tostring(S.aimFovSize or 220) .. "  >" end
         if rows.aimSmooth then rows.aimSmooth.value.Text = string.format("%.2f  >", tonumber(S.aimSmooth) or 0.35) end
@@ -10282,7 +10521,7 @@ local function buildGui()
     }, gui)
     round(iconBtn, 14)
     local iconStroke = stroke(iconBtn, C.accent, 0.5, 1.5)
-    -- v11/v12.3: icon background is a separate layer so gradients never tint
+    -- v11/v12.4: icon background is a separate layer so gradients never tint
     -- the icon art; vector ghost is the fallback under the optional preview image.
     do
         local iconBg = make("Frame", {
@@ -10311,13 +10550,55 @@ local function buildGui()
         BorderSizePixel = 0,
         ZIndex = 31,
     }, iconBtn)
-    -- v12.3: white vector ghost is always present as fallback; preview.png
+    -- v12.4: white vector ghost is always present as fallback; preview.png
     -- overlays it only after the executor image reports IsLoaded, so a failed
     -- asset load still shows the vector icon instead of a black box.
     local vec = makeGhostArt(iconGhost, 42, 0, 31)
     L.iconVec = vec
-    L._makePreviewImage(iconBtn, "IconImage", UDim2.fromOffset(4, 4),
-        UDim2.fromOffset(46, 46), 32, iconGhost)
+    do
+        local iconImage = L._makePreviewImage(iconBtn, "IconImage", UDim2.fromOffset(4, 4),
+            UDim2.fromOffset(46, 46), 32, iconGhost)
+        L.iconImage = iconImage
+        local iconScale = make("UIScale", { Scale = 1 }, iconGhost)
+        L.applyIconSize = function(value)
+            local sz = math.clamp(math.floor(tonumber(value) or 54), 32, 120)
+            local ratio = sz / 54
+            L.iconSize = sz
+            L.iconInset = math.floor(6 * ratio + 0.5)
+            iconBtn.Size = UDim2.fromOffset(sz, sz)
+            iconGhost.Position = UDim2.fromOffset(L.iconInset, L.iconInset)
+            iconScale.Scale = ratio
+            if iconImage then
+                local inset = math.floor(4 * ratio + 0.5)
+                local imgSize = math.max(8, sz - inset * 2)
+                iconImage.Position = UDim2.fromOffset(inset, inset)
+                iconImage.Size = UDim2.fromOffset(imgSize, imgSize)
+            end
+            local function scaleCorner(parent)
+                if not parent then return end
+                local corner = parent:FindFirstChildOfClass("UICorner")
+                if corner then corner.CornerRadius = UDim.new(0, math.max(6, math.floor(14 * ratio + 0.5))) end
+            end
+            scaleCorner(iconBtn)
+            scaleCorner(iconBtn:FindFirstChild("IconBg"))
+            if iconBtn.Position.X.Scale == 1 and iconBtn.Position.Y.Scale == 0.32 then
+                iconBtn.Position = UDim2.new(1, -(20 + sz), 0.32, 0)
+            else
+                local vp = viewportSize()
+                local x = iconBtn.Position.X.Scale * vp.X + iconBtn.Position.X.Offset
+                local y = iconBtn.Position.Y.Scale * vp.Y + iconBtn.Position.Y.Offset
+                local maxX = math.max(4, vp.X - sz - 4)
+                local maxY = math.max(4, vp.Y - sz - 4)
+                iconBtn.Position = UDim2.new(0, math.clamp(x, 4, maxX), 0, math.clamp(y, 4, maxY))
+            end
+        end
+    end
+    S.applyDisplaySettings = function()
+        if L.applyFpsStyle then pcall(L.applyFpsStyle) end
+        if L.applyIconSize then pcall(L.applyIconSize, S.menuIconSize) end
+    end
+    if L.applyFpsStyle then L.applyFpsStyle() end
+    if L.applyIconSize then L.applyIconSize(S.menuIconSize) end
 
     local panelOpen = false
     L._panelTweenUntil = 0
@@ -10446,6 +10727,8 @@ local function buildGui()
                 end
             end
         end
+        if S.applyDisplaySettings then pcall(S.applyDisplaySettings) end
+        if S.refreshGui then pcall(S.refreshGui) end
         S.status = tr("Profile loaded: %s", name)
         S.saveRuntime()
     end
@@ -10485,7 +10768,7 @@ local function buildGui()
         "buyBeastHunterBoat", "craftSharkAnchor", "craftMonsterMagnet", "farmVampireFang", "farmDragonScale",
         "farmMagmaOre", "farmFishTail", "farmMiniTusk", "farmMysticDroplet", "farmRadioactive", "farmScrapMetal",
         "farmDemonicWisp", "craftScrolls", "farmObservationV2", "farmBuso5", "kaitunMode", "autoBestFruit",
-        "unlockStyles", "unlockSwords", "farmBeliFragments", "accountLogger", "kickLowFps", "fruitRain",
+        "unlockStyles", "unlockSwords", "farmBeliFragments", "fruitRain",
         "resetOnStuck", "dodgeBossSkills", "spectatePlayers",
         "customFarmDistance", "bypassTeleport", "fruitFilter",
     }
@@ -10645,8 +10928,9 @@ local function buildGui()
             local delta = input.Position - iconStartUser
             if math.abs(delta.X) + math.abs(delta.Y) > 8 then iconMoved = true end
             local vp = viewportSize()
-            local x = math.clamp(iconStartPos.X + delta.X, 4, math.max(4, vp.X - 58))
-            local y = math.clamp(iconStartPos.Y + delta.Y, 4, math.max(4, vp.Y - 58))
+            local iconSz = L.iconSize or 54
+            local x = math.clamp(iconStartPos.X + delta.X, 4, math.max(4, vp.X - iconSz - 4))
+            local y = math.clamp(iconStartPos.Y + delta.Y, 4, math.max(4, vp.Y - iconSz - 4))
             iconBtn.Position = UDim2.new(0, x, 0, y)
         end
         -- controlled body drag scroll
@@ -10693,6 +10977,7 @@ local function buildGui()
     local lastStatus = 0
     local lastFrame = clock()
     local dt = 0.016
+    L.fpsState = { frames = 0, windowAt = t0, shownAt = t0, value = 60 }
     local lastTele = -10
     local statusConn
     statusConn = RunService.Heartbeat:Connect(function()
@@ -10724,12 +11009,32 @@ local function buildGui()
         heroGhost.Rotation = 0
 
         -- preview launcher (upright white vector ghost, only border pulse)
-        iconGhost.Position = UDim2.fromOffset(6, 6)
+        iconGhost.Position = UDim2.fromOffset(L.iconInset or 6, L.iconInset or 6)
         iconGhost.Rotation = 0
         iconStroke.Transparency = 0.42 + math.sin(now * 2.6) * 0.2
         iconBtn.BackgroundTransparency = 0.04 + math.sin(now * 1.5) * 0.03
 
         fpsEstimate = math.floor(1 / math.max(0.001, dt or 0.016))
+
+        -- live FPS counter (measured over 0.5s windows)
+        local fpsState = L.fpsState
+        fpsState.frames = fpsState.frames + 1
+        if realNow - fpsState.windowAt >= 0.5 then
+            fpsState.value = math.floor(fpsState.frames / math.max(0.001, realNow - fpsState.windowAt) + 0.5)
+            fpsState.frames = 0
+            fpsState.windowAt = realNow
+            S.currentFps = fpsState.value
+        end
+        if L.fpsLabel then
+            local showFps = S.fpsCounter and not S.panic
+            if L.fpsLabel.Visible ~= showFps then L.fpsLabel.Visible = showFps end
+            if showFps and (realNow - fpsState.shownAt >= 0.25 or L.fpsLabel.Text == "FPS: 60") then
+                fpsState.shownAt = realNow
+                local wantedSize = math.clamp(math.floor(tonumber(S.fpsTextSize) or 14), 8, 48)
+                if L.fpsLabel.TextSize ~= wantedSize and L.applyFpsStyle then L.applyFpsStyle() end
+                L.fpsLabel.Text = string.format("FPS: %d", fpsState.value)
+            end
+        end
 
         -- glow pulse follows panel
         glow.Position = panel.Position
@@ -10893,7 +11198,7 @@ local function buildGui()
         pcall(function() if S.stealthHook then S.stealthHook = nil end end)
         pcall(function() if L.closeWebHub then L.closeWebHub() end end)
         if S.v12 then
-            S.kaitunMode = false; S.fruitRain = false; S.spectatePlayers = false; S.accountLogger = false
+            S.kaitunMode = false; S.fruitRain = false; S.spectatePlayers = false
             if S.v12.rainDrops then
                 for _, d in ipairs(S.v12.rainDrops) do pcall(function() if d.part then d.part:Destroy() end end) end
                 S.v12.rainDrops = {}
@@ -10926,7 +11231,7 @@ if type(savedRuntime) == "table" then
     if type(rt.blacklist) == "table" then S.targetBlacklist = rt.blacklist end
     if type(rt.profile) == "string" then S.profile = rt.profile end
     if type(rt.webHistory) == "table" then S.webHistory = rt.webHistory end
-    if rt.autoSaveConfig == true and type(rt.config) == "table" then
+    if type(rt.config) == "table" then
         for _, field in ipairs(S.profileFields or {}) do
             local v = rt.config[field]
             if v ~= nil then
