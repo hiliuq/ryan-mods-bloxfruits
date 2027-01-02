@@ -344,7 +344,14 @@ local S = {
     bountyFilter = "",
     spectatePlayers = false,
     fruitRain = false,
-    fruitRainPick = "Dragon",
+    fruitRainPick = "MIX",
+    fruitRainMode = "Fake",
+    fakeFruitPick = "Dragon",
+    fakeFruitMulti = "",
+    fakeFruitTarget = "Equipped",
+    fakeFruitPermanent = false,
+    autoBuyFruit = false,
+    buyFruitPick = "Dragon",
     farmOffsetX = 0,
     farmOffsetY = 0,
     farmOffsetZ = 0,
@@ -1084,6 +1091,8 @@ local I18N_VI = {
     ["About Script"]="Giới thiệu script", ["Server Info"]="Thông tin server",
     -- v9 char / teleport
     ["Freeze Character (Anchor)"]="Đóng băng nhân vật (Neo)", ["Auto Attack (Code)"]="Tự đánh (Code)",
+    ["Auto Buy Fruit (Selected)"]="Tự mua trái đã chọn", ["Fruit to Buy"]="Loại trái muốn mua",
+    ["Buy Selected Fruit Now"]="Mua trái đã chọn ngay",
     ["Respawn Character"]="Hồi sinh nhân vật", ["Teleport to Spawn"]="Tới điểm hồi sinh",
     ["Teleport Quest Giver"]="Tới NPC nhận nhiệm vụ", ["Teleport Farm Spot"]="Tới chỗ farm nhiệm vụ",
     ["Teleport Nearest Boss"]="Tới Boss gần nhất", ["Teleport Nearest Chest"]="Tới rương gần nhất",
@@ -1104,6 +1113,53 @@ local I18N_VI = {
     ["Clipboard unavailable; result: %s"]="Không có clipboard; kết quả: %s",
     ["Auto combat enabled"]="Đã tự bật chiến đấu",
     ["Camera FOV: %s"]="FOV Camera: %s", ["Camera reset"]="Đã đặt lại camera",
+    ["V12: buy fruit %s (%s)"]="V12: mua trái %s (%s)", ["V12: %s out of stock"]="V12: %s đang hết hàng",
+    ["V12: buy fruit failed (%s)"]="V12: mua trái thất bại (%s)", ["V12: buy fruit %s failed (%s)"]="V12: mua trái %s thất bại (%s)",
+    -- v12.8: Fruit Rain + Fake Blox Fruit
+    ["Devil Fruit Rain (Eat + All Skills)"]="Mưa trái ác quỷ (Ăn + Toàn bộ chiêu)",
+    ["Fruit Rain Type"]="Loại trái mưa", ["MIX (All Fruits)"]="MIX (Tất cả trái)",
+    ["Fruit Rain Mode (Fake/Real)"]="Chế độ mưa trái (Giả/Thật)",
+    ["Fruit Rain: Eat Fallen Fruit"]="Mưa trái: Ăn trái đã rơi",
+    ["Fruit Rain: Drop Fallen Fruit"]="Mưa trái: Nhặt trái đã rơi",
+    ["Fruit Rain: Pick Up Fallen Fruit"]="Mưa trái: Nhặt trái đã rơi",
+    ["Fruit Rain: Store Fallen Fruit"]="Mưa trái: Cất trái đã rơi",
+    ["Fake Blox Fruit Type"]="Loại trái Blox giả",
+    ["Fake Fruit: Select Multiple (comma)"]="Trái giả: Chọn nhiều (dấu phẩy)",
+    ["Fake Fruit Target (Equipped/Stored)"]="Trái giả: Mục tiêu (Đang dùng/Kho)",
+    ["Fake Blox Fruit: Permanent Mode"]="Trái Blox giả: Chế độ vĩnh viễn",
+    ["Fake Blox Fruit: Apply"]="Trái Blox giả: Áp dụng",
+    ["Fake Blox Fruit: Eat Selected"]="Trái Blox giả: Ăn trái đã chọn",
+    ["Fake Blox Fruit: Store Selected"]="Trái Blox giả: Cất trái đã chọn",
+    ["Fake Blox Fruit: Load Stored"]="Trái Blox giả: Lấy trái đã cất",
+    ["Fake Blox Fruit: Drop Selected"]="Trái Blox giả: Thả trái đã chọn",
+    ["Fake Blox Fruit: Clear Fake Data"]="Trái Blox giả: Xóa dữ liệu giả",
+    ["Fruit Rain: %s"]="Fruit Rain: Mưa trái %s",
+    ["Fruit Rain: landed %s (%s)"]="Fruit Rain: trái %s đã rơi (%s)",
+    ["Fruit Rain (Real): purchased %s"]="Fruit Rain (Thật): đã mua %s",
+    ["Fruit Rain: real mode unavailable (%s) - fake fallback"]="Fruit Rain: không mua được trái thật (%s) - dùng trái giả",
+    ["Fruit Rain: real %s in Backpack"]="Fruit Rain: trái thật %s đã vào túi đồ",
+    ["Fruit Rain: ate %s"]="Fruit Rain: đã ăn %s",
+    ["Fruit Rain: ate real %s"]="Fruit Rain: đã ăn trái thật %s",
+    ["Fruit Rain: real fruit missing for %s"]="Fruit Rain: không thấy trái thật %s trong túi",
+    ["Fruit Rain: picked up %s"]="Fruit Rain: đã nhặt %s",
+    ["Fruit Rain: stored %s"]="Fruit Rain: đã cất %s",
+    ["Fruit Rain: stored real %s"]="Fruit Rain: đã cất trái thật %s",
+    ["Fruit Rain: no fallen fruit"]="Fruit Rain: chưa có trái rơi",
+    ["Fruit Rain: real store failed %s"]="Fruit Rain: cất trái thật thất bại %s",
+    ["Fake Blox Fruit: multi selection %s"]="Fake Blox Fruit: đã chọn %s",
+    ["Fake Blox Fruit: multi selection cleared"]="Fake Blox Fruit: đã xóa chọn nhiều",
+    ["Fake Blox Fruit: applied %s"]="Fake Blox Fruit: đã áp dụng %s",
+    ["Fake Blox Fruit: ate %s"]="Fake Blox Fruit: đã ăn %s",
+    ["Fake Blox Fruit: ate %s (mastery + energy unlocked)"]="Fake Blox Fruit: đã ăn %s (mở full mastery + nộ)",
+    ["Fake Blox Fruit: stored %s"]="Fake Blox Fruit: đã cất %s",
+    ["Fake Blox Fruit: stored real %s"]="Fake Blox Fruit: đã cất trái thật %s",
+    ["Fake Blox Fruit: real store failed %s"]="Fake Blox Fruit: cất trái thật thất bại %s",
+    ["Fake Blox Fruit: loaded %s"]="Fake Blox Fruit: đã lấy %s",
+    ["Fake Blox Fruit: loaded real %s"]="Fake Blox Fruit: đã lấy trái thật %s",
+    ["Fake Blox Fruit: real load failed %s"]="Fake Blox Fruit: lấy trái thật thất bại %s",
+    ["Fake Blox Fruit: dropped %s"]="Fake Blox Fruit: đã thả %s",
+    ["Fake Blox Fruit: cleared fake data"]="Fake Blox Fruit: đã xóa dữ liệu giả",
+    ["Fake Blox Fruit: nothing stored"]="Fake Blox Fruit: kho không có trái đã cất",
     ["Result: %s"]="Kết quả: %s", ["Invalid expression"]="Biểu thức không hợp lệ",
     ["Respawn requested"]="Đã yêu cầu hồi sinh", ["Search query empty"]="Chưa nhập nội dung tìm kiếm",
     ["Gather: %d mobs"]="Gom: %d quái", ["No quest giver"]="Không có NPC nhiệm vụ",
@@ -4697,9 +4753,9 @@ do (function()
         return bestPos
     end
 
-    local LOADER_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=12.6"
+    local LOADER_URL = "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/blox_fruits_ryan.lua?v=12.8"
     local ABOUT_TEXT = table.concat({
-        "RYAN MODS — Blox Fruits Hub v12.6",
+        "RYAN MODS — Blox Fruits Hub v12.8",
         "Loader: loadstring(game:HttpGet(\"" .. LOADER_URL .. "\"))()",
         "Auto Farm + Utility + Fruit Rain",
         "Repo: https://github.com/hiliuq/ryan-mods-bloxfruits",
@@ -5897,6 +5953,7 @@ do (function()
             interactNpc({ "Blox Fruit Dealer", "Cousin", "Fruit Dealer" }, { "sea1First", "jungle" })
             local ok, res = quietInvoke("BuyRandomFruit")
             if not ok then ok, res = quietInvoke("RandomFruit") end
+            if not ok then ok, res = quietInvoke("Cousin", "Buy") end
             S.status = tr("V11: random fruit (%s)", tostring(res))
         end
         if S.fruitSniper and canRun("v11sniper", 2.5) then
@@ -6506,6 +6563,93 @@ do (function()
         return true
     end
 
+    -- Fruit stock helpers: supports array/map/Name-field shapes returned by GetFruits.
+    local function normFruitName(name)
+        return (string.lower(tostring(name or "")):gsub("[^%w]", ""))
+    end
+
+    local function collectFruitStock(res)
+        local out, seen = {}, {}
+        local function add(name)
+            if type(name) ~= "string" then return end
+            local n = string.match(name, "^%s*(.-)%s*$")
+            if not n or n == "" then return end
+            local key = string.lower(n)
+            if not seen[key] then seen[key] = true; out[#out + 1] = n end
+        end
+        if type(res) == "table" then
+            for k, v in pairs(res) do
+                if type(v) == "string" then
+                    add(v)
+                elseif type(v) == "table" then
+                    add(v.Name or v.name or v.Fruit or v.fruit or v.FruitName or v.fruitName or v.Value or v.value)
+                end
+                if type(k) == "string" then add(k) end
+            end
+        elseif type(res) == "string" then
+            add(res)
+        end
+        return out
+    end
+
+    local function findStockFruit(stock, target)
+        local want = normFruitName(target)
+        if want == "" then return nil end
+        for _, n in ipairs(stock or {}) do
+            if normFruitName(n) == want then return n end
+        end
+        if #want >= 3 then
+            for _, n in ipairs(stock or {}) do
+                local nn = normFruitName(n)
+                if #nn >= 3 and (string.find(nn, want, 1, true) or string.find(want, nn, 1, true)) then
+                    return n
+                end
+            end
+        end
+        return nil
+    end
+
+    local function fruitPurchaseRejected(res)
+        if type(res) ~= "string" then return false end
+        local low = string.lower(res)
+        for _, pat in ipairs({ "enough", "insufficient", "can't afford", "cannot afford", "no money", "not in stock",
+            "out of stock", "already", "error", "failed", "denied" }) do
+            if string.find(low, pat, 1, true) then return true end
+        end
+        return false
+    end
+
+    local function buySelectedFruit(doInteract)
+        local target = tostring(S.buyFruitPick or "Dragon")
+        if doInteract then
+            interactNpc({ "Blox Fruit Dealer", "Cousin", "Fruit Dealer" }, { "sea1First", "jungle" })
+        end
+        local okG, res = quietInvoke("GetFruits")
+        if not okG then
+            S.status = tr("V12: buy fruit failed (%s)", tostring(res))
+            return false
+        end
+        local actual = findStockFruit(collectFruitStock(res), target)
+        if not actual then
+            S.status = tr("V12: %s out of stock", target)
+            return false
+        end
+        local okP, purchaseRes = quietInvoke("PurchaseFruit", actual)
+        if not okP then
+            local okB, buyRes = quietInvoke("BuyFruit", actual)
+            if okB then okP, purchaseRes = true, buyRes end
+        end
+        if okP and not fruitPurchaseRejected(purchaseRes) then
+            S.status = tr("V12: buy fruit %s (%s)", actual, tostring(purchaseRes))
+            return true
+        end
+        S.status = tr("V12: buy fruit %s failed (%s)", actual, tostring(purchaseRes))
+        return false
+    end
+    V12.buySelectedFruit = buySelectedFruit
+    V12.collectFruitStock = collectFruitStock
+    V12.findStockFruit = findStockFruit
+
     local function gotoPos(pos)
         local root = getRoot()
         if not root or not validPos(pos) then return false end
@@ -6794,57 +6938,14 @@ do (function()
     end
 
     -- ---------------------------------------------------------------
-    -- Fruit Rain
+    -- Fruit Rain (engine lives in S.v12Fruit after this closure)
     -- ---------------------------------------------------------------
     V12.rainDrops = {}
     V12.rainEaten = {}
-    local RAIN_KEYS = { "Z", "X", "C", "V", "F" }
     V12.rainKeyIndex = 0
-    local function spawnRainDrops(pick)
-        local root = getRoot()
-        local base = root and root.Position or Vector3.new(0, 20, 0)
-        for i = 1, 3 do
-            local ok, part = pcall(function()
-                local p = Instance.new("Part")
-                p.Name = "RYAN_FRUIT_RAIN_" .. tostring(pick)
-                p.Size = Vector3.new(1.4, 1.4, 1.4)
-                p.Anchored = true
-                p.CanCollide = false
-                p.Material = Enum.Material.Neon
-                p.Color = Color3.fromRGB(220, 40, 60)
-                p.Position = base + Vector3.new(math.random(-16, 16), 28 + math.random(0, 14), math.random(-16, 16))
-                p.Parent = Workspace
-                return p
-            end)
-            if ok and part then
-                V12.rainDrops[#V12.rainDrops + 1] = {
-                    part = part, pos = part.Position or base,
-                    vy = -(30 + math.random(0, 20)), born = clock(),
-                }
-            end
-        end
-    end
-
     local function fruitRainTick()
-        local pick = tostring(S.fruitRainPick or "Dragon")
-        local char = getChar()
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        local tool = findFruitTool()
-        if tool and canRun("v12rainEat", 4) then
-            local low = string.lower(tool.Name)
-            local want = string.lower(pick)
-            if string.find(low, want, 1, true) or want == "" then
-                if not V12.rainEaten[tool.Name] then
-                    if hum and tool.Parent ~= char then pcall(function() hum:EquipTool(tool) end) end
-                    pcall(quietInvoke, "EatFruit", tool.Name)
-                    pcall(function() tool:Activate() end)
-                    V12.rainEaten[tool.Name] = true
-                end
-            end
-        end
-        if canRun("v12rainDrop", 0.55) then
-            spawnRainDrops(pick)
-            S.status = tr("Fruit Rain: %s", pick)
+        if S.v12Fruit and type(S.v12Fruit.rainTick) == "function" then
+            return S.v12Fruit.rainTick()
         end
     end
 
@@ -6917,10 +7018,53 @@ do (function()
             { values = { "", "Low HP", "High Bounty", "Nearest" }, fmt = function(v) return ((tostring(v or "") == "") and "DEFAULT" or tostring(v)) .. "  >" end }),
         D(200, 14, "system", "spectatePlayers", "Auto Spectate Players"),
     }
+    local RAIN_PICKS = { "MIX" }
+    do
+        local seenPick = { mix = true }
+        for _, n in ipairs(FRUIT_LIST) do
+            if not seenPick[string.lower(n)] then
+                seenPick[string.lower(n)] = true
+                RAIN_PICKS[#RAIN_PICKS + 1] = n
+            end
+        end
+        for _, n in ipairs({ "Blade", "Eagle", "Creation", "Lightning", "Tiger", "Yeti", "Dragon (East)", "Dragon (West)" }) do
+            if not seenPick[string.lower(n)] then
+                seenPick[string.lower(n)] = true
+                RAIN_PICKS[#RAIN_PICKS + 1] = n
+            end
+        end
+    end
+    local FAKE_PICKS = {
+        "Rocket", "Spin", "Blade", "Spring", "Bomb", "Smoke", "Spike", "Flame", "Eagle", "Ice",
+        "Sand", "Dark", "Diamond", "Light", "Rubber", "Creation", "Ghost", "Magma", "Quake", "Buddha",
+        "Love", "Spider", "Sound", "Phoenix", "Portal", "Lightning", "Pain", "Blizzard", "Gravity", "Mammoth",
+        "T-Rex", "Dough", "Shadow", "Control", "Spirit", "Dragon", "Leopard", "Kitsune", "Venom", "Gas",
+        "Tiger", "Yeti", "Dragon (East)", "Dragon (West)",
+    }
     S.v12ExtraDefs = {
         D(0, 14, "farm", "fruitRain", "Devil Fruit Rain (Eat + All Skills)"),
         D(0, 14, "farm", "fruitRainPick", "Fruit Rain Type", "cycle",
-            { values = FRUIT_LIST, fmt = function(v) return tostring(v or "Dragon") .. "  >" end }),
+            { values = RAIN_PICKS, fmt = function(v)
+                if v == "MIX" then return tr("MIX (All Fruits)") .. "  >" end
+                return tostring(v or "MIX") .. "  >"
+            end }),
+        D(0, 14, "farm", "fruitRainMode", "Fruit Rain Mode (Fake/Real)", "cycle",
+            { values = { "Fake", "Real" }, fmt = function(v) return tostring(v or "Fake") .. "  >" end }),
+        D(0, 14, "farm", "rainEatLast", "Fruit Rain: Eat Fallen Fruit", "action"),
+        D(0, 14, "farm", "rainDropLast", "Fruit Rain: Pick Up Fallen Fruit", "action"),
+        D(0, 14, "farm", "rainStoreLast", "Fruit Rain: Store Fallen Fruit", "action"),
+        D(0, 14, "farm", "fakeFruitPick", "Fake Blox Fruit Type", "cycle",
+            { values = FAKE_PICKS, fmt = function(v) return tostring(v or "Dragon") .. "  >" end }),
+        D(0, 14, "farm", "fakeFruitMultiSet", "Fake Fruit: Select Multiple (comma)", "action"),
+        D(0, 14, "farm", "fakeFruitTarget", "Fake Fruit Target (Equipped/Stored)", "cycle",
+            { values = { "Equipped", "Stored" }, fmt = function(v) return tostring(v or "Equipped") .. "  >" end }),
+        D(0, 14, "farm", "fakeFruitPermanent", "Fake Blox Fruit: Permanent Mode"),
+        D(0, 14, "farm", "fakeFruitApply", "Fake Blox Fruit: Apply", "action"),
+        D(0, 14, "farm", "fakeFruitEat", "Fake Blox Fruit: Eat Selected", "action"),
+        D(0, 14, "farm", "fakeFruitStore", "Fake Blox Fruit: Store Selected", "action"),
+        D(0, 14, "farm", "fakeFruitLoad", "Fake Blox Fruit: Load Stored", "action"),
+        D(0, 14, "farm", "fakeFruitDrop", "Fake Blox Fruit: Drop Selected", "action"),
+        D(0, 14, "farm", "fakeFruitClear", "Fake Blox Fruit: Clear Fake Data", "action"),
         D(0, 14, "farm", "farmOffsetX", "Farm Stand Offset X", "cycle",
             { values = { -12, -8, -4, 0, 4, 8, 12 }, fmt = fmtOffset }),
         D(0, 14, "farm", "farmOffsetY", "Farm Stand Offset Y", "cycle",
@@ -6929,6 +7073,10 @@ do (function()
             { values = { -12, -8, -4, 0, 4, 8, 12 }, fmt = fmtOffset }),
         D(0, 13, "system", "fruitWhitelistSet", "Fruit Whitelist (comma)", "action"),
         D(0, 13, "system", "fruitBlacklistSet", "Fruit Blacklist (comma)", "action"),
+        D(0, 4, "farm", "autoBuyFruit", "Auto Buy Fruit (Selected)"),
+        D(0, 4, "farm", "buyFruitPick", "Fruit to Buy", "cycle",
+            { values = FRUIT_LIST, fmt = function(v) return tostring(v or "Dragon") .. "  >" end }),
+        D(0, 4, "farm", "buyFruitNow", "Buy Selected Fruit Now", "action"),
     }
 
     -- Persist every new v12 setting.
@@ -6942,6 +7090,9 @@ do (function()
                 end
             end
         end
+        local hasMulti = false
+        for _, f in ipairs(S.profileFields) do if f == "fakeFruitMulti" then hasMulti = true; break end end
+        if not hasMulti then S.profileFields[#S.profileFields + 1] = "fakeFruitMulti" end
     end
 
     local function parseFruitList(text)
@@ -6992,6 +7143,15 @@ do (function()
                     done()
                 end)
             end
+        elseif key == "buyFruitNow" then
+            if buySelectedFruit(true) then
+                S.autoBuyFruit = false
+                if S.saveRuntime then pcall(S.saveRuntime) end
+            end
+            done()
+        elseif S.v12Fruit and type(S.v12Fruit.action) == "function"
+            and (string.sub(key, 1, 4) == "rain" or string.sub(key, 1, 9) == "fakeFruit") then
+            S.v12Fruit.action(key, ctx, done)
         end
     end
 
@@ -6999,6 +7159,14 @@ do (function()
     V12.tick = function()
         if not S.running then return end
         local root = getRoot()
+
+        -- Selected-fruit auto buyer: checks Blox Fruit Dealer stock and buys once.
+        if S.autoBuyFruit and not S.invokeBusy and canRun("v12buyfruit", 2.5) then
+            if buySelectedFruit(true) then
+                S.autoBuyFruit = false
+                if type(S.saveRuntime) == "function" then pcall(S.saveRuntime) end
+            end
+        end
 
         -- Group 10: Dragon / Prehistoric
         if S.autoDojo then interactNpc({ "Dojo", "Dragon", "Martial Arts Master" }, { "prehistoric", "dojo" }) end
@@ -7287,42 +7455,9 @@ do (function()
             V12.spectating = false
             if not S.povAim and type(restorePov) == "function" then pcall(restorePov) end
         end
-        -- Fruit Rain drops and all skill keys
-        if S.fruitRain then
-            local drops = V12.rainDrops
-            for i = #drops, 1, -1 do
-                local d = drops[i]
-                if not d.part or not d.part.Parent or now - d.born > 5 then
-                    pcall(function() if d.part then d.part:Destroy() end end)
-                    table.remove(drops, i)
-                else
-                    d.pos = Vector3.new(d.pos.X, d.pos.Y - d.vy * dt, d.pos.Z)
-                    pcall(function() d.part.Position = d.pos end)
-                    if d.pos.Y <= ((root and root.Position.Y or 0) - 4) then
-                        pcall(function() d.part:Destroy() end)
-                        table.remove(drops, i)
-                    end
-                end
-            end
-            if canRun("v12rainSkill", 0.13) then
-                local tool = findFruitTool()
-                local char = getChar()
-                local hum2 = char and char:FindFirstChildOfClass("Humanoid")
-                if tool and hum2 and tool.Parent ~= char then pcall(function() hum2:EquipTool(tool) end) end
-                if tool then pcall(function() tool:Activate() end) end
-                V12.rainKeyIndex = ((V12.rainKeyIndex or 0) % #RAIN_KEYS) + 1
-                local keyName = RAIN_KEYS[V12.rainKeyIndex]
-                local kc = Enum.KeyCode[keyName]
-                if type(keypress) == "function" then
-                    pcall(function()
-                        keypress(kc)
-                        task.delay(0.05, function() if type(keyrelease) == "function" then pcall(keyrelease, kc) end end)
-                    end)
-                end
-            end
-        elseif V12.rainDrops and #V12.rainDrops > 0 then
-            for _, d in ipairs(V12.rainDrops) do pcall(function() if d.part then d.part:Destroy() end end) end
-            V12.rainDrops = {}
+        -- Fruit Rain drops and all skill keys (new engine owns fake/real logic)
+        if S.v12Fruit and type(S.v12Fruit.fast) == "function" then
+            S.v12Fruit.fast(now, dt, root)
         end
     end
 
@@ -7348,6 +7483,1696 @@ do (function()
         end
     end
 end)() end
+
+
+-- ---------------------------------------------------------------------------
+-- v12.8: Fruit Rain + Fake Blox Fruit engine.
+-- Everything here is client-side best effort. Fake tools/drops/storage are
+-- session-only and are removed on rejoin/boot. Real mode only reports success
+-- after a genuine server fruit tool is verified in the inventory.
+-- ---------------------------------------------------------------------------
+S.v12Fruit = (function()
+    local F = {}
+    local V12 = S.v12
+    local cooldowns = {}
+    local RAIN_KEYS = { "Z", "X", "C", "V", "F" }
+    local MAX_DROPS = 40
+    local FAKE_TOOL_LEVEL = 400
+    local FAKE_ENERGY = 100000
+
+    local function canRun(key, gap)
+        local now = clock()
+        if now - (cooldowns[key] or -1e9) < (gap or 1) then return false end
+        cooldowns[key] = now
+        return true
+    end
+
+    local function ensureV12Tables()
+        if type(V12.rainDrops) ~= "table" then V12.rainDrops = {} end
+        if type(V12.rainEaten) ~= "table" then V12.rainEaten = {} end
+        if type(V12.rainKeyIndex) ~= "number" then V12.rainKeyIndex = 0 end
+        if type(V12.fakeStore) ~= "table" then V12.fakeStore = {} end
+        if type(V12.fakeTools) ~= "table" then V12.fakeTools = {} end
+        if type(V12.fakeDropped) ~= "table" then V12.fakeDropped = {} end
+    end
+    ensureV12Tables()
+
+    -- Catalog: all 44 modern Blox Fruits (including Dragon East/West, Tiger,
+    -- Yeti, Gas, Kitsune, Leopard, Venom, T-Rex...). Legacy names are aliases.
+    -- Fields: name, legacy aliases, rarity, weight, rgb, assetId, charged.
+    local FRUIT_SPECS = {
+        { "Rocket", { "Kilo" }, "Common", 10, { 255, 120, 60 }, "15060012861", false },
+        { "Spin", {}, "Common", 10, { 200, 200, 255 }, "15057683975", false },
+        { "Blade", { "Chop" }, "Common", 10, { 200, 200, 200 }, "15104782377", false },
+        { "Spring", {}, "Common", 10, { 255, 150, 200 }, "15105281957", false },
+        { "Bomb", {}, "Common", 10, { 90, 90, 100 }, "15116740364", false },
+        { "Smoke", {}, "Common", 10, { 180, 180, 190 }, "15116696973", false },
+        { "Spike", {}, "Common", 10, { 160, 160, 170 }, "15107005807", false },
+        { "Flame", {}, "Uncommon", 8, { 255, 120, 40 }, "15111584216", false },
+        { "Eagle", { "Falcon" }, "Uncommon", 8, { 220, 200, 150 }, "15112469964", false },
+        { "Ice", {}, "Uncommon", 8, { 120, 220, 255 }, "15100433167", false },
+        { "Sand", {}, "Uncommon", 8, { 230, 210, 150 }, "15111517529", false },
+        { "Dark", {}, "Uncommon", 8, { 80, 40, 120 }, "15111553409", false },
+        { "Diamond", {}, "Rare", 6, { 150, 240, 255 }, "15112600534", false },
+        { "Light", {}, "Rare", 6, { 255, 255, 150 }, "15100283484", false },
+        { "Rubber", {}, "Rare", 6, { 240, 220, 50 }, "15104817760", false },
+        { "Creation", { "Barrier" }, "Rare", 6, { 120, 220, 180 }, "15100485671", false },
+        { "Ghost", { "Revive" }, "Rare", 6, { 180, 230, 220 }, "15112333093", false },
+        { "Magma", {}, "Rare", 6, { 255, 80, 30 }, "15105350415", false },
+        { "Quake", {}, "Legendary", 4, { 200, 180, 160 }, "15057718441", false },
+        { "Buddha", {}, "Legendary", 4, { 255, 210, 80 }, "15100313696", false },
+        { "Love", {}, "Legendary", 4, { 255, 120, 180 }, "15116730102", false },
+        { "Spider", {}, "Legendary", 4, { 140, 60, 160 }, "15116967784", false },
+        { "Sound", {}, "Legendary", 4, { 180, 180, 255 }, "14661873358", false },
+        { "Phoenix", { "Bird" }, "Legendary", 4, { 255, 160, 40 }, "15100246632", true },
+        { "Portal", { "Door" }, "Legendary", 4, { 120, 80, 200 }, "", false },
+        { "Lightning", { "Rumble" }, "Legendary", 4, { 255, 240, 80 }, "15116747420", false },
+        { "Pain", {}, "Legendary", 4, { 220, 60, 80 }, "15116721173", false },
+        { "Blizzard", {}, "Legendary", 4, { 180, 230, 255 }, "15100384816", false },
+        { "Gravity", {}, "Legendary", 4, { 150, 80, 200 }, "15100299740", false },
+        { "Mammoth", {}, "Legendary", 4, { 190, 150, 110 }, "14661837634", false },
+        { "T-Rex", {}, "Legendary", 4, { 80, 180, 80 }, "15708895165", false },
+        { "Dough", {}, "Legendary", 4, { 255, 220, 180 }, "15100273645", false },
+        { "Shadow", {}, "Mythical", 2, { 60, 40, 80 }, "15112263502", false },
+        { "Control", {}, "Mythical", 2, { 200, 200, 220 }, "15100184583", false },
+        { "Spirit", { "Soul" }, "Mythical", 2, { 120, 200, 255 }, "11908375285", true },
+        { "Dragon", {}, "Mythical", 2, { 255, 120, 0 }, "", true },
+        { "Leopard", {}, "Mythical", 2, { 255, 170, 0 }, "15106768588", true },
+        { "Kitsune", {}, "Mythical", 2, { 200, 100, 255 }, "15482881956", true },
+        { "Venom", {}, "Mythical", 2, { 180, 60, 200 }, "10395893751", true },
+        { "Gas", {}, "Mythical", 2, { 190, 230, 190 }, "86024571204851", true },
+        { "Tiger", {}, "Mythical", 2, { 255, 150, 40 }, "", true },
+        { "Yeti", {}, "Mythical", 2, { 200, 240, 255 }, "101378450824208", true },
+        { "Dragon (East)", { "DragonEast" }, "Mythical", 2, { 255, 0, 0 }, "19001642259", true },
+        { "Dragon (West)", { "DragonWest" }, "Mythical", 2, { 255, 80, 80 }, "18955022385", true },
+    }
+
+    local function normKey(value)
+        return (string.lower(tostring(value or "")):gsub("[^%w]", ""))
+    end
+
+    local FRUITS = {}
+    local BY_NAME = {}
+    local ALIAS = {}
+    local SORTED_ALIASES = {}
+    local MIX_BAG = {}
+
+    for _, row in ipairs(FRUIT_SPECS) do
+        local info = {
+            name = row[1], aliases = row[2], rarity = row[3], weight = row[4],
+            rgb = row[5], assetId = row[6], charged = row[7] == true,
+            id = row[1] .. "-" .. row[1],
+        }
+        FRUITS[#FRUITS + 1] = info
+        BY_NAME[info.name] = info
+    end
+
+    local function addAlias(key, canonical)
+        if key == "" or ALIAS[key] then return end
+        ALIAS[key] = canonical
+        SORTED_ALIASES[#SORTED_ALIASES + 1] = { key = key, canonical = canonical }
+    end
+    for _, info in ipairs(FRUITS) do
+        local names = { info.name }
+        for _, a in ipairs(info.aliases or {}) do names[#names + 1] = a end
+        for _, n in ipairs(names) do
+            addAlias(normKey(n), info.name)
+            addAlias(normKey(n .. " Fruit"), info.name)
+            addAlias(normKey(n .. "-" .. n), info.name)
+            addAlias(normKey(n .. "-Fruit"), info.name)
+            addAlias(normKey(n .. " Fruit (Permanent)"), info.name)
+        end
+    end
+    table.sort(SORTED_ALIASES, function(a, b) return #a.key > #b.key end)
+
+    local function canonicalFruit(value)
+        if type(value) == "table" then
+            value = value.Name or value.name or value.Fruit or value.FruitName or value.fruit
+        end
+        if type(value) ~= "string" then return nil end
+        local k = normKey(value)
+        if k == "" then return nil end
+        local hit = ALIAS[k]
+        if hit then return hit end
+        if string.sub(k, -10) == "permanent" then
+            hit = ALIAS[string.sub(k, 1, #k - 10)]
+            if hit then return hit end
+        end
+        for _, pair in ipairs(SORTED_ALIASES) do
+            if #pair.key >= 4 and string.find(k, pair.key, 1, true) then
+                return pair.canonical
+            end
+        end
+        return nil
+    end
+
+    local function fruitInfo(value)
+        local name = canonicalFruit(value)
+        return name and BY_NAME[name] or nil
+    end
+
+    local function refillMixBag()
+        local out = {}
+        for _, info in ipairs(FRUITS) do
+            for _ = 1, math.max(1, info.weight or 1) do out[#out + 1] = info.name end
+        end
+        for i = #out, 2, -1 do
+            local j = math.random(1, i)
+            out[i], out[j] = out[j], out[i]
+        end
+        for i = 1, #out do MIX_BAG[i] = out[i] end
+    end
+
+    local function sampleMixFruit()
+        if #MIX_BAG == 0 then refillMixBag() end
+        local n = MIX_BAG[#MIX_BAG]
+        MIX_BAG[#MIX_BAG] = nil
+        return n
+    end
+
+    local function toolNameFor(info) return info.name .. " Fruit" end
+
+    local function isFakeToolInstance(inst)
+        if not inst then return false end
+        local tracked = type(V12.fakeTools) == "table" and V12.fakeTools[inst] ~= nil
+        if tracked then return true end
+        local okA, fake = pcall(function() return inst:GetAttribute("RyanFakeFruit") == true or inst:GetAttribute("FakeFruit") == true end)
+        if okA and fake then return true end
+        local okN, nm = pcall(function() return tostring(inst.Name or "") end)
+        if okN and (string.sub(nm, 1, 16) == "RYAN_FAKE_FRUIT_" or string.find(nm, "RYAN_FAKE_FRUIT", 1, true)) then return true end
+        return false
+    end
+
+    local function hasFruitRemotes(tool)
+        if not tool then return false end
+        local ok, child = pcall(function() return tool:FindFirstChild("EatRemote", true) or tool:FindFirstChild("DropRemote", true) end)
+        return ok and child ~= nil
+    end
+
+    local function isFruitTool(tool)
+        if not tool then return false end
+        local okT, isTool = pcall(function() return tool:IsA("Tool") end)
+        if not okT or not isTool then return false end
+        if isFakeToolInstance(tool) then return true end
+        local okTip, tip = pcall(function() return tool.ToolTip end)
+        if okTip and tip == "Blox Fruit" then return true end
+        if hasFruitRemotes(tool) then return true end
+        local okN, nm = pcall(function() return tostring(tool.Name or "") end)
+        if okN and (string.find(string.lower(nm), "fruit", 1, true) ~= nil) then return true end
+        local okA, attr = pcall(function() return tool:GetAttribute("OriginalName") or tool:GetAttribute("Fruit") end)
+        if okA and attr ~= nil then return true end
+        return false
+    end
+
+    local function fruitFromTool(tool)
+        if not tool then return nil end
+        local okA, attr = pcall(function()
+            return tool:GetAttribute("Fruit") or tool:GetAttribute("FruitName") or tool:GetAttribute("OriginalName")
+        end)
+        if okA and type(attr) == "string" and attr ~= "" then
+            local n = canonicalFruit(attr)
+            if n then return n end
+        end
+        local okN, nm = pcall(function() return tostring(tool.Name or "") end)
+        if okN then
+            return canonicalFruit(nm)
+        end
+        return nil
+    end
+
+    local function eachContainer(fn)
+        local char = getChar()
+        local bag = LocalPlayer and LocalPlayer:FindFirstChildOfClass("Backpack")
+        if bag then fn(bag) end
+        if char then fn(char) end
+        if LocalPlayer and type(LocalPlayer.GetChildren) == "function" then
+            -- Backpack lookup can fail early after respawn; scan direct children too.
+            local ok, kids = pcall(function() return LocalPlayer:GetChildren() end)
+            if ok and kids then
+                for _, c in ipairs(kids) do
+                    if c ~= char and c ~= bag and c.ClassName == "Backpack" then fn(c) end
+                end
+            end
+        end
+    end
+
+    local function iterTools(callback)
+        eachContainer(function(container)
+            local ok, kids = pcall(function() return container:GetChildren() end)
+            if not ok or not kids then return end
+            for _, kid in ipairs(kids) do
+                local okT, isTool = pcall(function() return kid:IsA("Tool") end)
+                if okT and isTool then
+                    if callback(kid, container) == true then return end
+                end
+            end
+        end)
+    end
+
+    local function findToolByFruit(fruit, opts)
+        opts = opts or {}
+        local target = canonicalFruit(fruit) or fruit
+        local found = nil
+        iterTools(function(tool)
+            if not isFruitTool(tool) then return end
+            local name = fruitFromTool(tool)
+            if target and name ~= target then return end
+            if opts.realOnly and isFakeToolInstance(tool) then return end
+            if opts.fakeOnly and not isFakeToolInstance(tool) then return end
+            found = tool
+            return true
+        end)
+        return found
+    end
+
+    local function findFakeTool(fruit)
+        return findToolByFruit(fruit, { fakeOnly = true })
+    end
+
+    local function findRealFruitTool(fruit)
+        return findToolByFruit(fruit, { realOnly = true })
+    end
+
+    local function equipTool(tool)
+        if not tool then return false end
+        local char = getChar()
+        if not char then return false end
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        local bag = LocalPlayer and LocalPlayer:FindFirstChildOfClass("Backpack")
+        if tool.Parent == char then return true end
+        if bag and tool.Parent ~= bag then
+            pcall(function() tool.Parent = bag end)
+        end
+        if hum and type(hum.EquipTool) == "function" then
+            local ok = pcall(function() hum:EquipTool(tool) end)
+            if ok and tool.Parent == char then return true end
+        end
+        if type(tool.Parent) == "string" or tool.Parent == nil or tool.Parent == bag then
+            pcall(function() tool.Parent = char end)
+        end
+        return tool.Parent == char
+    end
+
+    local function fakeToolCount()
+        local n = 0
+        if type(V12.fakeTools) == "table" then
+            for tool in pairs(V12.fakeTools) do
+                if tool and tool.Parent ~= nil then n = n + 1 end
+            end
+        end
+        return n
+    end
+
+    local function destroyInstance(inst)
+        if not inst then return end
+        pcall(function() inst:Destroy() end)
+        pcall(function() inst.Parent = nil end)
+    end
+
+    local function cleanupFakeToolInstances()
+        if type(V12.fakeTools) == "table" then
+            local tracked = {}
+            for tool in pairs(V12.fakeTools) do
+                tracked[#tracked + 1] = tool
+                destroyInstance(tool)
+            end
+            for i = 1, #tracked do V12.fakeTools[tracked[i]] = nil end
+        end
+        local toRemove = {}
+        iterTools(function(tool)
+            if isFakeToolInstance(tool) then toRemove[#toRemove + 1] = tool end
+        end)
+        for _, tool in ipairs(toRemove) do
+            destroyInstance(tool)
+            if type(V12.fakeTools) == "table" then V12.fakeTools[tool] = nil end
+        end
+        if V12.fakeActiveTool and V12.fakeActiveTool.Parent == nil then V12.fakeActiveTool = nil end
+    end
+
+    local function createFakeDropProp(name, rgb, permanent)
+        local part = Instance.new("Part")
+        part.Name = name or "RYAN_FAKE_FRUIT_DROP"
+        pcall(function() part.Size = Vector3.new(2.2, 2.2, 2.2) end)
+        pcall(function() part.Shape = Enum.PartType.Ball end)
+        pcall(function() part.Material = Enum.Material.Neon end)
+        pcall(function() part.Color = Color3.fromRGB(rgb[1], rgb[2], rgb[3]) end)
+        pcall(function() part.Anchored = true end)
+        pcall(function() part.CanCollide = false end)
+        pcall(function() part.CanTouch = false end)
+        pcall(function() part.TopSurface = Enum.SurfaceType.Smooth end)
+        pcall(function() part.BottomSurface = Enum.SurfaceType.Smooth end)
+        pcall(function() part:SetAttribute("RyanFruitRain", true) end)
+        pcall(function() part:SetAttribute("RyanFakeFruit", true) end)
+        pcall(function() part:SetAttribute("RyanFakeDrop", true) end)
+        if permanent then pcall(function() part:SetAttribute("Permanent", true) end) end
+        local okBg, bg = pcall(function() return Instance.new("BillboardGui") end)
+        if okBg and bg then
+            pcall(function()
+                bg.Name = "RyanFruitLabel"
+                bg.Size = UDim2.new(0, 150, 0, 26)
+                bg.StudsOffset = Vector3.new(0, 3, 0)
+                bg.AlwaysOnTop = true
+                bg.Parent = part
+            end)
+            local okLbl, lbl = pcall(function() return Instance.new("TextLabel") end)
+            if okLbl and lbl then
+                pcall(function()
+                    lbl.Size = UDim2.new(1, 0, 1, 0)
+                    lbl.BackgroundTransparency = 1
+                    lbl.Text = tostring(name or "Fake Fruit")
+                    lbl.TextScaled = true
+                    lbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+                    lbl.TextStrokeTransparency = 0
+                    lbl.Parent = bg
+                end)
+            end
+        end
+        pcall(function() part.Parent = workspace end)
+        return part
+    end
+
+    local function buildFakeTool(fruit, opts)
+        opts = opts or {}
+        local info = fruitInfo(fruit)
+        if not info then return nil end
+        local permanent = opts.permanent == true
+        local tool = Instance.new("Tool")
+        tool.Name = toolNameFor(info)
+        pcall(function() tool.ToolTip = "Blox Fruit" end)
+        pcall(function() tool.RequiresHandle = false end)
+        pcall(function() tool.CanBeDropped = false end)
+        local attrs = {
+            OriginalName = info.id,
+            Fruit = info.name,
+            FruitName = info.name,
+            IsPhysical = true,
+            Fake = true,
+            FakeFruit = true,
+            RyanFakeFruit = true,
+            IsFake = true,
+            Permanent = permanent,
+            IsPermanent = permanent,
+            HasPermanent = permanent,
+            Rarity = info.rarity,
+            Tier = info.rarity,
+            Charged = info.charged,
+            RyanFruitTier = info.rarity,
+            Mastery = FAKE_TOOL_LEVEL,
+            Energy = FAKE_ENERGY,
+        }
+        for k, v in pairs(attrs) do
+            pcall(function() tool:SetAttribute(k, v) end)
+        end
+        local handle = Instance.new("Part")
+        handle.Name = "Handle"
+        pcall(function() handle.Size = Vector3.new(2.2, 2.2, 2.2) end)
+        pcall(function() handle.Shape = Enum.PartType.Ball end)
+        pcall(function() handle.Color = Color3.fromRGB(info.rgb[1], info.rgb[2], info.rgb[3]) end)
+        pcall(function() handle.Material = Enum.Material.Neon end)
+        pcall(function() handle.Anchored = false end)
+        pcall(function() handle.CanCollide = false end)
+        pcall(function() handle.Massless = true end)
+        pcall(function() handle.TopSurface = Enum.SurfaceType.Smooth end)
+        pcall(function() handle.BottomSurface = Enum.SurfaceType.Smooth end)
+        pcall(function() handle.Parent = tool end)
+        local eat = Instance.new("RemoteFunction")
+        eat.Name = "EatRemote"
+        pcall(function() eat.Parent = tool end)
+        local drop = Instance.new("RemoteEvent")
+        drop.Name = "DropRemote"
+        pcall(function() drop.Parent = tool end)
+        local left = Instance.new("RemoteEvent")
+        left.Name = "LeftClickRemote"
+        pcall(function() left.Parent = tool end)
+        local lvl = Instance.new("NumberValue")
+        lvl.Name = "Level"
+        lvl.Value = FAKE_TOOL_LEVEL
+        pcall(function() lvl.Parent = tool end)
+        local mast = Instance.new("NumberValue")
+        mast.Name = "Mastery"
+        mast.Value = FAKE_TOOL_LEVEL
+        pcall(function() mast.Parent = tool end)
+        -- Keep the visual label subtle; connections are client-only.
+        pcall(function()
+            local activated = tool.Activated
+            if activated and type(activated.Connect) == "function" then
+                activated:Connect(function()
+                    S.status = "Fake Blox Fruit: " .. info.name .. ((permanent and " (Permanent)") or "") .. " skill"
+                end)
+            end
+        end)
+        local bag = LocalPlayer and LocalPlayer:FindFirstChildOfClass("Backpack")
+        local char = getChar()
+        tool.Parent = bag or char
+        V12.fakeTools[tool] = info.name
+        return tool
+    end
+
+    local function unlockMasteryAndPower(info, fakeTool)
+        local unlock = {
+            fruit = info and info.name or nil,
+            mastery = FAKE_TOOL_LEVEL,
+            energy = FAKE_ENERGY,
+            rage = 1,
+            charged = info and info.charged == true or false,
+            at = clock(),
+        }
+        -- Mastery on every fruit tool (client-side best effort). Fake tools get 400.
+        if fakeTool then
+            local lvl = fakeTool:FindFirstChild("Level")
+            if lvl then pcall(function() lvl.Value = FAKE_TOOL_LEVEL end) end
+            local mast = fakeTool:FindFirstChild("Mastery")
+            if mast then pcall(function() mast.Value = FAKE_TOOL_LEVEL end) end
+        end
+        iterTools(function(tool)
+            if not isFruitTool(tool) then return end
+            local lvl = tool:FindFirstChild("Level")
+            if lvl then pcall(function() lvl.Value = FAKE_TOOL_LEVEL end) end
+            local mast = tool:FindFirstChild("Mastery")
+            if mast then pcall(function() mast.Value = FAKE_TOOL_LEVEL end) end
+        end)
+        local char = getChar()
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if char then
+            local foundEnergy = false
+            for _, name in ipairs({ "Energy", "EnergyValue", "EnergyMax", "MaxEnergy" }) do
+                for _, obj in ipairs(char:GetChildren()) do
+                    if obj.Name == name then
+                        if name == "Energy" then foundEnergy = true end
+                        pcall(function() obj.Value = FAKE_ENERGY end)
+                        pcall(function() obj.MaxValue = FAKE_ENERGY end)
+                    end
+                end
+            end
+            if not foundEnergy then
+                local ok, en = pcall(function() return Instance.new("NumberValue") end)
+                if ok and en then
+                    en.Name = "Energy"
+                    en.Value = FAKE_ENERGY
+                    pcall(function() en.MaxValue = FAKE_ENERGY end)
+                    pcall(function() en.Parent = char end)
+                end
+            end
+            pcall(function() char:SetAttribute("Energy", FAKE_ENERGY) end)
+            pcall(function() char:SetAttribute("MaxEnergy", FAKE_ENERGY) end)
+            pcall(function() char:SetAttribute("EnergyMax", FAKE_ENERGY) end)
+            if info and info.charged then
+                pcall(function() char:SetAttribute("Rage", 100) end)
+                pcall(function() char:SetAttribute("RageBar", 1) end)
+                pcall(function() char:SetAttribute("RageFull", true) end)
+                pcall(function() char:SetAttribute("Fury", 100) end)
+            end
+            for _, key in ipairs(RAIN_KEYS) do
+                pcall(function() char:SetAttribute(key .. "Cooldown", 0) end)
+            end
+            pcall(function() char:SetAttribute("HakiCooldown", 0) end)
+        end
+        if hum then
+            pcall(function() hum:SetAttribute("Energy", FAKE_ENERGY) end)
+            pcall(function() hum:SetAttribute("MaxEnergy", FAKE_ENERGY) end)
+            if info and info.charged then
+                pcall(function() hum:SetAttribute("Rage", 100) end)
+                pcall(function() hum:SetAttribute("RageBar", 1) end)
+                pcall(function() hum:SetAttribute("RageFull", true) end)
+                pcall(function() hum:SetAttribute("Fury", 100) end)
+            end
+            for _, key in ipairs(RAIN_KEYS) do
+                pcall(function() hum:SetAttribute(key .. "Cooldown", 0) end)
+            end
+        end
+        -- Fill the Rage/Fury meter UI when present.
+        local okRage, rage = pcall(function()
+            local pg = LocalPlayer and LocalPlayer.PlayerGui
+            if not pg then return nil end
+            local main = pg:FindFirstChild("Main")
+            local skills = main and main:FindFirstChild("Skills")
+            local bar = skills and skills:FindFirstChild("Rage")
+            bar = bar and bar:FindFirstChild("Bar")
+            local trans = bar and bar:FindFirstChild("Trans")
+            return trans
+        end)
+        if okRage and rage and rage.Size then
+            pcall(function()
+                rage.Size = UDim2.new(1, 0, 1, 0)
+            end)
+        end
+        V12.lastUnlock = unlock
+        F.lastUnlock = unlock
+        return unlock
+    end
+
+    local function snapshotPrevDevilFruit()
+        if V12.fakePrevDevilFruitSaved then return end
+        V12.fakePrevDevilFruitSaved = true
+        local prev = nil
+        pcall(function() prev = LocalPlayer.Data.DevilFruit.Value end)
+        V12.fakePrevDevilFruit = prev
+    end
+
+    local function moveOldEquippedFruits()
+        local char = getChar()
+        local bag = LocalPlayer and LocalPlayer:FindFirstChildOfClass("Backpack")
+        if not char then return end
+        local kids = {}
+        for _, kid in ipairs(char:GetChildren()) do
+            if kid:IsA("Tool") and isFruitTool(kid) then kids[#kids + 1] = kid end
+        end
+        for _, tool in ipairs(kids) do
+            if isFakeToolInstance(tool) then
+                destroyInstance(tool)
+                V12.fakeTools[tool] = nil
+            elseif bag then
+                pcall(function() tool.Parent = bag end)
+            end
+        end
+        if V12.fakeActiveTool and V12.fakeActiveTool.Parent ~= nil then
+            destroyInstance(V12.fakeActiveTool)
+            V12.fakeTools[V12.fakeActiveTool] = nil
+            V12.fakeActiveTool = nil
+        end
+    end
+
+    local function fakeEat(fruit, opts)
+        opts = opts or {}
+        local info = fruitInfo(fruit)
+        if not info then return false, nil, "invalid fruit" end
+        snapshotPrevDevilFruit()
+        moveOldEquippedFruits()
+        local permanent = opts.permanent
+        if permanent == nil then permanent = S.fakeFruitPermanent == true end
+        local tool = buildFakeTool(info.name, { permanent = permanent })
+        if not tool then return false, nil, "tool create failed" end
+        equipTool(tool)
+        pcall(function() LocalPlayer.Data.DevilFruit.Value = tool.Name end)
+        V12.fakeActive = { tool = tool, fruit = info.name, permanent = permanent == true, at = clock() }
+        V12.fakeActiveTool = tool
+        local unlock = unlockMasteryAndPower(info, tool)
+        return true, tool, unlock
+    end
+
+    local function addFakeStore(fruit, permanent)
+        local info = fruitInfo(fruit)
+        if not info then return false end
+        ensureV12Tables()
+        local store = V12.fakeStore
+        local perm = permanent == true
+        for _, entry in ipairs(store) do
+            if entry.fruit == info.name and (entry.permanent == true) == perm then
+                entry.at = clock()
+                return true, false
+            end
+        end
+        store[#store + 1] = { fruit = info.name, permanent = perm, fake = true, at = clock() }
+        return true, true
+    end
+
+    local function removeFakeStore(fruit, permanentFilter)
+        local store = V12.fakeStore
+        local name = canonicalFruit(fruit)
+        for i = #store, 1, -1 do
+            local e = store[i]
+            if (not name or e.fruit == name) and (permanentFilter == nil or (e.permanent == true) == permanentFilter) then
+                table.remove(store, i)
+                return e
+            end
+        end
+        return nil
+    end
+
+    local function addFakeDropEntry(part, fruit, opts)
+        opts = opts or {}
+        local info = fruitInfo(fruit)
+        if not info then return nil end
+        ensureV12Tables()
+        local drops = V12.rainDrops
+        local entry = {
+            part = part, pos = opts.pos or (part and part.Position) or Vector3.new(0, 0, 0),
+            vy = 0, born = clock(), groundY = opts.groundY or 0,
+            fruit = info.name, fake = true, real = false, tool = nil,
+            landed = opts.landed ~= false, landedAt = clock(),
+            source = opts.source or "fakeDrop", permanent = opts.permanent == true,
+        }
+        drops[#drops + 1] = entry
+        V12.rainLastDrop = entry
+        V12.rainLast = entry
+        while #drops > MAX_DROPS do
+            local old = table.remove(drops, 1)
+            if old and old.part then destroyInstance(old.part) end
+        end
+        return entry
+    end
+
+    local function parseSelectedList()
+        local out, seen = {}, {}
+        local function add(raw)
+            local canon = canonicalFruit(raw)
+            if canon and not seen[canon] then seen[canon] = true; out[#out + 1] = canon end
+        end
+        local multi = tostring(S.fakeFruitMulti or "")
+        if multi ~= "" then
+            for part in string.gmatch(multi, "[^,;]+") do add(part) end
+        end
+        if #out == 0 then
+            local pick = canonicalFruit(S.fakeFruitPick or "Dragon")
+            if pick then out[1] = pick end
+        end
+        return out
+    end
+
+    local function parseFruitInput(text)
+        local out, seen, invalid = {}, {}, {}
+        for part in string.gmatch(tostring(text or ""), "[^,;]+") do
+            local trimmed = string.match(part, "^%s*(.-)%s*$") or part
+            if trimmed ~= "" then
+                local canon = canonicalFruit(trimmed)
+                if canon then
+                    if not seen[canon] then seen[canon] = true; out[#out + 1] = canon end
+                else
+                    invalid[#invalid + 1] = trimmed
+                end
+            end
+        end
+        return out, invalid
+    end
+
+    local function restorePrevDevilFruit()
+        if not V12.fakePrevDevilFruitSaved then return end
+        local prev = V12.fakePrevDevilFruit
+        pcall(function()
+            if LocalPlayer and LocalPlayer.Data and LocalPlayer.Data.DevilFruit then
+                LocalPlayer.Data.DevilFruit.Value = (type(prev) == "string") and prev or ""
+            end
+        end)
+        V12.fakePrevDevilFruitSaved = false
+        V12.fakePrevDevilFruit = nil
+    end
+
+    local function removeDropEntry(entry)
+        if not entry then return end
+        local drops = V12.rainDrops
+        if type(drops) == "table" then
+            for i = #drops, 1, -1 do
+                if drops[i] == entry then table.remove(drops, i); break end
+            end
+        end
+        if entry.part then destroyInstance(entry.part) end
+        if V12.rainLastDrop == entry then V12.rainLastDrop = nil end
+        if V12.rainLast == entry then V12.rainLast = nil end
+    end
+
+    local function lastDrop()
+        ensureV12Tables()
+        local drops = V12.rainDrops
+        for i = #drops, 1, -1 do
+            local d = drops[i]
+            if d and d.landed and d.part and d.part.Parent ~= nil then return d end
+        end
+        for i = #drops, 1, -1 do
+            local d = drops[i]
+            if d then return d end
+        end
+        if V12.rainLastDrop then return V12.rainLastDrop end
+        if V12.rainLastDrop == nil and V12.rainLast then return V12.rainLast end
+        return nil
+    end
+
+    local function dropAllRainParts()
+        ensureV12Tables()
+        local drops = V12.rainDrops
+        for _, d in ipairs(drops) do
+            if d and d.part then destroyInstance(d.part) end
+        end
+        for i = #drops, 1, -1 do drops[i] = nil end
+        if type(V12.fakeDropped) == "table" then
+            for _, d in ipairs(V12.fakeDropped) do
+                if d and d.part then destroyInstance(d.part) end
+            end
+            for i = #V12.fakeDropped, 1, -1 do V12.fakeDropped[i] = nil end
+        end
+        V12.rainLastDrop = nil
+        V12.rainLast = nil
+    end
+
+    local function cleanup(opts)
+        opts = opts or {}
+        cleanupFakeToolInstances()
+        dropAllRainParts()
+        ensureV12Tables()
+        for i = #V12.fakeStore, 1, -1 do V12.fakeStore[i] = nil end
+        V12.fakeActive = nil
+        V12.fakeActiveTool = nil
+        if opts.clearEaten ~= false and type(V12.rainEaten) == "table" then
+            for k in pairs(V12.rainEaten) do V12.rainEaten[k] = nil end
+        end
+        if opts.restore ~= false then restorePrevDevilFruit() end
+        return true
+    end
+
+    local function cleanupRainDrops()
+        ensureV12Tables()
+        local drops = V12.rainDrops
+        for i = #drops, 1, -1 do
+            local d = drops[i]
+            if d then
+                if d.source == "rain" or d.source == nil or (d.fake and d.source == "rain") then
+                    if d.part then destroyInstance(d.part) end
+                    table.remove(drops, i)
+                end
+            end
+        end
+        if V12.rainLastDrop and V12.rainLastDrop.source == "rain" then V12.rainLastDrop = nil end
+        if V12.rainLast and V12.rainLast.source == "rain" then V12.rainLast = nil end
+    end
+
+    local function bootCleanup()
+        ensureV12Tables()
+        local function shouldClean(inst)
+            if not inst then return false end
+            local okA, a = pcall(function()
+                return inst:GetAttribute("RyanFakeFruit") == true or inst:GetAttribute("RyanFruitRain") == true
+                    or inst:GetAttribute("RyanFakeDrop") == true or inst:GetAttribute("FakeFruit") == true
+            end)
+            if okA and a then return true end
+            local okN, nm = pcall(function() return tostring(inst.Name or "") end)
+            if okN then
+                if string.find(nm, "RYAN_FAKE_FRUIT", 1, true) or string.find(nm, "RYAN_FRUIT_RAIN", 1, true) then
+                    return true
+                end
+            end
+            return false
+        end
+        -- Clean stale tools/drops from a previous load/rejoin in this session.
+        local stale = {}
+        local function scan(container, deep)
+            if not container then return end
+            local ok, kids = pcall(function() return container:GetChildren() end)
+            if not ok or not kids then return end
+            for _, kid in ipairs(kids) do
+                if shouldClean(kid) then
+                    stale[#stale + 1] = kid
+                elseif deep then
+                    local okD, desc = pcall(function() return kid:GetDescendants() end)
+                    if okD and desc then
+                        for _, d in ipairs(desc) do
+                            if shouldClean(d) then stale[#stale + 1] = d end
+                        end
+                    end
+                end
+            end
+        end
+        local char = getChar()
+        local bag = LocalPlayer and LocalPlayer:FindFirstChildOfClass("Backpack")
+        scan(bag, true)
+        scan(char, true)
+        scan(workspace, false)
+        for _, inst in ipairs(stale) do destroyInstance(inst) end
+    end
+
+    -- ------------------------------------------------------------------
+    -- Fake fruit actions
+    -- ------------------------------------------------------------------
+    local function actionMultiSet(ctx, done)
+        local function finish()
+            if type(done) == "function" then pcall(done) end
+        end
+        if not (ctx and type(ctx.prompt) == "function") then
+            finish()
+            return
+        end
+        local current = tostring(S.fakeFruitMulti or "")
+        ctx.prompt("Fake Fruit: Select Multiple (comma)", current, function(text)
+            local raw = tostring(text or "")
+            if string.match(raw, "^%s*$") then
+                S.fakeFruitMulti = ""
+                S.status = tr("Fake Blox Fruit: multi selection cleared")
+                if type(S.saveRuntime) == "function" then pcall(S.saveRuntime) end
+                finish()
+                return
+            end
+            local list, invalid = parseFruitInput(raw)
+            if #list == 0 then
+                S.fakeFruitMulti = ""
+                S.status = tr("Fake Blox Fruit: multi selection cleared")
+                if type(S.saveRuntime) == "function" then pcall(S.saveRuntime) end
+                finish()
+                return
+            end
+            S.fakeFruitMulti = table.concat(list, ", ")
+            if #invalid > 0 then
+                S.status = tr("Fake Blox Fruit: multi selection %s", S.fakeFruitMulti .. " | skipped: " .. table.concat(invalid, ", "))
+            else
+                S.status = tr("Fake Blox Fruit: multi selection %s", S.fakeFruitMulti)
+            end
+            if type(S.saveRuntime) == "function" then pcall(S.saveRuntime) end
+            finish()
+        end)
+    end
+
+    local function actionApply(done)
+        local list = parseSelectedList()
+        if #list == 0 then
+            S.status = tr("Fake Blox Fruit: nothing stored")
+            if done then done() end
+            return false
+        end
+        if tostring(S.fakeFruitTarget or "Equipped") == "Stored" then
+            local names = {}
+            for _, fruit in ipairs(list) do
+                addFakeStore(fruit, S.fakeFruitPermanent == true)
+                names[#names + 1] = fruit
+            end
+            S.status = tr("Fake Blox Fruit: stored %s", table.concat(names, ", "))
+            if done then done() end
+            return true
+        end
+        local first = list[1]
+        local ok, tool = fakeEat(first, { permanent = S.fakeFruitPermanent == true })
+        if not ok then
+            S.status = tr("Fake Blox Fruit: applied %s", first)
+            if done then done() end
+            return false
+        end
+        local extra = {}
+        for i = 2, #list do
+            if addFakeStore(list[i], S.fakeFruitPermanent == true) then extra[#extra + 1] = list[i] end
+        end
+        if #extra > 0 then
+            S.status = tr("Fake Blox Fruit: applied %s", first .. " (+ stored " .. table.concat(extra, ", ") .. ")")
+        else
+            S.status = tr("Fake Blox Fruit: applied %s", first)
+        end
+        if done then done() end
+        return true
+    end
+
+    local function actionEat(done)
+        local list = parseSelectedList()
+        if #list == 0 then
+            S.status = tr("Fake Blox Fruit: nothing stored")
+            if done then done() end
+            return false
+        end
+        if tostring(S.fakeFruitTarget or "Equipped") == "Stored" then
+            local names = {}
+            for _, fruit in ipairs(list) do
+                addFakeStore(fruit, S.fakeFruitPermanent == true)
+                names[#names + 1] = fruit
+            end
+            S.status = tr("Fake Blox Fruit: stored %s", table.concat(names, ", "))
+            if done then done() end
+            return true
+        end
+        local fruit = list[1]
+        local ok, tool = fakeEat(fruit, { permanent = S.fakeFruitPermanent == true })
+        if ok then
+            local info = fruitInfo(fruit)
+            if info and info.charged then
+                V12.lastChargedUnlock = info.name
+            end
+            local extra = {}
+            for i = 2, #list do
+                if addFakeStore(list[i], S.fakeFruitPermanent == true) then extra[#extra + 1] = list[i] end
+            end
+            if #extra > 0 then
+                S.status = tr("Fake Blox Fruit: ate %s (mastery + energy unlocked)", fruit .. " (+ stored " .. table.concat(extra, ", ") .. ")")
+            else
+                S.status = tr("Fake Blox Fruit: ate %s (mastery + energy unlocked)", fruit)
+            end
+        else
+            S.status = tr("Fake Blox Fruit: ate %s", fruit)
+        end
+        if done then done() end
+        return ok
+    end
+
+    local storeRealToolForFruit
+
+    storeRealToolForFruit = function(fruit, force, toolOverride)
+        local tool = toolOverride
+        if not tool or tool.Parent == nil then tool = findRealFruitTool(fruit) end
+        if not tool then return false, "no real fruit" end
+        local info = fruitInfo(fruit)
+        local original = info and info.id or nil
+        pcall(function() original = tool:GetAttribute("OriginalName") or original end)
+        if not original or original == "" then original = tostring(fruit) .. "-" .. tostring(fruit) end
+        local okS, res = quietInvoke("StoreFruit", original, tool)
+        local rejected = false
+        if type(res) == "string" then
+            local low = string.lower(res)
+            for _, pat in ipairs({ "fail", "error", "enough", "full", "cannot", "can't", "denied" }) do
+                if string.find(low, pat, 1, true) then rejected = true; break end
+            end
+        end
+        if okS and not rejected and tool.Parent ~= nil then
+            -- In case the mock/remote does not remove the tool, remove only if real store clearly succeeded.
+            -- Real server usually removes it; leave it to server if res not false.
+            if res == false then return false, "store rejected" end
+        end
+        if not okS or rejected or res == false then
+            return false, tostring(res or "error")
+        end
+        return true, tool
+    end
+
+    local function actionStore(done)
+        local list = parseSelectedList()
+        if #list == 0 then
+            S.status = tr("Fake Blox Fruit: nothing stored")
+            if done then done() end
+            return false
+        end
+        local names, realNames = {}, {}
+        local targetStored = tostring(S.fakeFruitTarget or "Equipped") == "Stored"
+        for _, fruit in ipairs(list) do
+            local fakeTool = findFakeTool(fruit)
+            if fakeTool then
+                destroyInstance(fakeTool)
+                V12.fakeTools[fakeTool] = nil
+                if V12.fakeActiveTool == fakeTool then V12.fakeActiveTool = nil; V12.fakeActive = nil end
+            end
+            if targetStored and findRealFruitTool(fruit) then
+                local okReal, toolOrErr = storeRealToolForFruit(fruit, true)
+                if okReal then
+                    realNames[#realNames + 1] = fruit
+                else
+                    S.status = tr("Fake Blox Fruit: real store failed %s", fruit .. " (" .. tostring(toolOrErr) .. ")")
+                end
+            else
+                addFakeStore(fruit, S.fakeFruitPermanent == true)
+                names[#names + 1] = fruit
+            end
+        end
+        if #realNames > 0 and #names == 0 then
+            S.status = tr("Fake Blox Fruit: stored real %s", table.concat(realNames, ", "))
+        elseif #names > 0 then
+            S.status = tr("Fake Blox Fruit: stored %s", table.concat(names, ", "))
+        end
+        if done then done() end
+        return true
+    end
+
+    local function findStoredRealFruit(fruit, all)
+        local okInv, inv = quietInvoke("getInventory")
+        if not okInv or type(inv) ~= "table" then return nil end
+        local wanted = fruit and canonicalFruit(fruit) or nil
+        local candidates = {}
+        for _, item in pairs(inv) do
+            if type(item) == "table" then
+                local typ = tostring(item.Type or "")
+                if string.lower(typ) == "blox fruit" or typ == "" then
+                    local canon = canonicalFruit(item.Name)
+                    if canon and (not wanted or canon == wanted) then
+                        candidates[#candidates + 1] = { name = item.Name, canon = canon, item = item }
+                    end
+                end
+            elseif type(item) == "string" then
+                local canon = canonicalFruit(item)
+                if canon and (not wanted or canon == wanted) then
+                    candidates[#candidates + 1] = { name = item, canon = canon }
+                end
+            end
+        end
+        table.sort(candidates, function(a, b) return tostring(a.name) < tostring(b.name) end)
+        return candidates[1]
+    end
+
+    local function actionLoad(done)
+        local list = parseSelectedList()
+        ensureV12Tables()
+        local store = V12.fakeStore
+        local chosen, chosenFruit = nil, nil
+        for _, fruit in ipairs(list) do
+            for i = 1, #store do
+                if store[i].fruit == fruit then chosen = i; chosenFruit = fruit; break end
+            end
+            if chosen then break end
+        end
+        if not chosen and #store > 0 then
+            chosen = 1
+            chosenFruit = store[1].fruit
+        end
+        if chosen then
+            local entry = table.remove(store, chosen)
+            local info = fruitInfo(entry.fruit)
+            local tool = buildFakeTool(entry.fruit, { permanent = entry.permanent == true })
+            if tool then
+                S.status = tr("Fake Blox Fruit: loaded %s", entry.fruit)
+                if done then done() end
+                return true
+            end
+            if info then
+                S.status = tr("Fake Blox Fruit: loaded %s", entry.fruit)
+                if done then done() end
+                return true
+            end
+        end
+        local wanted = list[1]
+        if wanted then
+            local stored = findStoredRealFruit(wanted, true)
+            if stored then
+                local okL, res = quietInvoke("LoadFruit", stored.name)
+                local low = type(res) == "string" and string.lower(res) or ""
+                local rejected = string.find(low, "fail", 1, true) or string.find(low, "error", 1, true) or res == false
+                if okL and not rejected then
+                    S.status = tr("Fake Blox Fruit: loaded real %s", wanted)
+                    if done then done() end
+                    return true
+                end
+                S.status = tr("Fake Blox Fruit: real load failed %s", wanted .. " (" .. tostring(res) .. ")")
+                if done then done() end
+                return false
+            end
+        end
+        S.status = tr("Fake Blox Fruit: nothing stored")
+        if done then done() end
+        return false
+    end
+
+    local function actionDrop(done)
+        local list = parseSelectedList()
+        local fruit = list[1]
+        if not fruit then
+            S.status = tr("Fake Blox Fruit: nothing stored")
+            if done then done() end
+            return false
+        end
+        local fakeTool = findFakeTool(fruit)
+        if fakeTool then
+            if V12.fakeActiveTool == fakeTool then V12.fakeActiveTool = nil; V12.fakeActive = nil end
+            destroyInstance(fakeTool)
+            V12.fakeTools[fakeTool] = nil
+        end
+        removeFakeStore(fruit, nil)
+        local info = fruitInfo(fruit)
+        local root = getRoot()
+        local base = root and root.Position or Vector3.new(0, 0, 0)
+        local part = createFakeDropProp(info.name .. " (Fake Drop)", info.rgb, S.fakeFruitPermanent == true)
+        local pos = base + Vector3.new(3, 2, 0)
+        pcall(function() part.Position = pos end)
+        local entry = addFakeDropEntry(part, info.name, {
+            pos = pos, groundY = base.Y + 2, landed = true,
+            source = "fakeDrop", permanent = S.fakeFruitPermanent == true,
+        })
+        S.status = tr("Fake Blox Fruit: dropped %s", info.name)
+        if done then done() end
+        return entry ~= nil
+    end
+
+    local function actionClear(done)
+        cleanup({ restore = true, clearEaten = true })
+        S.status = tr("Fake Blox Fruit: cleared fake data")
+        if done then done() end
+        return true
+    end
+
+    -- ------------------------------------------------------------------
+    -- Real dealer acquisition (conservative, verified)
+    -- ------------------------------------------------------------------
+    local function parseStockEntries(res, isMirage)
+        local out = {}
+        local function add(rawName, raw)
+            if type(rawName) ~= "string" then return end
+            local canon = canonicalFruit(rawName)
+            if not canon then return end
+            local price, onSale, hasPermanent = nil, true, false
+            if type(raw) == "table" then
+                price = tonumber(raw.Price or raw.price or raw.Value or raw.value)
+                if raw.OnSale == false then onSale = false end
+                hasPermanent = raw.HasPermanent == true or raw.Permanent == true
+            end
+            out[#out + 1] = {
+                rawName = rawName, canon = canon, price = price,
+                onSale = onSale, hasPermanent = hasPermanent,
+                isMirage = isMirage == true, raw = raw,
+            }
+        end
+        if type(res) == "table" then
+            for k, v in pairs(res) do
+                if type(v) == "table" then
+                    add(v.Name or v.name or v.Fruit or v.FruitName or v.Id, v)
+                elseif type(v) == "string" then
+                    add(v, nil)
+                elseif type(k) == "string" and v ~= false then
+                    add(k, { OnSale = true, Price = type(v) == "number" and v or nil })
+                end
+            end
+        elseif type(res) == "string" then
+            add(res, nil)
+        end
+        return out
+    end
+
+    local function appearanceOfTool(tool)
+        local ok = pcall(function() tool:GetAttribute("OriginalName") end)
+        return ok and tool or nil
+    end
+
+    local function collectRealFruitTools(canon)
+        local set, list = {}, {}
+        iterTools(function(tool)
+            if not isFruitTool(tool) or isFakeToolInstance(tool) then return end
+            if fruitFromTool(tool) == canon then
+                set[tool] = true
+                list[#list + 1] = tool
+            end
+        end)
+        return set, list
+    end
+
+    local function getBeli()
+        local ok, v = pcall(function() return LocalPlayer.Data.Beli.Value end)
+        if ok and type(v) == "number" then return v end
+        ok, v = pcall(function() return LocalPlayer.Data.Money.Value end)
+        if ok and type(v) == "number" then return v end
+        return nil
+    end
+
+    local realMixIndex = 0
+    local function chooseStockEntry(entries, target)
+        local available = {}
+        for _, e in ipairs(entries) do
+            if e.onSale and (not target or e.canon == target) then available[#available + 1] = e end
+        end
+        if #available == 0 then return nil end
+        table.sort(available, function(a, b)
+            if a.isMirage ~= b.isMirage then return not a.isMirage end
+            return tostring(a.rawName) < tostring(b.rawName)
+        end)
+        if target then
+            for _, e in ipairs(available) do
+                if e.canon == target then return e end
+            end
+            return nil
+        end
+        local beli = getBeli()
+        local affordable = {}
+        for _, e in ipairs(available) do
+            if not (e.price and beli and beli < e.price) then affordable[#affordable + 1] = e end
+        end
+        if #affordable == 0 then
+            return available[1], "not enough Beli"
+        end
+        realMixIndex = (realMixIndex % #affordable) + 1
+        return affordable[realMixIndex]
+    end
+
+    local function purchaseRejected(res)
+        if type(res) ~= "string" then return false end
+        local low = string.lower(res)
+        for _, pat in ipairs({ "enough", "insufficient", "afford", "no money", "not in stock",
+            "out of stock", "already", "error", "failed", "denied", "cannot", "can't" }) do
+            if string.find(low, pat, 1, true) then return true end
+        end
+        return false
+    end
+
+    local function acquireRealFruit(target, allowMirage)
+        target = target and canonicalFruit(target) or nil
+        local entries = {}
+        local okN, resN = quietInvoke("GetFruits", false)
+        if okN then
+            for _, e in ipairs(parseStockEntries(resN, false)) do entries[#entries + 1] = e end
+        end
+        local pick = chooseStockEntry(entries, target)
+        if not pick and allowMirage ~= false then
+            local okM, resM = quietInvoke("GetFruits", true)
+            if okM then
+                for _, e in ipairs(parseStockEntries(resM, true)) do entries[#entries + 1] = e end
+            end
+            pick = chooseStockEntry(entries, target)
+        end
+        if not pick then
+            return false, "out of stock"
+        end
+        local beli = getBeli()
+        if pick.price and beli and beli < pick.price then
+            return false, "not enough Beli"
+        end
+        local canon = pick.canon
+        local existingSet = collectRealFruitTools(canon)
+        local function verifyNew()
+            local _, list = collectRealFruitTools(canon)
+            for _, tool in ipairs(list) do
+                if not existingSet[tool] then return tool end
+            end
+            return nil
+        end
+        local function tryPurchase(method, rawName, isMirage)
+            local ok, res
+            if isMirage == nil then
+                ok, res = quietInvoke(method, rawName)
+            else
+                ok, res = quietInvoke(method, rawName, isMirage)
+            end
+            if not ok then return false, res end
+            if purchaseRejected(res) then return false, res end
+            local found = verifyNew()
+            if found then return true, found, res end
+            -- Give the server a brief moment to replicate the physical fruit.
+            pcall(function() task.wait(0.15) end)
+            found = verifyNew()
+            if found then return true, found, res end
+            return false, "purchase not verified"
+        end
+        local okP, toolOrErr, res = tryPurchase("PurchaseRawFruit", pick.rawName, pick.isMirage)
+        if okP then
+            return true, toolOrErr, pick.canon, pick.rawName
+        end
+        local low = type(toolOrErr) == "string" and string.lower(toolOrErr) or ""
+        if string.find(low, "not verified", 1, true) or string.find(low, "enough", 1, true)
+            or string.find(low, "afford", 1, true) or string.find(low, "insufficient", 1, true) then
+            return false, tostring(toolOrErr)
+        end
+        -- Legacy fallbacks only when PurchaseRawFruit itself failed/rejected.
+        local okF, toolF, resF = tryPurchase("PurchaseFruit", pick.rawName, nil)
+        if okF then return true, toolF, pick.canon, pick.rawName end
+        local okB, toolB, resB = tryPurchase("BuyFruit", pick.rawName, nil)
+        if okB then return true, toolB, pick.canon, pick.rawName end
+        return false, tostring(toolF or toolB or toolOrErr or "purchase failed")
+    end
+
+    -- ------------------------------------------------------------------
+    -- Rain engine
+    -- ------------------------------------------------------------------
+    local function spawnDrop(fruitName, fake, realTool, source, opts)
+        opts = opts or {}
+        local info = fruitInfo(fruitName)
+        if not info then return nil end
+        ensureV12Tables()
+        local root = getRoot()
+        local base = root and root.Position or Vector3.new(0, 0, 0)
+        local angle = math.random() * math.pi * 2
+        local radius = 8 + math.random() * 18
+        local sx = base.X + math.cos(angle) * radius
+        local sz = base.Z + math.sin(angle) * radius
+        local sy = base.Y + 30 + math.random() * 10
+        local label = info.name .. (realTool and " (Real)" or ((fake and not realTool) and " (Fake)" or ""))
+        local part = createFakeDropProp(label, info.rgb, opts.permanent == true)
+        if not fake and realTool then
+            pcall(function() part:SetAttribute("RyanFakeFruit", nil) end)
+            pcall(function() part:SetAttribute("FakeFruit", nil) end)
+            pcall(function() part:SetAttribute("RyanRealDrop", true) end)
+        end
+        local pos = Vector3.new(sx, sy, sz)
+        pcall(function() part.Position = pos end)
+        local entry = {
+            part = part, pos = pos, vy = -(45 + math.random() * 15),
+            born = clock(), groundY = base.Y + 1.5,
+            fruit = info.name, fake = fake == true, real = (not fake) and true or false,
+            realTool = realTool, tool = realTool,
+            landed = false, landedAt = nil, source = source or "rain",
+            permanent = opts.permanent == true,
+            rarity = info.rarity, charged = info.charged,
+        }
+        if not fake and not realTool then entry.real = false; entry.fake = true end
+        if opts.landed then
+            entry.pos = opts.pos or pos
+            entry.groundY = opts.groundY or entry.pos.Y
+            entry.landed = true
+            entry.landedAt = clock()
+            entry.vy = 0
+            pcall(function() part.Position = entry.pos end)
+        end
+        local drops = V12.rainDrops
+        drops[#drops + 1] = entry
+        V12.rainLastDrop = entry
+        V12.rainLast = entry
+        if #drops > MAX_DROPS then
+            local old = table.remove(drops, 1)
+            if old and old.part then destroyInstance(old.part) end
+        end
+        return entry
+    end
+
+    local function updateDrops(now, dt, root)
+        ensureV12Tables()
+        local drops = V12.rainDrops
+        if #drops == 0 then return end
+        local baseY = root and root.Position.Y or 0
+        for i = #drops, 1, -1 do
+            local d = drops[i]
+            local remove = false
+            if not d then
+                remove = true
+            elseif d.part and d.part.Parent == nil and d.source ~= "fakeDrop" then
+                remove = true
+            elseif d.landed then
+                if d.source ~= "fakeDrop" and now - (d.landedAt or now) > 90 then remove = true end
+            else
+                local step = (d.vy or -45) * math.max(0, dt or 0.016)
+                local ny = d.pos.Y + step
+                local floorY = d.groundY or (baseY + 1.5)
+                if ny <= floorY then
+                    ny = floorY
+                    d.landed = true
+                    d.landedAt = now
+                    d.vy = 0
+                    V12.rainLastDrop = d
+                    V12.rainLast = d
+                    if d.source == "rain" then
+                        S.status = tr("Fruit Rain: landed %s (%s)", d.fruit, d.fake and "Fake" or "Real")
+                    end
+                end
+                d.pos = Vector3.new(d.pos.X, ny, d.pos.Z)
+                if d.part then pcall(function() d.part.Position = d.pos end) end
+            end
+            if remove then
+                if d and d.part then destroyInstance(d.part) end
+                table.remove(drops, i)
+                if d and V12.rainLastDrop == d then V12.rainLastDrop = nil end
+                if d and V12.rainLast == d then V12.rainLast = nil end
+            end
+        end
+    end
+
+    local function findLegacyEatTool(pick)
+        local target = canonicalFruit(pick)
+        if not target then return nil end
+        local legacy = nil
+        iterTools(function(tool)
+            if not isFruitTool(tool) or isFakeToolInstance(tool) then return end
+            local okTip, tip = pcall(function() return tool.ToolTip end)
+            if okTip and tip == "Blox Fruit" then return end
+            if hasFruitRemotes(tool) then return end
+            if fruitFromTool(tool) ~= target then return end
+            legacy = tool
+            return true
+        end)
+        return legacy
+    end
+
+    local function legacyRainEat(tool)
+        if not tool then return false end
+        local eaten = V12.rainEaten
+        if type(eaten) ~= "table" then eaten = {}; V12.rainEaten = eaten end
+        if eaten[tool.Name] == true then return false end
+        equipTool(tool)
+        pcall(function() quietInvoke("EatFruit", tool.Name) end)
+        pcall(function() tool:Activate() end)
+        eaten[tool.Name] = true
+        return true
+    end
+
+    local function rainTick()
+        if not S.fruitRain then return false end
+        ensureV12Tables()
+        local pickRaw = tostring(S.fruitRainPick or "MIX")
+        local pick = canonicalFruit(pickRaw)
+        local mode = tostring(S.fruitRainMode or "Fake")
+        if pick then
+            local legacy = findLegacyEatTool(pickRaw)
+            if legacy then legacyRainEat(legacy) end
+        end
+        if mode == "Real" then
+            if canRun("v12rainRealBuy", 3) then
+                local okR, tool, canon, raw = acquireRealFruit(pick, true)
+                if okR then
+                    local fruit = canon or fruitFromTool(tool) or pick or sampleMixFruit()
+                    local entry = spawnDrop(fruit, false, tool, "rain")
+                    if entry then
+                        pcall(function() entry.fruit = fruit end)
+                    end
+                    S.status = tr("Fruit Rain (Real): purchased %s", fruit)
+                    if entry then
+                        S.status = tr("Fruit Rain: %s", fruit .. " (Real, " .. #V12.rainDrops .. ")")
+                    end
+                else
+                    local reason = tostring(tool or "unavailable")
+                    if canRun("v12rainFallback", 0.55) then
+                        for _ = 1, 3 do
+                            local fruit = pick or sampleMixFruit()
+                            spawnDrop(fruit, true, nil, "rain")
+                        end
+                    end
+                    S.status = tr("Fruit Rain: real mode unavailable (%s) - fake fallback", reason)
+                    V12.lastRealRainError = reason
+                end
+            end
+            return true
+        end
+        -- Fake mode (default): spawn three varied drops every ~0.55s.
+        if canRun("v12rainSpawn", 0.55) then
+            local lastFruit = V12.rainLastSpawnFruit
+            for i = 1, 3 do
+                local fruit = pick
+                if not fruit then
+                    local tries = 0
+                    repeat
+                        fruit = sampleMixFruit()
+                        tries = tries + 1
+                    until fruit ~= lastFruit or tries >= 5
+                end
+                spawnDrop(fruit, true, nil, "rain")
+                lastFruit = fruit
+            end
+            V12.rainLastSpawnFruit = lastFruit
+        end
+        S.status = tr("Fruit Rain: %s", pickRaw .. " (" .. tostring(#V12.rainDrops) .. ")")
+        return true
+    end
+
+    local function findEquippedOrPickTool()
+        local pick = canonicalFruit(S.fruitRainPick)
+        local char = getChar()
+        if char then
+            local tool = nil
+            iterTools(function(t)
+                if not isFruitTool(t) or t.Parent ~= char then return end
+                if not pick or fruitFromTool(t) == pick or isFakeToolInstance(t) then
+                    tool = t
+                    return true
+                end
+            end)
+            if tool then return tool end
+        end
+        if V12.fakeActiveTool and V12.fakeActiveTool.Parent ~= nil then return V12.fakeActiveTool end
+        if pick then
+            local tool = findToolByFruit(pick)
+            if tool then return tool end
+        end
+        -- Legacy: any fruit tool in inventory (old test/tool).
+        local any = nil
+        iterTools(function(t)
+            if isFruitTool(t) then any = t; return true end
+        end)
+        return any
+    end
+
+    local function fast(now, dt, root)
+        updateDrops(now, dt, root)
+        if S.fruitRain then
+            local tool = findEquippedOrPickTool()
+            if canRun("v12rainSkill", 0.13) then
+                if tool then
+                    equipTool(tool)
+                    pcall(function() tool:Activate() end)
+                end
+                local idx = (tonumber(V12.rainKeyIndex) or 0) % #RAIN_KEYS
+                idx = idx + 1
+                V12.rainKeyIndex = idx
+                local key = RAIN_KEYS[idx]
+                if type(keypress) == "function" then pcall(function() keypress(Enum.KeyCode[key]) end) end
+                if type(keyrelease) == "function" then pcall(function() keyrelease(Enum.KeyCode[key]) end) end
+            end
+        else
+            cleanupRainDrops()
+        end
+    end
+
+    -- ------------------------------------------------------------------
+    -- Landed fruit actions
+    -- ------------------------------------------------------------------
+    local function actionEatLast(done)
+        local entry = lastDrop()
+        if not entry then
+            local pickRaw = tostring(S.fruitRainPick or "MIX")
+            local pick = canonicalFruit(pickRaw)
+            if pick and pickRaw ~= "MIX" then
+                entry = { fruit = pick, fake = tostring(S.fruitRainMode or "Fake") ~= "Real", part = nil }
+            else
+                S.status = tr("Fruit Rain: no fallen fruit")
+                if done then done() end
+                return false
+            end
+        end
+        local fruit = entry.fruit
+        if entry.fake then
+            local ok, tool = fakeEat(fruit, { permanent = entry.permanent == true })
+            if ok then
+                removeDropEntry(entry)
+                local eaten = V12.rainEaten
+                if type(eaten) ~= "table" then eaten = {}; V12.rainEaten = eaten end
+                if tool then eaten[tool.Name] = true end
+                eaten["fake:" .. fruit] = true
+                S.status = tr("Fruit Rain: ate %s", fruit)
+            else
+                S.status = tr("Fruit Rain: ate %s", fruit)
+            end
+            if done then done() end
+            return ok
+        end
+        local tool = entry.realTool
+        if not (tool and tool.Parent ~= nil) then tool = findRealFruitTool(fruit) end
+        if not tool then
+            S.status = tr("Fruit Rain: real fruit missing for %s", fruit)
+            if done then done() end
+            return false
+        end
+        equipTool(tool)
+        local okEat = false
+        local eat = nil
+        pcall(function() eat = tool:FindFirstChild("EatRemote", true) or tool:FindFirstChild("EatRemote") end)
+        if eat and type(eat.InvokeServer) == "function" then
+            local okCall, res = pcall(function() return eat:InvokeServer("Eat") end)
+            okEat = okCall == true
+            if okEat and (res == false or purchaseRejected(res)) then okEat = false end
+        elseif eat then
+            okEat = true
+        else
+            local okI = quietInvoke("EatFruit", tool.Name)
+            okEat = okI == true
+        end
+        if okEat then
+            removeDropEntry(entry)
+            S.status = tr("Fruit Rain: ate real %s", fruit)
+        else
+            S.status = tr("Fruit Rain: real fruit missing for %s", fruit)
+        end
+        if done then done() end
+        return okEat
+    end
+
+    local function actionPickupLast(done)
+        local entry = lastDrop()
+        if not entry then
+            S.status = tr("Fruit Rain: no fallen fruit")
+            if done then done() end
+            return false
+        end
+        local fruit = entry.fruit
+        if entry.fake then
+            local tool = buildFakeTool(fruit, { permanent = entry.permanent == true })
+            removeDropEntry(entry)
+            if tool then
+                S.status = tr("Fruit Rain: picked up %s", fruit)
+                if done then done() end
+                return true
+            end
+            S.status = tr("Fruit Rain: no fallen fruit")
+            if done then done() end
+            return false
+        end
+        local tool = entry.realTool
+        if not (tool and tool.Parent ~= nil) then tool = findRealFruitTool(fruit) end
+        if not tool then
+            S.status = tr("Fruit Rain: real fruit missing for %s", fruit)
+            if done then done() end
+            return false
+        end
+        local bag = LocalPlayer and LocalPlayer:FindFirstChildOfClass("Backpack")
+        local char = getChar()
+        if bag and tool.Parent ~= bag and tool.Parent ~= char then pcall(function() tool.Parent = bag end) end
+        removeDropEntry(entry)
+        S.status = tr("Fruit Rain: real %s in Backpack", fruit)
+        if done then done() end
+        return true
+    end
+
+    local function actionStoreLast(done)
+        local entry = lastDrop()
+        if not entry then
+            S.status = tr("Fruit Rain: no fallen fruit")
+            if done then done() end
+            return false
+        end
+        local fruit = entry.fruit
+        if entry.fake then
+            addFakeStore(fruit, entry.permanent == true or S.fakeFruitPermanent == true)
+            removeDropEntry(entry)
+            S.status = tr("Fruit Rain: stored %s", fruit)
+            if done then done() end
+            return true
+        end
+        local tool = entry.realTool
+        if not (tool and tool.Parent ~= nil) then tool = findRealFruitTool(fruit) end
+        if not tool then
+            S.status = tr("Fruit Rain: real fruit missing for %s", fruit)
+            if done then done() end
+            return false
+        end
+        local okS, storedOrErr = storeRealToolForFruit(fruit, true, tool)
+        if okS then
+            removeDropEntry(entry)
+            S.status = tr("Fruit Rain: stored real %s", fruit)
+            if done then done() end
+            return true
+        end
+        S.status = tr("Fruit Rain: real store failed %s", fruit .. " (" .. tostring(storedOrErr) .. ")")
+        if done then done() end
+        return false
+    end
+
+    -- Placeholder storeRealToolForFruit needs both fake and real tool search; the
+    -- real helper above already uses findRealFruitTool. Good.
+
+    local function action(key, ctx, done)
+        if key == "fakeFruitMultiSet" then
+            actionMultiSet(ctx, done)
+        elseif key == "fakeFruitApply" then
+            actionApply(done)
+        elseif key == "fakeFruitEat" then
+            actionEat(done)
+        elseif key == "fakeFruitStore" then
+            actionStore(done)
+        elseif key == "fakeFruitLoad" then
+            actionLoad(done)
+        elseif key == "fakeFruitDrop" then
+            actionDrop(done)
+        elseif key == "fakeFruitClear" then
+            actionClear(done)
+        elseif key == "rainEatLast" then
+            actionEatLast(done)
+        elseif key == "rainDropLast" then
+            actionPickupLast(done)
+        elseif key == "rainStoreLast" then
+            actionStoreLast(done)
+        else
+            if done then done() end
+        end
+    end
+
+    -- Expose helpers/tests.
+    F.action = action
+    F.rainTick = rainTick
+    F.fast = fast
+    F.cleanup = cleanup
+    F.catalog = FRUITS
+    F.catalogByName = BY_NAME
+    F.canonical = canonicalFruit
+    F.getInfo = fruitInfo
+    F.sampleMixFruit = sampleMixFruit
+    F.fakeEat = fakeEat
+    F.buildFakeTool = buildFakeTool
+    F.fakeStored = function() return V12.fakeStore end
+    F.fakeStore = V12.fakeStore
+    F.fakeTools = function() return V12.fakeTools end
+    F.lastDrop = lastDrop
+    F.lastUnlock = nil
+    F.rainKeys = RAIN_KEYS
+    F.RAIN_KEYS = RAIN_KEYS
+    F.resolveFruit = fruitInfo
+    F.acquireRealFruit = acquireRealFruit
+    F.cleanupFakeTools = cleanupFakeToolInstances
+    F.cleanupRainDrops = cleanupRainDrops
+    F.unlockMasteryAndPower = unlockMasteryAndPower
+
+    -- Boot cleanup removes stale fake tools/drops but never genuine real fruit.
+    pcall(bootCleanup)
+    -- Ensure F.fakeStore stays linked if V12.fakeStore is replaced later.
+    if type(V12.fakeStore) ~= "table" then V12.fakeStore = {} end
+    F.fakeStore = V12.fakeStore
+    return F
+end)()
 
 local function buildGui()
     local okHidden, hidden = pcall(function() return gethui and gethui() end)
@@ -7532,13 +9357,14 @@ local function buildGui()
         -- Priority:
         --   1) getgenv().RYAN_PREVIEW_ID = "rbxassetid://<id>" (manual override).
         --   2) preview.png in executor workspace via getcustomasset.
-        --   3) embedded preview.png decoded to executor cache (always available).
-        --   4) cached/downloaded preview.png from the repo via getcustomasset.
-        --   5) uploaded Roblox asset fallback (may be restricted, so last).
-        -- The vector ghost stays visible underneath until the ImageLabel reports
-        -- IsLoaded, so a failed asset load falls back to vector instead of black.
+        --   3) public Roblox asset rbxassetid://125256012917795 immediately.
+        --   4) embedded preview.png decoded to executor cache (kept fallback).
+        --   5) cached/downloaded preview.png from the repo (kept fallback).
+        --   6) rbxthumb retry after 6s, then vector ghost underneath.
+        -- The vector ghost stays visible until the ImageLabel reports IsLoaded,
+        -- so a failed asset load falls back to vector instead of black.
         local DEFAULT_PREVIEW_ASSET = "rbxassetid://125256012917795"
-        local PREVIEW_CACHE_NAME = "ryan_mods_preview_v12_6.png"
+        local PREVIEW_CACHE_NAME = "ryan_mods_preview_v12_8.png"
         local EMBEDDED_PREVIEW_B64 = [==[
 iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAIAAAB7GkOtAABg0klEQVR4nO3dZ3xUVd4H8Ntm5s5MeqMkCJEYolJWXIpKFQUpQgJKICggrqwIqLgPirir7loA
 BVR2BRUEXRWsNAEJTRTUVeyi0tEA4pI2IdNve14cMztSkplMu+X3fbEfVyE5mcyc3znnf865tMXCUwAAYDxMohsAAACJgQAAADAoBAAAgEEhAAAADAoBAABg
@@ -7868,6 +9694,13 @@ QmCC
                         return localAsset
                     end
                 end
+            end
+            -- Preferred uploaded asset: public, stable, and resolves fast in Roblox.
+            if DEFAULT_PREVIEW_ASSET ~= "" then
+                return DEFAULT_PREVIEW_ASSET
+            end
+            -- Kept fallbacks when the public asset is disabled/unavailable.
+            if type(getcustomasset) == "function" then
                 local function cachedPreview()
                     if type(isfile) == "function" then
                         local okF, exists = pcall(isfile, PREVIEW_CACHE_NAME)
@@ -7891,8 +9724,8 @@ QmCC
                         end
                     end
                     local urls = {
-                        "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/preview.png?v=12.6",
-                        "https://cdn.jsdelivr.net/gh/hiliuq/ryan-mods-bloxfruits@main/preview.png?v=12.6",
+                        "https://raw.githubusercontent.com/hiliuq/ryan-mods-bloxfruits/main/preview.png?v=12.8",
+                        "https://cdn.jsdelivr.net/gh/hiliuq/ryan-mods-bloxfruits@main/preview.png?v=12.8",
                     }
                     for _, url in ipairs(urls) do
                         local okH, data = pcall(function() return game:HttpGet(url) end)
@@ -7905,9 +9738,6 @@ QmCC
                         end
                     end
                 end
-            end
-            if DEFAULT_PREVIEW_ASSET ~= "" then
-                return DEFAULT_PREVIEW_ASSET
             end
             return ""
         end
@@ -9328,9 +11158,9 @@ QmCC
             listSub.Text = tr("Version & information")
             local lines = {
                 "RYAN MODS — Blox Fruits Hub",
-                "Version: v12.6",
+                "Version: v12.8",
                 "Repo: github.com/hiliuq/ryan-mods-bloxfruits",
-                "Loader: blox_fruits_ryan.lua?v=12.6",
+                "Loader: blox_fruits_ryan.lua?v=12.8",
                 "Feature suite + Fruit Rain + Custom UI",
                 "Client-side only; use at your own risk",
             }
@@ -10781,6 +12611,7 @@ QmCC
         pcall(restoreTimeStop)
         pcall(cleanupFly)
         pcall(function() if S.cleanupGather then S.cleanupGather() end end)
+        pcall(function() if S.v12Fruit and type(S.v12Fruit.cleanup) == "function" then S.v12Fruit.cleanup({ restore = true }) end end)
         pcall(function() if closeListOverlay then closeListOverlay() end end)
         pcall(function() if closeSearch then closeSearch() end end)
         pcall(function() if L.closeWebHub then L.closeWebHub() end end)
@@ -11199,6 +13030,7 @@ QmCC
         pcall(function() if L.closeWebHub then L.closeWebHub() end end)
         if S.v12 then
             S.kaitunMode = false; S.fruitRain = false; S.spectatePlayers = false
+            pcall(function() if S.v12Fruit and type(S.v12Fruit.cleanup) == "function" then S.v12Fruit.cleanup({ restore = true }) end end)
             if S.v12.rainDrops then
                 for _, d in ipairs(S.v12.rainDrops) do pcall(function() if d.part then d.part:Destroy() end end) end
                 S.v12.rainDrops = {}
